@@ -7,8 +7,7 @@ function v3renderer() {
 }
 function v3steps(id) {
   if (V3B[id]) return V3B[id];
-  var st = Pose3D.build(POSES[id]);
-  return (V3B[id] = st.map(function (x) { var fd = Pose3D.frameOf(x); return { fd: fd, cam: Pose3D.autoCam(fd, x.cam) }; }));
+  return (V3B[id] = Pose3D.stepViews(Pose3D.build(POSES[id])));
 }
 function v3HTML(id, t) {
   return '<figure class="v3d" data-v3="' + id + '"><div class="v3wrap"><canvas aria-label="3D view of ' + esc(t.n) + ', one frame per step" role="img"></canvas><div class="v3step" aria-hidden="true"></div>' +
@@ -37,7 +36,8 @@ function v3draw(card) {
   var dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
   if (!w || !h) return;
   if (c.width !== w) c.width = w; if (c.height !== h) c.height = h;
-  R.render(c.getContext('2d'), w, h, fd, cam, { scale: dpr, inset: false });
+  // the close-up inset only where a step asks for it (cam.inset)
+  R.render(c.getContext('2d'), w, h, fd, cam, { scale: dpr, inset: !!((t > 0.5 ? b : a).cam && (t > 0.5 ? b : a).cam.inset) });
 }
 function v3go(card, k) {
   var f = card.querySelector('.v3d'), s = f._s || (f._s = { k: 0, t: 0, az: 0, el: 0 });

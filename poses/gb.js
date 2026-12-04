@@ -17,9 +17,9 @@ const gate = (id, t) => {
   if (t.s && TECH[id].steps.length !== t.s.length) return 'step count ' + TECH[id].steps.length + ' != text ' + t.s.length;
   const bad = [];
   Pose3D.build(TECH[id]).forEach((st, i) => {
-    [[st.sol, ''], [st.via && st.via.sol, ' (via)']].forEach(([sol, tag]) => {
+    [[st.sol, '', st.touch], [st.via && st.via.sol, ' (via)']].forEach(([sol, tag, tc]) => {
       if (!sol) return;
-      const w = Pose3D.check(sol).filter(x => !/(forearm|upper arm) \/ their . (forearm|upper arm)/.test(x));
+      const w = Pose3D.check(sol, tc).filter(x => !/(forearm|upper arm) \/ their . (forearm|upper arm)/.test(x));
       if (w.length) bad.push('step ' + (i + 1) + tag + ': ' + w.join(' | '));
     });
   });
@@ -170,10 +170,25 @@ seq[0].flow = [['Stand-up', 'Collar and sleeve grips', ''], ['Takedown', 'Outsid
 seq[1].flow = [['Stand-up', 'Block, dodge punches', ''], ['Takedown', 'Double leg takedown', '+2'], ['Pass', 'Knee slice pass', '+3'], ['Position', 'Mount', '+4'], ['Finish', 'Cross collar choke from the mount', 'tap']];
 seq[2].flow = [['Stand-up', 'Collar and sleeve grips', ''], ['Guard', 'Pulling to the closed guard', '0'], ['Sweep', 'Scissor sweep', '+2'], ['Position', 'Mount', '+4'], ['Finish', 'Straight armbar from the mount', 'tap']];
 seq[3].flow = [['Stand-up', 'Collar tie', ''], ['Takedown', 'Snap-down to the turtle', '+2'], ['Back', 'Seatbelt grip and hooks', '+4'], ['Finish', 'Bow and arrow choke', 'tap']];
+// Other sections: a posed card publishes when its entry says publish: true and it passes the gate.
+G.forEach(sec => { if (sec.id === '1') return; sec.items.forEach(it => it.t.forEach((t, i) => {
+  const id = it.code + '-' + i, T = TECH[id];
+  delete t.v3;
+  if (!T || !T.publish) return;
+  const why = gate(id, Object.assign({}, t, { hold: T.hold }));
+  if (why) held.push(id + ' ' + t.n + ': ' + why); else t.v3 = true;
+})); });
 fs.writeFileSync('G.gb.json', JSON.stringify(G));
 // 3D pose data for posed cards only
 const POSES = {};
-G.forEach(sec => sec.items.forEach(it => it.t.forEach((t, i) => { const id = it.code + '-' + i; if (t.v3 && TECH[id]) POSES[id] = TECH[id]; })));
+G.forEach(sec => sec.items.forEach(it => it.t.forEach((t, i) => {
+  const id = it.code + '-' + i; if (!t.v3 || !TECH[id]) return;
+  // The card's own step text drives the on-picture step label.
+  const T = Object.assign({}, TECH[id], { s: t.s || TECH[id].s });
+  // Bake the two-body solver result so the page does not re-solve on load.
+  if (T.relax) { const rx = Pose3D.relax(T); POSES[id] = Object.assign({}, T, { steps: T.steps.map((d, k) => rx[k] ? Object.assign({}, d, { adj: rx[k].adj }) : d) }); }
+  else POSES[id] = T;
+})));
 fs.writeFileSync('poses.json', JSON.stringify(POSES));
 console.log('renamed', applied, 'posed', Object.keys(POSES).length, Object.keys(POSES).join(','));
 if (held.length) console.log('text only (not published as 3D):\n  ' + held.join('\n  '));
