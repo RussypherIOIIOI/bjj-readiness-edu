@@ -21,6 +21,7 @@ poses/
   s1.js                Section 1 Fundamentals: text + poses. Verified, published.
   s3.js                Section 3 Defenses: text + draft poses. NOT published (side mount and knee on belly unclear).
   gb.js                Applies Gracie Barra names/versions to G.json -> G.gb.json; exports poses.json for cards with v3:true.
+                       Publish gate: a card gets v3 only if warn-style checks are clean on every frame and it has no `hold`.
   integrate.py         Rebuilds site/index.html from G.gb.json, poses.json, pose3d.js, viewer.js.
   warn.js              Automated checks: reach errors, limbs below the mat, the two bodies passing through each other.
   sheet.html, shot.sh  Contact-sheet renderer: every frame of chosen techniques in one PNG, for visual review.
@@ -35,10 +36,11 @@ Card ids are `<code>-<index>`, e.g. `7.1-2` is the third card under 7.1 (Triangl
 cd poses && npm install                      # three@0.128.0 for the local renderer
 node warn.js 1.1-0,1.2-0 s1.js s3.js         # checks (list ids, then the section files to load)
 ./shot.sh 3.2-0,3.2-1 out.png 1300 "small"   # render frames; needs Chrome (CHROME=path to override). Linux/macOS/WSL/Git Bash.
-node gb.js && python3 integrate.py           # rebuild site/index.html
+node gb.js && python3 integrate.py           # rebuild site/index.html (gb.js lists cards held back as text only)
+node ../docs/animation-audit/tween-check.js "$(pwd)"   # in-between frames: bone length, floor, end jumps
 ```
 
-`sheet.html` loads `lib.js, data.js, s1.js, s3.js`. Add new section files there and to the `gb.js` source list. A card gets the 3D viewer only when its entry in the section file has poses and `gb.js` marks it `v3: true` (currently done for every Section 1 card).
+`sheet.html` loads `lib.js, data.js, s1.js, s3.js`. Add new section files there and to the `gb.js` source list. A card gets the 3D viewer only when its entry in the section file has poses, every frame passes the engine checks, and it has no `hold: 'reason'` field (set `hold` after a failed visual review).
 
 ## Pose format (poses/*.js)
 
@@ -47,7 +49,9 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 - Figure: `at` pelvis position, `up` pelvis-to-chest direction, `fwd` belly direction, optional `chest: {up, fwd}`, `head`.
 - Limbs `rh lh rf lf`: `to` (hand or ankle target), optional `knee`/`elbow` hint, `pole`, `toe`. A knee hint at y <= 12 places the knee exactly on the mat.
 - Targets can be absolute `[x,y,z]` or landmarks on either body: `'P.collarR'`, `['P.pelvis', [right, up, fwd], 'P']` (offset in that body's pelvis frame) or `'L'` (chest frame). Landmarks are listed in `solveFigure` in pose3d.js.
-- Steps are deltas merged onto the previous step. `reset: 1` replaces a whole figure. `hl` sets the highlighted limbs, `cam` the camera (`norot: true` stops auto-rotation).
+- Steps are deltas merged onto the previous step. `reset: 1` replaces a whole figure. `hl` sets the highlighted limbs, `cam` the camera (`norot: true` stops auto-rotation; `fixed: true` keeps `at`/`dist` exactly, otherwise the camera re-frames the body each step). A step's `cam` carries to later steps until changed.
+- `head` is where the head points; `face` (optional) is where the face looks, for "head turned" or "look over your shoulder".
+- Play blends steps by rotating joints (pose3d.js `mix`), so bones keep their length; a hand or foot that stays put or slides on the mat is held there by IK.
 
 ## Lessons learned (read before posing)
 
@@ -55,10 +59,14 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 - Only hands and hooks should reference the other body.
 - My hand-placed two-body poses (closed guard, side mount, armbar, triangle, omoplata) came out too approximate to study from. The planned fix is a constraint solver: state contacts ("right hand deep in their right collar", "ankles crossed behind their back", "knees on the mat") and let an optimizer adjust both bodies' roots and limbs, with penalties for interpenetration, floor penetration, unmet contacts and drift from the authored guess. Bake the solved keypoints into poses.json.
 - Fixed high camera angles that show "you" usually read better than auto-rotation in two-body scenes. The close-up inset only helps when it is not blocked by the partner's body.
+- Moves that travel (hip escapes, rolls) need `fixed: true` cameras; a re-framing camera hides the travel.
+- Feet given relative to your own pelvis (`LIB.feetFlat`, `supine` defaults) float when the hips lift. Use world coordinates for planted feet.
+- Direction tokens like `up`/`out` are in the figure's own frame. On your side or upside down, `pole: 'up'` points into the mat; use world tokens (`'+y'`) for elbows and knees there.
+- Pick a camera per step that shows the contact the step talks about; render a contact sheet at 2x (`--force-device-scale-factor=2`) and check every frame against its text before publishing.
 
 ## Status
 
-- Done: Gracie Barra names and versions on all cards; 3D frames for the 8 Fundamentals cards; Decision map (Flow State data, gi, white to purple; still uses the repo's own names).
+- Done: Gracie Barra names and versions on all cards; 3D frames for 7 of 8 Fundamentals cards (re-posed and reviewed 2026-12-03, see docs/animation-audit.md); Forward roll break fall is on hold (step 3 not readable yet); Decision map (Flow State data, gi, white to purple; still uses the repo's own names).
 - Next: constraint solver for two-body poses, then closed guard (4.1, 4.2, 7.1), mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections. Rename the Decision map entries to GB terms.
 - Real photos are not an option here: the cloud workspace could not reach Wikimedia or the Internet Archive, and Gracie Barra's curriculum photos and videos are copyrighted.
 

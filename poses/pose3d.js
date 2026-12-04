@@ -83,11 +83,11 @@ function solveFigure(who, spec, ctx) {
   var nb = add(mid, mul(cf.up, S.spine * 0.55));
   var hd = spec.head ? D(spec.head, cf) : cf.up;
   var head = add(nb, mul(hd, S.neck + S.headR));
-  var hf = frame(hd, cf.fwd);
+  var hf = frame(hd, spec.face ? D(spec.face, cf) : cf.fwd);
   var shR = add(add(nb, mul(cf.up, -4)), mul(cf.right, S.shHalf)), shL = add(add(nb, mul(cf.up, -4)), mul(cf.right, -S.shHalf));
   var hipR = add(pelvis, mul(pf.right, S.hipHalf)), hipL = add(pelvis, mul(pf.right, -S.hipHalf));
   ctx.frames[who] = { pelvis: pf, chest: cf };
-  var K = { pelvis: pelvis, mid: mid, nb: nb, head: head, shR: shR, shL: shL, hipR: hipR, hipL: hipL };
+  var K = { pelvis: pelvis, mid: mid, nb: nb, head: head, fc: add(head, mul(hf.fwd, 10)), shR: shR, shL: shL, hipR: hipR, hipL: hipL };
   var lm = ctx.lm[who] = Object.assign({}, ctx.lm[who] || {}, {
     pelvis: pelvis, mid: mid, nb: nb, head: head,
     face: add(head, mul(hf.fwd, 10)), backHead: add(head, mul(hf.fwd, -10)), crown: add(head, mul(hd, 10)),
@@ -337,6 +337,7 @@ API.Renderer = function (THREE) {
     Y: { gi: M(0x2a52c9), skin: M(0xc98e6a), hand: M(0xff7a00), foot: M(0x0fb589), belt: M(0x6b3aa8), hair: M(0x2a1d16), lapel: M(0x1b3482) },
     P: { gi: M(0xf4f2ec), skin: M(0xe2b48f), hand: M(0xe2b48f), foot: M(0xe2b48f), belt: M(0x1f1f1f), hair: M(0x4a3526), lapel: M(0xc9c4b8) }
   };
+  var EYE = new THREE.MeshBasicMaterial({ color: 0x1b1524 });
   var HALO = new THREE.MeshBasicMaterial({ color: 0xffb000, transparent: true, opacity: 0.3, depthWrite: false });
   var OUT = new THREE.MeshBasicMaterial({ color: 0x1a1726, side: THREE.BackSide });
   function Cap(m, noOutline) {
@@ -368,10 +369,11 @@ API.Renderer = function (THREE) {
   var figs = {};
   function fig(w) {
     if (figs[w]) return figs[w];
-    var f = { caps: [], halos: [], belt: new THREE.Mesh(torus, PAL[w].belt), hair: new THREE.Mesh(sph, PAL[w].hair), nose: new THREE.Mesh(sph, PAL[w].skin) };
+    var f = { caps: [], halos: [], belt: new THREE.Mesh(torus, PAL[w].belt), hair: new THREE.Mesh(sph, PAL[w].hair), nose: new THREE.Mesh(sph, PAL[w].skin), eyes: [new THREE.Mesh(sph, EYE), new THREE.Mesh(sph, EYE)] };
     for (var i = 0; i < 26; i++) f.caps.push(Cap(PAL[w].gi));
     for (var j = 0; j < 4; j++) { var hg = Cap(HALO, true); hg.userData.c.castShadow = hg.userData.a.castShadow = hg.userData.b.castShadow = false; f.halos.push(hg); }
     [f.hair, f.nose].forEach(function (m) { m.castShadow = true; scene.add(m); });
+    f.eyes.forEach(function (m) { scene.add(m); });
     f.belt.castShadow = true; scene.add(f.belt);
     return (figs[w] = f);
   }
@@ -389,14 +391,17 @@ API.Renderer = function (THREE) {
       var Lp = function (o, base) { return add(base, add(add(mul(cf.right, o[0]), mul(cf.up, o[1])), mul(cf.fwd, o[2]))); };
       K._lr1 = Lp([8, -2, 11], K.nb); K._lr2 = Lp([-6, -26, 14.5], K.nb); K._ll1 = Lp([-8, -2, 11], K.nb); K._ll2 = Lp([6, -26, 14.5], K.nb);
       C('_lr1', '_lr2', 2.4, p.lapel); C('_ll1', '_ll2', 2.4, p.lapel);
-      var hd = norm(sub(K.head, K.nb)), hfw = norm(sub(cf.fwd, mul(hd, dot(cf.fwd, hd))));
+      var hd = norm(sub(K.head, K.nb)), fdir = K.fc ? norm(sub(K.fc, K.head)) : cf.fwd, hfw = norm(sub(fdir, mul(hd, dot(fdir, hd))));
       var hc = add(add(K.head, mul(hfw, -2.2)), mul(hd, 1.6));
       f.hair.position.set(hc[0], hc[1], hc[2]); f.hair.scale.setScalar(S.headR * 0.98); f.hair.visible = true;
       var no = add(K.head, mul(hfw, S.headR * 0.98));
       f.nose.position.set(no[0], no[1], no[2]); f.nose.scale.setScalar(2.6); f.nose.visible = true;
       // keep the face visible: move the hair cap back so the front of the head shows skin
       hc = add(add(K.head, mul(hfw, -3.4)), mul(hd, 1.2)); f.hair.position.set(hc[0], hc[1], hc[2]);
-    } else { f.hair.visible = false; f.nose.visible = false; }
+      // two dark eyes so the facing direction reads at a glance
+      var er = norm(cross(hfw, hd));
+      f.eyes.forEach(function (m, k) { var e = add(add(add(K.head, mul(hfw, S.headR * 0.86)), mul(hd, 2.6)), mul(er, k ? 3.6 : -3.6)); m.position.set(e[0], e[1], e[2]); m.scale.setScalar(1.6); m.visible = true; });
+    } else { f.hair.visible = false; f.nose.visible = false; f.eyes.forEach(function (m) { m.visible = false; }); }
     ['R', 'L'].forEach(function (s) {
       var la = (s === 'R' ? 'r' : 'l') + 'h', ll = (s === 'R' ? 'r' : 'l') + 'f';
       K['_w' + s] = mid2('el' + s, 'hd' + s, 0.8);
@@ -416,7 +421,7 @@ API.Renderer = function (THREE) {
     tmp.set(pf.up[0], pf.up[1], pf.up[2]);
     f.belt.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tmp); f.belt.visible = true;
   }
-  function hide(w) { if (figs[w]) { figs[w].caps.concat(figs[w].halos).forEach(function (c) { c.visible = false; }); figs[w].belt.visible = false; figs[w].hair.visible = false; figs[w].nose.visible = false; } }
+  function hide(w) { if (figs[w]) { figs[w].caps.concat(figs[w].halos).forEach(function (c) { c.visible = false; }); figs[w].belt.visible = false; figs[w].hair.visible = false; figs[w].nose.visible = false; figs[w].eyes.forEach(function (m) { m.visible = false; }); } }
 
   // Render one frame (solved keypoints) into a 2D canvas, with placement badges.
   function render(ctx2d, w, h, frameData, cam, opt) {
@@ -494,14 +499,91 @@ API.frameOf = function (st) {
   return o;
 };
 function framesOf(sol, k) { return sol[k].frames; }
+// In-between frame at t (0..1) from step a to step b. The body is rebuilt from rotations,
+// never by sliding joints in straight lines, so bones keep their length through the tween:
+//  - pelvis position lerps; pelvis and chest frames slerp (quaternions);
+//  - head, upper and lower limb directions slerp in their parent frame (chest for arms, pelvis for legs);
+//  - a hand or foot that stays put, or slides along the mat, is solved by IK to its lerped position;
+//  - any extra floor penetration the tween adds (beyond the two key poses) lifts the body clear.
+// The highlighted limbs switch to step b as soon as the motion starts, matching the step text.
+function quatOf(F) { // frames are (right, up, fwd) with right = fwd x up, so (right, up, -fwd) is a proper rotation
+  var m00 = F.right[0], m01 = F.up[0], m02 = -F.fwd[0], m10 = F.right[1], m11 = F.up[1], m12 = -F.fwd[1], m20 = F.right[2], m21 = F.up[2], m22 = -F.fwd[2];
+  var tr = m00 + m11 + m22, s;
+  if (tr > 0) { s = Math.sqrt(tr + 1) * 2; return [(m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s, s / 4]; }
+  if (m00 > m11 && m00 > m22) { s = Math.sqrt(1 + m00 - m11 - m22) * 2; return [s / 4, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s]; }
+  if (m11 > m22) { s = Math.sqrt(1 + m11 - m00 - m22) * 2; return [(m01 + m10) / s, s / 4, (m12 + m21) / s, (m02 - m20) / s]; }
+  s = Math.sqrt(1 + m22 - m00 - m11) * 2; return [(m02 + m20) / s, (m12 + m21) / s, s / 4, (m10 - m01) / s];
+}
+function qrot(q, v) {
+  var x = q[0], y = q[1], z = q[2], w = q[3];
+  var ix = w * v[0] + y * v[2] - z * v[1], iy = w * v[1] + z * v[0] - x * v[2], iz = w * v[2] + x * v[1] - y * v[0], iw = -x * v[0] - y * v[1] - z * v[2];
+  return [ix * w + iw * -x + iy * -z - iz * -y, iy * w + iw * -y + iz * -x - ix * -z, iz * w + iw * -z + ix * -y - iy * -x];
+}
+function qslerp(a, b, t) {
+  var d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  if (d < 0) { b = [-b[0], -b[1], -b[2], -b[3]]; d = -d; }
+  var ka, kb;
+  if (d > 0.9995) { ka = 1 - t; kb = t; }
+  else { var th = Math.acos(d), s = Math.sin(th); ka = Math.sin((1 - t) * th) / s; kb = Math.sin(t * th) / s; }
+  var q = [a[0] * ka + b[0] * kb, a[1] * ka + b[1] * kb, a[2] * ka + b[2] * kb, a[3] * ka + b[3] * kb], l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+  return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
+}
+function frameSlerp(A, B, t) {
+  var q = qslerp(quatOf(A), quatOf(B), t);
+  var up = norm(qrot(q, [0, 1, 0])), fwd = norm(mul(qrot(q, [0, 0, 1]), -1));
+  return { right: cross(fwd, up), up: up, fwd: fwd };
+}
+function toLocal(F, v) { return [dot(v, F.right), dot(v, F.up), dot(v, F.fwd)]; }
+function vslerp(a, b, t) { // unit vectors
+  var d = Math.max(-1, Math.min(1, dot(a, b)));
+  if (d > 0.9995) return norm(lerp(a, b, t));
+  if (d < -0.9995) { var ax = Math.abs(a[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], p = norm(cross(a, ax)); b = norm(add(mul(p, 1e-3), b)); d = dot(a, b); }
+  var th = Math.acos(d), s = Math.sin(th);
+  return norm(add(mul(a, Math.sin((1 - t) * th) / s), mul(b, Math.sin(t * th) / s)));
+}
+// Turn a world direction measured in frame Fa (step a) and Fb (step b) into the tween frame Ft.
+function dirTween(Fa, va, Fb, vb, Ft, t) { var l = vslerp(norm(toLocal(Fa, va)), norm(toLocal(Fb, vb)), t); return norm(local(Ft, l, [0, 0, 0])); }
+var FLOOR = { pelvis: 8, head: 9, knR: 5, knL: 5, anR: 3.5, anL: 3.5, hdR: 4, hdL: 4, elR: 4, elL: 4, toR: 2, toL: 2 };
+function floorPen(K) { var p = 0; Object.keys(FLOOR).forEach(function (n) { if (K[n]) p = Math.max(p, FLOOR[n] - 2.5 - K[n][1]); }); return p; }
+function tweenFigure(A, B, t) {
+  var Ka = A.K, Kb = B.K;
+  var pa = A.frames.pelvis, pb = B.frames.pelvis, ca = A.frames.chest, cb = B.frames.chest;
+  var pf = frameSlerp(pa, pb, t), cf = frameSlerp(ca, cb, t);
+  var pelvis = lerp(Ka.pelvis, Kb.pelvis, t);
+  var mid = add(pelvis, mul(pf.up, S.spine * 0.45)), nb = add(mid, mul(cf.up, S.spine * 0.55));
+  var hd = dirTween(ca, sub(Ka.head, Ka.nb), cb, sub(Kb.head, Kb.nb), cf, t);
+  var headP = add(nb, mul(hd, S.neck + S.headR));
+  var K = { pelvis: pelvis, mid: mid, nb: nb, head: headP,
+    shR: add(add(nb, mul(cf.up, -4)), mul(cf.right, S.shHalf)), shL: add(add(nb, mul(cf.up, -4)), mul(cf.right, -S.shHalf)),
+    hipR: add(pelvis, mul(pf.right, S.hipHalf)), hipL: add(pelvis, mul(pf.right, -S.hipHalf)) };
+  if (Ka.fc && Kb.fc) K.fc = add(headP, mul(dirTween(ca, sub(Ka.fc, Ka.head), cb, sub(Kb.fc, Kb.head), cf, t), 10));
+  [['R', 'h'], ['L', 'h'], ['R', 'f'], ['L', 'f']].forEach(function (q) {
+    var s = q[0], arm = q[1] === 'h';
+    var root = arm ? 'sh' + s : 'hip' + s, mj = arm ? 'el' + s : 'kn' + s, ej = arm ? 'hd' + s : 'an' + s;
+    if (!Ka[mj] || !Kb[mj] || !Ka[ej] || !Kb[ej]) return;
+    var Fa = arm ? ca : pa, Fb = arm ? cb : pb, Ft = arm ? cf : pf, a = arm ? S.ua : S.th, b = arm ? S.fa : S.sh;
+    var u = dirTween(Fa, sub(Ka[mj], Ka[root]), Fb, sub(Kb[mj], Kb[root]), Ft, t);
+    var l = dirTween(Fa, sub(Ka[ej], Ka[mj]), Fb, sub(Kb[ej], Kb[mj]), Ft, t);
+    var M = add(K[root], mul(u, a)), E = add(M, mul(l, b));
+    var Ea = Ka[ej], Eb = Kb[ej], moved = len(sub(Eb, Ea));
+    var planted = moved < 6 || (Ea[1] < 12 && Eb[1] < 12);
+    if (planted) { var r = ik(K[root], lerp(Ea, Eb, t), a, b, sub(M, K[root])); M = r.M; E = r.E; }
+    K[mj] = M; K[ej] = E;
+    if (!arm && Ka['to' + s] && Kb['to' + s]) {
+      var td = dirTween(pa, sub(Ka['to' + s], Ka[ej]), pb, sub(Kb['to' + s], Kb[ej]), pf, t);
+      K['to' + s] = add(E, mul(td, S.ft));
+    }
+  });
+  Object.keys(Ka).forEach(function (n) { if (!K[n] && Kb[n]) K[n] = lerp(Ka[n], Kb[n], t); });
+  var lift = floorPen(K) - ((1 - t) * floorPen(Ka) + t * floorPen(Kb));
+  if (lift > 0) Object.keys(K).forEach(function (n) { K[n] = [K[n][0], K[n][1] + lift, K[n][2]]; });
+  return { K: K, frames: { pelvis: { up: pf.up, fwd: pf.fwd, right: pf.right }, chest: { up: cf.up, fwd: cf.fwd, right: cf.right } } };
+}
 API.mix = function (a, b, t) {
-  var o = { hl: t < 0.5 ? a.hl : b.hl };
+  var o = { hl: t > 0 ? b.hl : a.hl };
   ['Y', 'P'].forEach(function (k) {
     if (!a[k] || !b[k]) { o[k] = (t < 0.5 ? a : b)[k]; return; }
-    var K = {};
-    Object.keys(a[k].K).forEach(function (n) { if (b[k].K[n]) K[n] = lerp(a[k].K[n], b[k].K[n], t); });
-    var mf = function (x, y) { if (!x || !y) return x || y; var u = norm(lerp(x.up, y.up, t)), f = norm(lerp(x.fwd, y.fwd, t)); return { up: u, fwd: f, right: cross(f, u) }; };
-    o[k] = { K: K, frames: { pelvis: mf(a[k].frames.pelvis, b[k].frames.pelvis), chest: mf(a[k].frames.chest, b[k].frames.chest) } };
+    o[k] = t <= 0 ? a[k] : t >= 1 ? b[k] : tweenFigure(a[k], b[k], t);
   });
   return o;
 };

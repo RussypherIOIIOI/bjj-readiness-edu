@@ -8,13 +8,32 @@ let src = ['lib.js', 'data.js', 's1.js'].map(f => fs.readFileSync(f, 'utf8')).jo
 global.Pose3D = require('./pose3d.js');
 eval(src);
 
+// Publish gate: a card gets its 3D view only when the engine's checks are clean on every frame
+// (no hand or foot short of its target, nothing below the mat, no two bodies passing through
+// each other) and it is not on hold after a visual review. Otherwise it stays text only.
+const gate = (id, t) => {
+  if (t.hold) return 'on hold: ' + t.hold;
+  if (!TECH[id]) return 'no poses';
+  if (t.s && TECH[id].steps.length !== t.s.length) return 'step count ' + TECH[id].steps.length + ' != text ' + t.s.length;
+  const bad = [];
+  Pose3D.build(TECH[id]).forEach((st, i) => {
+    const w = Pose3D.check(st.sol).filter(x => !/(forearm|upper arm) \/ their . (forearm|upper arm)/.test(x));
+    if (w.length) bad.push('step ' + (i + 1) + ': ' + w.join(' | '));
+  });
+  return bad.length ? bad.join('; ') : null;
+};
+const held = [];
 // Fundamentals: text comes from the posed file so steps and images match exactly.
 const s1 = SECS[0];
 const sec1 = G.find(s => s.id === '1');
 s1.items.forEach(it => {
   const dst = sec1.items.find(x => x.code === it.code);
   dst.req = it.req; dst.need = it.need;
-  dst.t = it.t.map(t => ({ n: t.n, a: t.a, s: t.s, k: t.k, v3: true }));
+  dst.t = it.t.map((t, i) => {
+    const why = gate(it.code + '-' + i, t);
+    if (why) held.push(it.code + '-' + i + ' ' + t.n + ': ' + why);
+    return { n: t.n, a: t.a, s: t.s, k: t.k, v3: !why };
+  });
 });
 
 const R = {
@@ -154,3 +173,4 @@ const POSES = {};
 G.forEach(sec => sec.items.forEach(it => it.t.forEach((t, i) => { const id = it.code + '-' + i; if (t.v3 && TECH[id]) POSES[id] = TECH[id]; })));
 fs.writeFileSync('poses.json', JSON.stringify(POSES));
 console.log('renamed', applied, 'posed', Object.keys(POSES).length, Object.keys(POSES).join(','));
+if (held.length) console.log('text only (not published as 3D):\n  ' + held.join('\n  '));

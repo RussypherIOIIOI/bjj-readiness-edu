@@ -1,6 +1,6 @@
 # Animation readability audit — Purple Belt Readiness
 
-Date: 2026-12-03 · Revision: `7a15efa` · Method: `ui-ux-audit` skill + independent `ui-ux-reviewer` agent
+Date: 2026-12-03 · Baseline revision: `7a15efa` (remediation below) · Method: `ui-ux-audit` skill + independent `ui-ux-reviewer` agent
 
 **Goal under test:** "The animations are readable without confusion or poor illustration. I can follow the text and the animations and visuals to completely understand the moves."
 
@@ -13,6 +13,22 @@ Date: 2026-12-03 · Revision: `7a15efa` · Method: `ui-ux-audit` skill + indepen
 - **Play makes things worse.** In-between frames blend joints in straight lines, so limbs shrink by up to 89% and joints pass through the mat in the middle of a motion.
 
 The 3D engine and the page layout are a usable base. What fails is the posing accuracy, the camera choices and the tween method. Those are fixable.
+
+## Remediation (same day, after the audit)
+
+The findings below are the **baseline** audit of `7a15efa`. This section records what was then changed and how it was checked.
+
+| Finding | Status | What changed | Evidence |
+| --- | --- | --- | --- |
+| F3 Tweens distort the body | **Fixed** | `Pose3D.mix` rebuilds each in-between frame from rotations: pelvis and chest frames slerp, head/face and each limb segment rotate in their parent frame, hands and feet that stay put or slide on the mat are held by IK, and any extra floor penetration lifts the body. | `tween-check.js`: 0 of 26 Section 1 transitions and 0 of the two-person drafts fail (bone change 0.0%, no added floor penetration, no jump at key frames; was up to 89%). Strips: `animation-audit/after/tween-*.png`. |
+| F4 Step text lags the motion | **Fixed** | Step highlight, badges and body switch to the next step as the motion starts; pausing mid-motion settles on that step; a "Step 3 of 4 · Roll" label sits on the picture. | Code (`viewer.js` `v3play`, `v3mark`); label confirmed in the browser. Playback timing not watched live (hidden pane). |
+| F2 Frames contradict text | **Fixed for 6 cards, 2 held** | Section 1 re-posed: per-step cameras aimed at the contact each step names, fixed cameras for moves that travel, world-anchored feet, elbow poles that stay off the mat, a `face` direction for head turns. | Independent reviewer, three rounds: 1.1-0, 1.1-1, 1.1-2, 1.2-0, 1.4-0, 1.4-1 pass every frame. Sheets: `animation-audit/after/`. |
+| Publish gate | **Added** | `gb.js` gives a card its 3D view only when the engine checks are clean on every frame and the card has no `hold`. It prints the held cards. | `node gb.js` → posed 6, held 2. |
+| Cards back to text only | **Done** | **1.1-3 Forward roll** (step 3 doesn't show the diagonal roll) and **1.3-0 Bridge** (step 4 arm hides the head) carry `hold` in `s1.js`. Front break fall and Technical lift were re-posed and passed review, so they publish. | Page check: 6 cards with 3D viewers; 1.1-3 and 1.3-0 text only. |
+| F5 Facing direction | **Partly fixed** | Figures now have eyes, so the facing direction reads. Left/right limb shading not done. | Contact sheets. |
+| F1, F6–F10 | Open | Not in this change. | |
+
+Still can't be drawn: "palms down" (hands are spheres). Not yet checked: real-time Play on a visible screen, and a learner using the pictures.
 
 ## Scope and coverage
 
