@@ -38,6 +38,7 @@ node warn.js 1.1-0,1.2-0 s1.js s3.js         # checks (list ids, then the sectio
 ./shot.sh 3.2-0,3.2-1 out.png 1300 "small"   # render frames; needs Chrome (CHROME=path to override). Linux/macOS/WSL/Git Bash.
 node gb.js && python3 integrate.py           # rebuild site/index.html (gb.js lists cards held back as text only)
 node ../docs/animation-audit/tween-check.js "$(pwd)"   # in-between frames: bone length, floor, end jumps
+node contacts.js 4.2-0,7.1-1                 # each stated contact, authored vs solved: gap, side, pass/fail
 ```
 
 `sheet.html` loads `lib.js, data.js, s1.js, s3.js`. Add new section files there and to the `gb.js` source list. A card gets the 3D viewer only when its entry in the section file has poses, every frame passes the engine checks, and it has no `hold: 'reason'` field (set `hold` after a failed visual review).
@@ -55,6 +56,14 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 - Two-person cards: `relax: true` on the technique runs the two-body solver (pose3d.js `relax`). Per step it nudges both bodies' position and orientation, and the targets of limbs touching the partner, to remove overlaps, floor penetration and unmet grips, with a penalty for drifting from the authored pose. `gb.js` bakes the result (`adj` per step) into poses.json. Per-step `relax: { lock: ['P'], wD, wR, wL }` tunes it.
 - `cam.auto: true` picks each step's camera by how much of "you" (moving limbs weighted) is visible past the partner, searching ±`span` (75°) around the authored az and preferring to stay near the previous step's view.
 - Cards outside Section 1 publish only with `publish: true` on the technique (plus the same gate).
+- A step can carry `touch: [...]`, the contacts its text names, which the engine measures. Example: `{ a: 'Y:shinL', b: 'P.kneeR', gap: 3, side: ['P', ['right', 'back']], say: 'your left calf behind their right knee', show: true }`.
+  - `a`, `b`: a body segment (`'Y:shinR'`, measured to its surface; names in `SEGS` in pose3d.js), a landmark (`'P.kneeR'`, or with an offset like a target), or `b: 'mat'` (`flat: true` checks the segment's higher end).
+  - `gap`: largest surface gap in cm (default 3). `pen`: deepest allowed press-in for body on body (default 5).
+  - `side: [frame, dir]`: direction from b to a; `cos` sets how strictly (default 0.3). `align: [frame, dir, cos]`: the a segment lies along a direction. Frames: `'P'`/`'Y'` pelvis, `'PL'`/`'YL'` chest, `'W'` world.
+  - Unmet contacts are engine warnings, so they block publishing. The relax solver treats them as goals.
+  - `show: true` puts that step's close-up on the contact: ringed in red, labelled with `say` under the inset, camera chosen so nothing but the touching parts is in the way. `cam.auto` also weights that contact when picking the view.
+- Arms may grip arms, but `check` flags a forearm (minus wrist and hand) or upper arm passing through the other person's arm.
+- `exact: true` on a limb puts its knee (or elbow) on the `knee`/`elbow` pin, as near as the upper bone allows, and points the lower bone at `to`. It warns "knee off its mark" when the pin is out of reach. Without it, a pin off the mat only sets the bend direction.
 - A step can carry `via: { Y: {...} }`, a pose (merged onto the previous step) that Play passes through on the way into that step. Use it for rotations of 180° or more, such as a roll, where a direct blend takes a shortcut. Via poses go through the same engine checks.
 
 ## Lessons learned (read before posing)
@@ -71,8 +80,9 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 ## Status
 
 - Done: Gracie Barra names and versions on all cards; 3D frames for all 8 Fundamentals cards (re-posed and independently reviewed 2026-12-03, see docs/animation-audit.md); Decision map (Flow State data, gi, white to purple; still uses the repo's own names).
-- Closed guard (2026-12-04): two-body solver and visibility cameras built. 4.1-0 Pulling to the closed guard is published after independent review. The other 8 closed guard cards carry a `hold` reason in data.js: the sweeps and armbar need contacts the bodies hide or that are slightly off (calf behind the knee, elbow over the shoulder, the forearm wrapping their arm instead of passing through it). The choke, triangle, kimura and omoplata need rebuilds.
-- Next: named-contact checks in the engine (state "calf behind their right knee" and verify the distance numerically), close-ups tied to those contacts, an exact knee placement for non-mat knee targets (needed for the triangle lock); then finish the held closed guard cards; then mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections. Rename the Decision map entries to GB terms.
+- Closed guard (2026-12-04): two-body solver and visibility cameras built. 4.1-0 Pulling to the closed guard is published after independent review. The other 8 closed guard cards carry a `hold` reason in data.js. The choke, triangle, kimura and omoplata need rebuilds.
+- Named contacts (2026-12-04): `touch`, contact close-ups, arm pass-through check and `exact` knees are in the engine. The scissor sweep, sit-up sweep and armbar state their contacts. As authored, the contacts were badly off (the elbow was 50 cm from the shoulder, the leg was 10 cm off the knee, the leg over the head was on the wrong side). After solving, every contact passes, but the frames still don't read well enough to publish (reasons in each `hold`).
+- Next: re-pose the held sweeps and armbar for readability, now that contacts are verified (camera and partner motion, not contact accuracy, are what fail); add `touch` to the pendulum sweep, choke, kimura and omoplata; rebuild the triangle with `exact` knees; then mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections. Rename the Decision map entries to GB terms.
 - Real photos are not an option here: the cloud workspace could not reach Wikimedia or the Internet Archive, and Gracie Barra's curriculum photos and videos are copyrighted.
 
 ## Licences
