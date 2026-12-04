@@ -219,7 +219,7 @@ function build(tech) {
     // such as a roll). It is merged onto the previous step, used only by the tween, and checked like a frame.
     var via = null;
     if (delta.via && prev) via = { sol: solveStep(mergeStep(prev, delta.via)) };
-    out.push({ spec: spec, sol: sol, hl: hl, cam: spec.cam || tech.cam, say: spec.say || {}, via: via });
+    out.push({ spec: spec, sol: sol, hl: hl, cam: spec.cam || tech.cam, say: spec.say || {}, via: via, inset: !!(delta.cam && delta.cam.inset) });
     prev = spec;
   });
   return out;
@@ -323,11 +323,11 @@ function visScore(fd, C) {
   });
   return total ? score / total : 0;
 }
-// cam.auto: search azimuth within ±(cam.span || 75)° of the authored az and elevations 18-62°,
+// cam.auto: search azimuth within ±(cam.span || 75)° of the authored az and elevations 18-51°,
 // keep the best-visibility view, with a small preference for staying near the authored angle.
 function bestView(fd, cam, prev) {
   var best = null, span = cam.span || 75;
-  for (var da = -span; da <= span; da += 15) for (var el = 18; el <= 62; el += 11) {
+  for (var da = -span; da <= span; da += 15) for (var el = 18; el <= 51; el += 11) {
     var c = Object.assign({}, cam, { az: cam.az + da, el: el }), v = visScore(fd, camPos(c));
     var sc = v - Math.abs(da) / 900 - Math.abs(el - cam.el) / 1200;
     if (prev && prev.az != null) sc -= (Math.abs(c.az - prev.az) / 450 + Math.abs(el - prev.el) / 900);
@@ -424,8 +424,27 @@ function relax(tech, opt) {
 
 // Frame data and camera for every step, choosing auto cameras in order so each stays near the last.
 function stepViews(built) {
+  var fds = built.map(function (x) { return API.frameOf(x); });
+  // auto: 'card' — one camera angle for every such step, the one that sees most of "you" on average.
+  var group = built.map(function (x, i) { return x.cam && x.cam.auto === 'card' ? i : -1; }).filter(function (i) { return i >= 0; });
+  var shared = null;
+  if (group.length) {
+    var c0 = built[group[0]].cam, span = c0.span || 90, best = null;
+    for (var da = -span; da <= span; da += 15) for (var el = 18; el <= 51; el += 11) {
+      var tot = 0;
+      group.forEach(function (i) { var c = fitCam(fds[i], Object.assign({}, built[i].cam, { az: c0.az + da, el: el })); tot += visScore(fds[i], camPos(c)); });
+      var sc = tot / group.length - Math.abs(da) / 900;
+      if (!best || sc > best.s) best = { s: sc, az: c0.az + da, el: el, v: tot / group.length };
+    }
+    shared = best;
+  }
   var prev = null;
-  return built.map(function (x) { var fd = API.frameOf(x), c = autoCam(fd, x.cam, prev); prev = c; return { fd: fd, cam: c }; });
+  return built.map(function (x, i) {
+    var cam = x.cam;
+    if (shared && cam && cam.auto === 'card') cam = Object.assign({}, cam, { az: shared.az, el: shared.el, auto: false, norot: true, vis: shared.v });
+    var c = autoCam(fds[i], cam, prev); prev = c;
+    return { fd: fds[i], cam: Object.assign({}, c, { inset: x.inset }) }; // the inset belongs to its own step only
+  });
 }
 var API = { S: S, R: R, build: build, stepViews: stepViews, relax: relax, visScore: visScore, bestView: bestView, relaxStep: relaxStep, penalty: penalty, clearView: clearView, autoCam: autoCam, camPos: camPos, solveStep: solveStep, check: check, LIMBS: LIMBS, add: add, sub: sub, lerp: lerp, len: len, norm: norm };
 

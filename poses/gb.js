@@ -183,7 +183,8 @@ fs.writeFileSync('G.gb.json', JSON.stringify(G));
 const POSES = {};
 G.forEach(sec => sec.items.forEach(it => it.t.forEach((t, i) => {
   const id = it.code + '-' + i; if (!t.v3 || !TECH[id]) return;
-  const T = TECH[id];
+  // The card's own step text drives the on-picture step label.
+  const T = Object.assign({}, TECH[id], { s: t.s || TECH[id].s });
   // Bake the two-body solver result so the page does not re-solve on load.
   if (T.relax) { const rx = Pose3D.relax(T); POSES[id] = Object.assign({}, T, { steps: T.steps.map((d, k) => rx[k] ? Object.assign({}, d, { adj: rx[k].adj }) : d) }); }
   else POSES[id] = T;
