@@ -71,7 +71,8 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 ## Status
 
 - Done: Gracie Barra names and versions on all cards; 3D frames for all 8 Fundamentals cards (re-posed and independently reviewed 2026-12-03, see docs/animation-audit.md); Decision map (Flow State data, gi, white to purple; still uses the repo's own names).
-- Next: constraint solver for two-body poses, then closed guard (4.1, 4.2, 7.1), mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections. Rename the Decision map entries to GB terms.
+- Closed guard (2026-12-04): two-body solver and visibility cameras built. 4.1-0 Pulling to the closed guard is published after independent review. The other 8 closed guard cards carry a `hold` reason in data.js: the sweeps and armbar need contacts the bodies hide or that are slightly off (calf behind the knee, elbow over the shoulder, the forearm wrapping their arm instead of passing through it). The choke, triangle, kimura and omoplata need rebuilds.
+- Next: named-contact checks in the engine (state "calf behind their right knee" and verify the distance numerically), close-ups tied to those contacts, an exact knee placement for non-mat knee targets (needed for the triangle lock); then finish the held closed guard cards; then mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections. Rename the Decision map entries to GB terms.
 - Real photos are not an option here: the cloud workspace could not reach Wikimedia or the Internet Archive, and Gracie Barra's curriculum photos and videos are copyrighted.
 
 ## Licences

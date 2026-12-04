@@ -125,12 +125,14 @@ function solveFigure(who, spec, ctx) {
     var a = arm ? S.ua : S.th, b = arm ? S.fa : S.sh;
     var T = target(ls.to, ctx);
     var lo = aj && aj.l && aj.l[limb];
-    if (T && lo) T = add(T, lo);
+    // solver offsets move only contacts on the other body; anything anchored to your own body or the mat stays
+    var onOther = function (t) { var s0 = Array.isArray(t) ? t[0] : t; return typeof s0 === 'string' && s0.indexOf(who === 'Y' ? 'P.' : 'Y.') === 0; };
+    if (T && lo && onOther(ls.to)) T = add(T, lo);
     if (!T) {
       T = arm ? local(cf, [side * 16, -24, 22], nb) : local(pf, [side * S.hipHalf * 1.2, -(S.th + S.sh - 3), 2], pelvis);
     }
     var res, pin = target(ls.knee || ls.elbow, ctx), pole;
-    if (pin && lo) pin = add(pin, lo);
+    if (pin && lo && onOther(ls.knee || ls.elbow)) pin = add(pin, lo);
     if (pin && !arm && pin[1] <= 12) {
       // Knee on the mat: the knee lands exactly on the floor at thigh length from the hip, toward the pin.
       var dy = A[1] - pin[1], rr = Math.sqrt(Math.max(0, a * a - dy * dy));
