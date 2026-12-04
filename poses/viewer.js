@@ -7,8 +7,7 @@ function v3renderer() {
 }
 function v3steps(id) {
   if (V3B[id]) return V3B[id];
-  var st = Pose3D.build(POSES[id]);
-  return (V3B[id] = st.map(function (x) { var fd = Pose3D.frameOf(x); return { fd: fd, cam: Pose3D.autoCam(fd, x.cam) }; }));
+  return (V3B[id] = Pose3D.stepViews(Pose3D.build(POSES[id])));
 }
 function v3HTML(id, t) {
   return '<figure class="v3d" data-v3="' + id + '"><div class="v3wrap"><canvas aria-label="3D view of ' + esc(t.n) + ', one frame per step" role="img"></canvas><div class="v3step" aria-hidden="true"></div>' +

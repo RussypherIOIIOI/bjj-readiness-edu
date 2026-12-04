@@ -451,11 +451,22 @@ function ik(A, T, a, b, pole) {
 
 var LIMBS = ['rf', 'lf', 'rh', 'lh'];
 
+function rotVec(r, v) { // Rodrigues rotation of v by axis-angle vector r
+  var th = len(r); if (th < 1e-9) return v;
+  var k = mul(r, 1 / th), c = Math.cos(th), sn = Math.sin(th);
+  return add(add(mul(v, c), mul(cross(k, v), sn)), mul(k, dot(k, v) * (1 - c)));
+}
 function solveFigure(who, spec, ctx) {
+  var aj = ctx.adj && ctx.adj[who];
   var pf = frame(D(spec.up), D(spec.fwd));
   var cf = pf;
   if (spec.chest) cf = frame(D(spec.chest.up || 'up', pf), D(spec.chest.fwd || 'fwd', pf));
+  if (aj && aj.r) { // the whole torso turns together
+    pf = frame(rotVec(aj.r, pf.up), rotVec(aj.r, pf.fwd));
+    cf = frame(rotVec(aj.r, cf.up), rotVec(aj.r, cf.fwd));
+  }
   var pelvis = target(spec.at, ctx) || [0, 50, 0];
+  if (aj && aj.d) pelvis = add(pelvis, aj.d);
   var mid = add(pelvis, mul(pf.up, S.spine * 0.45));
   var nb = add(mid, mul(cf.up, S.spine * 0.55));
   var hd = spec.head ? D(spec.head, cf) : cf.up;
@@ -490,10 +501,13 @@ function solveFigure(who, spec, ctx) {
     var Fr = F[limb], A = arm ? (side > 0 ? shR : shL) : (side > 0 ? hipR : hipL);
     var a = arm ? S.ua : S.th, b = arm ? S.fa : S.sh;
     var T = target(ls.to, ctx);
+    var lo = aj && aj.l && aj.l[limb];
+    if (T && lo) T = add(T, lo);
     if (!T) {
       T = arm ? local(cf, [side * 16, -24, 22], nb) : local(pf, [side * S.hipHalf * 1.2, -(S.th + S.sh - 3), 2], pelvis);
     }
     var res, pin = target(ls.knee || ls.elbow, ctx), pole;
+    if (pin && lo) pin = add(pin, lo);
     if (pin && !arm && pin[1] <= 12) {
       // Knee on the mat: the knee lands exactly on the floor at thigh length from the hip, toward the pin.
       var dy = A[1] - pin[1], rr = Math.sqrt(Math.max(0, a * a - dy * dy));
@@ -548,7 +562,7 @@ function mergeStep(prev, delta) {
 }
 
 function solveStep(spec) {
-  var ctx = { lm: {}, frames: {}, warn: [], final: false }, res = {};
+  var ctx = { lm: {}, frames: {}, warn: [], final: false, adj: spec.adj || null }, res = {};
   var order = spec.first === 'Y' ? ['Y', 'P'] : ['P', 'Y'];
   for (var pass = 0; pass < 3; pass++) {
     ctx.final = pass === 2;
@@ -561,8 +575,14 @@ function solveStep(spec) {
 // Resolve every step of a technique: merge deltas, solve, find which of your limbs changed.
 function build(tech) {
   var prev = null, out = [];
+  // Two-person cards marked relax: true get solver adjustments unless they are already baked in.
+  if (tech.relax && !tech.steps.some(function (d) { return d.adj; })) {
+    var rx = relax(tech);
+    tech = Object.assign({}, tech, { steps: tech.steps.map(function (d, i) { return rx[i] ? Object.assign({}, d, { adj: rx[i].adj }) : d; }) });
+  }
   tech.steps.forEach(function (delta, i) {
     var spec = mergeStep(prev, delta);
+    spec.adj = delta.adj || null;
     var sol = solveStep(spec);
     var hl = spec.hl;
     if (!hl) {
@@ -663,9 +683,39 @@ function fitCam(fd, cam) {
   var ext = Math.max(hi[0] - lo[0], hi[1] - lo[1] + 25, hi[2] - lo[2]);
   return Object.assign({}, cam, { at: cam.at && cam.keepAt ? cam.at : c, dist: Math.max(230, ext * 1.75 + 70) * (cam.zoom || 1) });
 }
-function autoCam(fd, cam) {
+// How much of "you" a camera position sees: each of your key points (moving limbs count triple)
+// scores when the line to it passes no partner body part (and, for moving limbs, none of your own).
+function visScore(fd, C) {
+  if (!fd.Y) return 0;
+  var KEY = { rh: 'hdR', lh: 'hdL', rf: 'anR', lf: 'anL' }, hl = fd.hl || [], score = 0, total = 0;
+  var partner = fd.P ? partsAll({ P: fd.P }) : [];
+  var pts = ['head', 'nb', 'pelvis', 'hdR', 'hdL', 'elR', 'elL', 'knR', 'knL', 'anR', 'anL'];
+  pts.forEach(function (n) {
+    var E = fd.Y.K[n]; if (!E) return;
+    var lim = Object.keys(KEY).filter(function (l) { return KEY[l] === n; })[0], w = lim && hl.indexOf(lim) >= 0 ? 3 : 1;
+    var d = norm(sub(C, E)), A = add(E, mul(d, 6)), blocked = false;
+    var ps = w > 1 ? partner.concat(partsAll({ Y: fd.Y }, [lim])) : partner;
+    for (var i = 0; i < ps.length && !blocked; i++) if (segDist(A, C, ps[i].a, ps[i].b) < ps[i].r) blocked = true;
+    total += w; if (!blocked) score += w;
+  });
+  return total ? score / total : 0;
+}
+// cam.auto: search azimuth within ±(cam.span || 75)° of the authored az and elevations 18-62°,
+// keep the best-visibility view, with a small preference for staying near the authored angle.
+function bestView(fd, cam, prev) {
+  var best = null, span = cam.span || 75;
+  for (var da = -span; da <= span; da += 15) for (var el = 18; el <= 62; el += 11) {
+    var c = Object.assign({}, cam, { az: cam.az + da, el: el }), v = visScore(fd, camPos(c));
+    var sc = v - Math.abs(da) / 900 - Math.abs(el - cam.el) / 1200;
+    if (prev && prev.az != null) sc -= (Math.abs(c.az - prev.az) / 450 + Math.abs(el - prev.el) / 900);
+    if (!best || sc > best.s) best = { s: sc, c: c, v: v };
+  }
+  return Object.assign(best.c, { vis: best.v });
+}
+function autoCam(fd, cam, prev) {
   if (!cam) return cam;
   if (!cam.fixed) cam = fitCam(fd, cam);
+  if (cam.auto) return bestView(fd, cam, prev);
   if (cam.fixed || cam.norot || !fd.Y || !fd.hl || !fd.hl.length) return cam;
   var KEY = { rh: 'hdR', lh: 'hdL', rf: 'anR', lf: 'anL' }, best = null;
   [0, 25, -25, 50, -50, 75, -75, 105, -105].forEach(function (da) {
@@ -680,7 +730,81 @@ function autoCam(fd, cam) {
   });
   return best.c;
 }
-var API = { S: S, R: R, build: build, clearView: clearView, autoCam: autoCam, camPos: camPos, solveStep: solveStep, check: check, LIMBS: LIMBS, add: add, sub: sub, lerp: lerp, len: len, norm: norm };
+// ---------------- Two-body relaxation ----------------
+// Numeric version of check(): what the optimizer minimizes. Grips between arms are allowed contact.
+function penalty(sol) {
+  var p = 0;
+  ['Y', 'P'].forEach(function (k) {
+    if (!sol[k]) return;
+    var K = sol[k].K;
+    [['pelvis', 8], ['head', 9], ['knR', 5], ['knL', 5], ['anR', 3.5], ['anL', 3.5], ['hdR', 4], ['hdL', 4], ['elR', 4], ['elL', 4], ['toR', 2], ['toL', 2]].forEach(function (q) {
+      var v = K[q[0]] && q[1] - 1 - K[q[0]][1]; if (v > 0) p += v * v;
+    });
+    Object.keys(sol[k].limbs).forEach(function (l) { var e = sol[k].limbs[l].err; if (e > 0.5) p += 2 * e * e; });
+  });
+  if (sol.Y && sol.P) {
+    var A = parts(sol.Y.K), B = parts(sol.P.K), arm = /arm$/;
+    A.forEach(function (x) { B.forEach(function (y) {
+      if (arm.test(x.n) && arm.test(y.n)) return;
+      var d = segDist(x.a, x.b, y.a, y.b), lim = (x.r + y.r) * 0.5 + 3;
+      if (d < lim) p += (lim - d) * (lim - d);
+    }); });
+  }
+  return p;
+}
+// Find per-step body adjustments {Y: {d, r}, P: {d, r}} (cm, radians) that remove overlaps, floor
+// penetration and unmet grips while staying close to the authored pose. Pattern search, deterministic.
+function relaxStep(spec, opt) {
+  opt = opt || {};
+  var who = ['Y', 'P'].filter(function (w) { return spec[w] && !(opt.lock || []).includes(w); });
+  var touches = function (w, l) { var o = w === 'Y' ? 'P' : 'Y', ls = spec[w][l] || {};
+    return [ls.to, ls.knee, ls.elbow].some(function (t) { var s0 = Array.isArray(t) ? t[0] : t; return typeof s0 === 'string' && s0.indexOf(o + '.') === 0; }); };
+  var limbVars = [];
+  who.forEach(function (w) { LIMBS.forEach(function (l) { if (touches(w, l)) limbVars.push([w, l]); }); });
+  var nb = who.length * 6, n = nb + limbVars.length * 3, x = new Array(n).fill(0);
+  var wD = opt.wD || 0.03, wR = opt.wR || 300, wL = opt.wL || 0.06;
+  var kind = function (i) { return i < nb ? (i % 6 < 3 ? 'd' : 'r') : 'l'; };
+  function adjOf(v) {
+    var a = {}; who.forEach(function (w, i) { a[w] = { d: v.slice(i * 6, i * 6 + 3), r: v.slice(i * 6 + 3, i * 6 + 6) }; });
+    limbVars.forEach(function (lv, j) { var o = v.slice(nb + j * 3, nb + j * 3 + 3); if (o.some(function (q) { return q; })) { a[lv[0]].l = a[lv[0]].l || {}; a[lv[0]].l[lv[1]] = o; } });
+    return a;
+  }
+  function f(v) {
+    var sp = Object.assign({}, spec, { adj: adjOf(v) }), drift = 0;
+    for (var i = 0; i < n; i++) { var k = kind(i); drift += (k === 'd' ? wD : k === 'r' ? wR : wL) * v[i] * v[i]; }
+    return penalty(solveStep(sp)) + drift;
+  }
+  var best = f(x), base = best, step = [];
+  for (var i = 0; i < n; i++) step.push(kind(i) === 'r' ? 0.08 : 4);
+  var evals = 0, maxE = opt.maxEvals || 6000;
+  while (evals < maxE) {
+    var improved = false;
+    for (var j = 0; j < n && evals < maxE; j++) {
+      for (var sg = -1; sg <= 1; sg += 2) {
+        var y = x.slice(); y[j] += sg * step[j]; var fy = f(y); evals++;
+        if (fy < best - 1e-6) { x = y; best = fy; improved = true; break; }
+      }
+    }
+    if (!improved) { var small = true; for (var k = 0; k < n; k++) { step[k] *= 0.5; if (step[k] > (kind(k) === 'r' ? 0.004 : 0.25)) small = false; } if (small) break; }
+  }
+  var adj = adjOf(x.map(function (v) { return Math.round(v * 1000) / 1000; }));
+  return { adj: adj, before: base, after: best, evals: evals };
+}
+function relax(tech, opt) {
+  var prev = null;
+  return tech.steps.map(function (delta) {
+    var spec = mergeStep(prev, delta); prev = spec;
+    if (!spec.Y || !spec.P) return null;
+    return relaxStep(spec, Object.assign({}, opt, delta.relax || {}));
+  });
+}
+
+// Frame data and camera for every step, choosing auto cameras in order so each stays near the last.
+function stepViews(built) {
+  var prev = null;
+  return built.map(function (x) { var fd = API.frameOf(x), c = autoCam(fd, x.cam, prev); prev = c; return { fd: fd, cam: c }; });
+}
+var API = { S: S, R: R, build: build, stepViews: stepViews, relax: relax, visScore: visScore, bestView: bestView, relaxStep: relaxStep, penalty: penalty, clearView: clearView, autoCam: autoCam, camPos: camPos, solveStep: solveStep, check: check, LIMBS: LIMBS, add: add, sub: sub, lerp: lerp, len: len, norm: norm };
 
 // ---------------- Renderer (browser, three.js r128) ----------------
 API.Renderer = function (THREE) {
@@ -988,8 +1112,7 @@ function v3renderer() {
 }
 function v3steps(id) {
   if (V3B[id]) return V3B[id];
-  var st = Pose3D.build(POSES[id]);
-  return (V3B[id] = st.map(function (x) { var fd = Pose3D.frameOf(x); return { fd: fd, cam: Pose3D.autoCam(fd, x.cam) }; }));
+  return (V3B[id] = Pose3D.stepViews(Pose3D.build(POSES[id])));
 }
 function v3HTML(id, t) {
   return '<figure class="v3d" data-v3="' + id + '"><div class="v3wrap"><canvas aria-label="3D view of ' + esc(t.n) + ', one frame per step" role="img"></canvas><div class="v3step" aria-hidden="true"></div>' +

@@ -52,6 +52,9 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 - Steps are deltas merged onto the previous step. `reset: 1` replaces a whole figure. `hl` sets the highlighted limbs, `cam` the camera (`norot: true` stops auto-rotation; `fixed: true` keeps `at`/`dist` exactly, otherwise the camera re-frames the body each step). A step's `cam` carries to later steps until changed.
 - `head` is where the head points; `face` (optional) is where the face looks, for "head turned" or "look over your shoulder".
 - Play blends steps by rotating joints (pose3d.js `mix`), so bones keep their length; a hand or foot that stays put or slides on the mat is held there by IK.
+- Two-person cards: `relax: true` on the technique runs the two-body solver (pose3d.js `relax`). Per step it nudges both bodies' position and orientation, and the targets of limbs touching the partner, to remove overlaps, floor penetration and unmet grips, with a penalty for drifting from the authored pose. `gb.js` bakes the result (`adj` per step) into poses.json. Per-step `relax: { lock: ['P'], wD, wR, wL }` tunes it.
+- `cam.auto: true` picks each step's camera by how much of "you" (moving limbs weighted) is visible past the partner, searching ±`span` (75°) around the authored az and preferring to stay near the previous step's view.
+- Cards outside Section 1 publish only with `publish: true` on the technique (plus the same gate).
 - A step can carry `via: { Y: {...} }`, a pose (merged onto the previous step) that Play passes through on the way into that step. Use it for rotations of 180° or more, such as a roll, where a direct blend takes a shortcut. Via poses go through the same engine checks.
 
 ## Lessons learned (read before posing)
