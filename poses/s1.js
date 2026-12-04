@@ -45,21 +45,23 @@ SEC({ id: '1', title: 'Fundamentals', items: [
           rh: { to: [86, 6, 4], elbow: [56, 10, 18] }, lh: { to: [86, 6, -4], elbow: [56, 10, -18] } }, hl: ['rh', 'lh'], cam: { az: 8, el: 16, dist: 320, at: [30, 20, 0], norot: true } },
       { Y: { at: [18, 27, 0], up: [1, 0.08, 0], rf: { to: [-70, 18, 12], pole: '-y', toe: [0.45, -0.89, 0] }, lf: { to: [-70, 18, -12], pole: '-y', toe: [0.45, -0.89, 0] } }, hl: ['rf', 'lf'], cam: { az: 28, el: 18, dist: 320, at: [10, 20, 0], norot: true } }
     ] },
-  { n: 'Forward roll break fall', a: 'zenpo kaiten ukemi, both sides', hold: 'step 3 (Roll) does not yet show the diagonal shoulder-to-hip roll clearly',
-    cam: { az: 55, el: 18, dist: 360, at: [10, 40, 0], norot: true },
+  { n: 'Forward roll break fall', a: 'zenpo kaiten ukemi, both sides', cam: { az: 38, el: 14, dist: 360, at: [10, 40, 0], norot: true },
     s: ['Stance: right foot forward, right arm curved like a wheel', 'Tuck: bend forward, right hand on the mat, chin to your left shoulder', 'Roll: roll diagonally from your right shoulder to your left hip', 'Finish: slap with your left arm into a side break fall'],
     k: 'Contact runs from shoulder to the opposite hip. The neck carries no weight.',
     steps: [
-      { Y: standYou({ stag: 'R', extra: { rh: { to: ['Y.nb', [-6, -44, 36], 'L'], pole: ['out', 'out', 'up'] }, lh: { to: ['Y.nb', [-14, -24, 24], 'L'] } } }), hl: ['rh'] },
+      { Y: standYou({ stag: 'R', lean: 0.3, extra: { rh: { to: ['Y.nb', [-6, -36, 44], 'L'], pole: ['out', 'up', 'up'] }, lh: { to: ['Y.nb', [-14, -24, 24], 'L'] } } }), hl: ['rh'] },
       { Y: { at: [-6, 52, 0], up: [1, 0.35, 0.1], head: ['up', 'fwd', 'fwd'], face: ['left', 'fwd'],
           rf: { to: [18, 6, 14], pole: 'fwd', toe: '+x' }, lf: { to: [-24, 6, -14], pole: 'fwd', toe: '+x' },
-          rh: { to: [44, 6, 22], pole: ['up', 'out'] }, lh: { to: ['Y.kneeL', [0, 8, 0]] } }, hl: ['rh'], cam: { az: 128, el: 22, dist: 360, at: [10, 40, 0], norot: true } },
-      { Y: { at: [44, 34, -4], up: [-0.85, -0.45, 0.25], fwd: [0.45, 0.85, 0.1], head: ['up', 'fwd', 'fwd'], face: ['fwd', 'left'],
+          rh: { to: [44, 6, 22], pole: ['up', 'out'] }, lh: { to: ['Y.kneeL', [0, 8, 0]] } }, hl: ['rh'], cam: { az: 100, el: 20, dist: 360, at: [10, 40, 0], norot: true } },
+      { Y: { at: [35, 57, 16], up: [0.62, -0.78, -0.08], fwd: [-0.14, -0.01, -0.99], head: ['left', 'down'], face: ['left', 'down'],
+          rf: { to: [10, 36, 22], pole: 'fwd' }, lf: { to: [2, 30, 4], pole: 'fwd' },
+          rh: { to: [82, 6, 34], pole: '+y' }, lh: { to: ['Y.nb', [-10, -20, 16], 'L'] } }, hl: [], cam: { az: 5, el: 15, dist: 270, at: [50, 30, 10], fixed: true } },
+      { via: { Y: { at: [80, 34, -4], up: [-0.85, -0.45, 0.25], fwd: [0.45, 0.85, 0.1], head: ['fwd', 'fwd', 'down'], face: ['fwd', 'left'],
           rf: { to: ['Y.pelvis', [12, 30, 40], 'P'], pole: 'up' }, lf: { to: ['Y.pelvis', [-12, 26, 40], 'P'], pole: 'up' },
-          rh: { to: [10, 6, 44], pole: '+y' }, lh: { to: ['Y.nb', [10, -14, 18], 'L'] } }, hl: [], cam: { az: 40, el: 52, dist: 360, at: [30, 20, 0], norot: true } },
-      { Y: { reset: 1, at: [70, 14, 0], up: [-1, 0.1, 0], fwd: [0, 0.6, -0.8], head: ['up', 'fwd'],
-          lf: { to: [155, 7, -10], pole: 'fwd' }, rf: { to: [116, 7, 22], pole: ['fwd', 'up'], toe: '+x' },
-          lh: { to: [63, 6, -54], pole: '+y' }, rh: { to: ['Y.belt', [0, 2, 2]] } }, hl: ['lh'], cam: { az: 150, el: 45, dist: 360, at: [70, 20, 0], norot: true } }
+          rh: { to: [48, 6, 44], pole: '+y' }, lh: { to: ['Y.nb', [10, -14, 18], 'L'] } } },
+        Y: { reset: 1, at: [110, 14, 0], up: [-1, 0.1, 0], fwd: [0, 0.6, -0.8], head: ['up', 'fwd'],
+          lf: { to: [195, 7, -10], pole: 'fwd' }, rf: { to: [156, 7, 22], pole: ['fwd', 'up'], toe: '+x' },
+          lh: { to: [103, 6, -54], pole: '+y' }, rh: { to: ['Y.belt', [0, 2, 2]] } }, hl: ['lh'], cam: { az: 160, el: 20, dist: 320, at: [125, 14, -6], fixed: true } }
     ] }
  ] },
  { code: '1.2', req: 'Technical lift', need: 1, t: [
@@ -76,8 +78,7 @@ SEC({ id: '1', title: 'Fundamentals', items: [
     ] }
  ] },
  { code: '1.3', req: 'Bridge', need: 1, t: [
-  { n: 'Bridge', a: 'upa, both sides', hold: 'step 4 (Reach): the reaching arm hides the head, so "past your head on the right side" cannot be seen',
-    cam: { az: -45, el: 30, dist: 330, at: [-6, 22, 4], fixed: true },
+  { n: 'Bridge', a: 'upa, both sides', cam: { az: -45, el: 30, dist: 330, at: [-6, 22, 4], fixed: true },
     s: ['Feet: heels close to your glutes, feet flat, hip width', 'Drive: push through your feet and send your hips to the ceiling', 'Shoulder: turn onto your right shoulder and look over it at the mat', 'Reach: your left arm goes across and past your head on the right side'],
     k: 'Go up first, then over. Your weight lands on the shoulder, not the neck.',
     steps: [
@@ -85,7 +86,7 @@ SEC({ id: '1', title: 'Fundamentals', items: [
       { Y: { at: [6, 44, 0], up: [-1, -0.55, 0] }, hl: ['rf', 'lf'] },
       { Y: { at: [6, 40, 6], up: [-1, -0.5, 0.1], fwd: [0, 0.8, 0.6], chest: { up: [-1, -0.4, 0], fwd: [0, 0.6, 0.8] }, head: 'up', face: ['+z', '-y', '-y'],
           rh: { to: [-12, 6, 42], pole: '+y' } }, hl: [] },
-      { Y: { lh: { to: [-76, 16, 44], pole: ['up', 'out'] } }, hl: ['lh'], cam: { az: -35, el: 62, dist: 330, at: [-20, 18, 10], fixed: true } }
+      { Y: { lh: { to: [-94, 14, 22], pole: '+y' } }, hl: ['lh'] }
     ] }
  ] },
  { code: '1.4', req: 'Hip escape forward and backwards', need: 2, t: [

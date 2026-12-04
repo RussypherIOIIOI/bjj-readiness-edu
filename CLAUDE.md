@@ -52,6 +52,7 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 - Steps are deltas merged onto the previous step. `reset: 1` replaces a whole figure. `hl` sets the highlighted limbs, `cam` the camera (`norot: true` stops auto-rotation; `fixed: true` keeps `at`/`dist` exactly, otherwise the camera re-frames the body each step). A step's `cam` carries to later steps until changed.
 - `head` is where the head points; `face` (optional) is where the face looks, for "head turned" or "look over your shoulder".
 - Play blends steps by rotating joints (pose3d.js `mix`), so bones keep their length; a hand or foot that stays put or slides on the mat is held there by IK.
+- A step can carry `via: { Y: {...} }`, a pose (merged onto the previous step) that Play passes through on the way into that step. Use it for rotations of 180° or more, such as a roll, where a direct blend takes a shortcut. Via poses go through the same engine checks.
 
 ## Lessons learned (read before posing)
 
@@ -66,7 +67,7 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 
 ## Status
 
-- Done: Gracie Barra names and versions on all cards; 3D frames for 7 of 8 Fundamentals cards (re-posed and reviewed 2026-12-03, see docs/animation-audit.md); Forward roll break fall is on hold (step 3 not readable yet); Decision map (Flow State data, gi, white to purple; still uses the repo's own names).
+- Done: Gracie Barra names and versions on all cards; 3D frames for all 8 Fundamentals cards (re-posed and independently reviewed 2026-12-03, see docs/animation-audit.md); Decision map (Flow State data, gi, white to purple; still uses the repo's own names).
 - Next: constraint solver for two-body poses, then closed guard (4.1, 4.2, 7.1), mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections. Rename the Decision map entries to GB terms.
 - Real photos are not an option here: the cloud workspace could not reach Wikimedia or the Internet Archive, and Gracie Barra's curriculum photos and videos are copyrighted.
 

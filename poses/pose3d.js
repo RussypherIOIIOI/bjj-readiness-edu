@@ -195,7 +195,11 @@ function build(tech) {
         if (i === 0 ? (l[1] === 'h' && b && b.to && /^P\./.test(String(Array.isArray(b.to) ? b.to[0] : b.to))) : JSON.stringify(a) !== JSON.stringify(b)) hl.push(l);
       });
     }
-    out.push({ spec: spec, sol: sol, hl: hl, cam: spec.cam || tech.cam, say: spec.say || {} });
+    // Optional `via`: a pose the motion passes through on its way into this step (for big rotations
+    // such as a roll). It is merged onto the previous step, used only by the tween, and checked like a frame.
+    var via = null;
+    if (delta.via && prev) via = { sol: solveStep(mergeStep(prev, delta.via)) };
+    out.push({ spec: spec, sol: sol, hl: hl, cam: spec.cam || tech.cam, say: spec.say || {}, via: via });
     prev = spec;
   });
   return out;
@@ -492,6 +496,7 @@ API.Renderer = function (THREE) {
 // Frame data for drawing: keypoints + frames, optionally interpolated between two solved steps.
 API.frameOf = function (st) {
   var o = { hl: st.hl };
+  if (st.via) o.via = API.frameOf({ sol: st.via.sol, hl: st.hl });
   ['Y', 'P'].forEach(function (k) {
     if (!st.sol[k]) return;
     o[k] = { K: st.sol[k].K, frames: framesOf(st.sol, k) };
@@ -580,6 +585,10 @@ function tweenFigure(A, B, t) {
   return { K: K, frames: { pelvis: { up: pf.up, fwd: pf.fwd, right: pf.right }, chest: { up: cf.up, fwd: cf.fwd, right: cf.right } } };
 }
 API.mix = function (a, b, t) {
+  if (b.via && t > 0 && t < 1) { // two legs: a -> via -> b, meeting exactly at the via pose
+    var v = b.via, bb = Object.assign({}, b, { via: null }), m = t < 0.5 ? API.mix(a, v, t * 2) : API.mix(v, bb, t * 2 - 1);
+    m.hl = b.hl; return m;
+  }
   var o = { hl: t > 0 ? b.hl : a.hl };
   ['Y', 'P'].forEach(function (k) {
     if (!a[k] || !b[k]) { o[k] = (t < 0.5 ? a : b)[k]; return; }

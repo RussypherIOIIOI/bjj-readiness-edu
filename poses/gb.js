@@ -17,8 +17,11 @@ const gate = (id, t) => {
   if (t.s && TECH[id].steps.length !== t.s.length) return 'step count ' + TECH[id].steps.length + ' != text ' + t.s.length;
   const bad = [];
   Pose3D.build(TECH[id]).forEach((st, i) => {
-    const w = Pose3D.check(st.sol).filter(x => !/(forearm|upper arm) \/ their . (forearm|upper arm)/.test(x));
-    if (w.length) bad.push('step ' + (i + 1) + ': ' + w.join(' | '));
+    [[st.sol, ''], [st.via && st.via.sol, ' (via)']].forEach(([sol, tag]) => {
+      if (!sol) return;
+      const w = Pose3D.check(sol).filter(x => !/(forearm|upper arm) \/ their . (forearm|upper arm)/.test(x));
+      if (w.length) bad.push('step ' + (i + 1) + tag + ': ' + w.join(' | '));
+    });
   });
   return bad.length ? bad.join('; ') : null;
 };
