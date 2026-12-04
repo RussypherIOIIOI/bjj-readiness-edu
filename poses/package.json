@@ -1,0 +1,11 @@
+{
+  "name": "bjj-readiness-poses",
+  "private": true,
+  "description": "3D posing engine, technique poses and render checks for the Purple Belt Readiness page",
+  "scripts": {
+    "check": "node warn.js",
+    "names": "node gb.js",
+    "integrate": "python3 integrate.py"
+  },
+  "dependencies": { "three": "0.128.0" }
+}

@@ -1,0 +1,87 @@
+// 3D step viewer for posed cards. One shared WebGL renderer draws into each card's own canvas.
+var V3R = null, V3B = {};
+function v3renderer() {
+  if (V3R !== null) return V3R;
+  try { V3R = window.THREE ? Pose3D.Renderer(THREE) : false; } catch (e) { V3R = false; }
+  return V3R;
+}
+function v3steps(id) {
+  if (V3B[id]) return V3B[id];
+  var st = Pose3D.build(POSES[id]);
+  return (V3B[id] = st.map(function (x) { var fd = Pose3D.frameOf(x); return { fd: fd, cam: Pose3D.autoCam(fd, x.cam) }; }));
+}
+function v3HTML(id, t) {
+  return '<figure class="v3d" data-v3="' + id + '"><div class="v3wrap"><canvas aria-label="3D view of ' + esc(t.n) + ', one frame per step" role="img"></canvas>' +
+    '<div class="v3msg" hidden>The 3D view needs WebGL, which this browser has turned off. The steps below still apply.</div></div>' +
+    '<figcaption><button class="play" type="button">Play</button><span class="v3k"><i class="sw y"></i>You ' + (POSES[id].steps[0].P ? '<i class="sw o"></i>Partner ' : '') + '<i class="sw h"></i>Your hands <i class="sw f"></i>Your feet <i class="sw g"></i>Moves&nbsp;now</span><button class="v3reset" type="button">Reset view</button></figcaption>' +
+    '<p class="v3tip">Drag the picture to turn it. Tap a step to jump to it.</p></figure>';
+}
+function v3draw(card) {
+  var f = card.querySelector('.v3d'); if (!f) return;
+  var R = v3renderer(), c = f.querySelector('canvas');
+  if (!R) { c.hidden = true; f.querySelector('.v3msg').hidden = false; return; }
+  var S = v3steps(card.dataset.id), s = f._s || (f._s = { k: 0, t: 0, az: 0, el: 0 });
+  var a = S[s.k], b = S[Math.min(s.k + 1, S.length - 1)], t = s.t;
+  var fd = t > 0 ? Pose3D.mix(a.fd, b.fd, t) : a.fd;
+  var L = function (x, y) { return x + (y - x) * t; };
+  var cam = { az: L(a.cam.az, b.cam.az) + s.az, el: Math.max(4, Math.min(86, L(a.cam.el, b.cam.el) + s.el)), dist: L(a.cam.dist, b.cam.dist),
+    at: [L(a.cam.at[0], b.cam.at[0]), L(a.cam.at[1], b.cam.at[1]), L(a.cam.at[2], b.cam.at[2])] };
+  var dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+  if (!w || !h) return;
+  if (c.width !== w) c.width = w; if (c.height !== h) c.height = h;
+  R.render(c.getContext('2d'), w, h, fd, cam, { scale: dpr, inset: false });
+}
+function v3go(card, k) {
+  var f = card.querySelector('.v3d'), s = f._s || (f._s = { k: 0, t: 0, az: 0, el: 0 });
+  f._tok = (f._tok || 0) + 1; f._playing = false; f.querySelector('.play').textContent = 'Play';
+  s.k = k; s.t = 0; mark(card, k); v3draw(card);
+}
+function v3play(card) {
+  var f = card.querySelector('.v3d'), btn = f.querySelector('.play'), n = v3steps(card.dataset.id).length;
+  if (f._playing) { f._tok++; f._playing = false; btn.textContent = 'Play'; return; }
+  var s = f._s || (f._s = { k: 0, t: 0, az: 0, el: 0 }), tok = f._tok = (f._tok || 0) + 1;
+  if (s.k >= n - 1) s.k = 0;
+  s.t = 0; f._playing = true; btn.textContent = 'Pause'; mark(card, s.k); v3draw(card);
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function next() {
+    if (f._tok !== tok) return;
+    if (s.k >= n - 1) { f._playing = false; btn.textContent = 'Replay'; return; }
+    var start = null;
+    if (reduce) { s.k++; s.t = 0; mark(card, s.k); v3draw(card); setTimeout(next, 1700); return; }
+    (function frame(ts) {
+      if (f._tok !== tok) return;
+      if (start === null) start = ts;
+      var u = Math.min(1, (ts - start) / 950);
+      s.t = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      if (u < 1) { v3draw(card); requestAnimationFrame(frame); }
+      else { s.k++; s.t = 0; mark(card, s.k); v3draw(card); setTimeout(next, 1500); }
+    })(performance.now());
+    requestAnimationFrame(function () {});
+  }
+  setTimeout(next, 1300);
+}
+function v3wire() {
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.card')).filter(function (c) { return POSES[c.dataset.id]; });
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { var c = e.target; if (!c._drawn) { c._drawn = 1; mark(c, 0); v3draw(c); } } });
+  }, { rootMargin: '200px' }) : null;
+  cards.forEach(function (card) {
+    card.classList.add('animated');
+    var f = card.querySelector('.v3d'), c = f.querySelector('canvas');
+    if (io) io.observe(card); else { mark(card, 0); v3draw(card); }
+    f.querySelector('.play').addEventListener('click', function () { v3play(card); });
+    f.querySelector('.v3reset').addEventListener('click', function () { var s = f._s || {}; s.az = 0; s.el = 0; f._s = s; v3draw(card); });
+    card.querySelectorAll('ol.steps li').forEach(function (li, k) { li.addEventListener('click', function () { v3go(card, k); }); });
+    var drag = null;
+    c.addEventListener('pointerdown', function (e) { drag = [e.clientX, e.clientY]; try { c.setPointerCapture(e.pointerId); } catch (x) {} });
+    c.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var s = f._s || (f._s = { k: 0, t: 0, az: 0, el: 0 });
+      s.az -= (e.clientX - drag[0]) * 0.45; s.el += (e.clientY - drag[1]) * 0.3; drag = [e.clientX, e.clientY];
+      v3draw(card);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { c.addEventListener(ev, function () { drag = null; }); });
+  });
+  var rt = null;
+  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { cards.forEach(function (c) { if (c._drawn) v3draw(c); }); }, 200); });
+}

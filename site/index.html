@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Purple Belt Readiness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a belt-shaped progress header, a sticky section rail, then scannable technique cards grouped under each checklist line. */
+:root{
+  --bg:#f3f1f6; --surface:#ffffff; --ink:#1b1524; --muted:#5f5770; --line:#dcd6e6;
+  --belt:#5a2d91; --belt-band:#5a2d91; --belt-soft:#ece4f6; --bar:#16121c; --stripe:#f7f5fa;
+  --leg:#0d6e63; --ok:#1b7548; --ok-soft:#e2f3ea; --warn:#8f5200; --warn-soft:#fbefd9; --stop:#a32828; --stop-soft:#fae6e6;
+  --display:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
+  --body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131017; --surface:#1d1825; --ink:#ece8f2; --muted:#a69eb5; --line:#352d42;
+    --belt:#b895ea; --belt-band:#6b3aa8; --belt-soft:#2a2138; --bar:#08060b; --stripe:#f2eef8;
+    --leg:#45c4b4; --ok:#5cc591; --ok-soft:#17301f; --warn:#e2a850; --warn-soft:#33260f; --stop:#ef8585; --stop-soft:#3a1717;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131017; --surface:#1d1825; --ink:#ece8f2; --muted:#a69eb5; --line:#352d42;
+  --belt:#b895ea; --belt-band:#6b3aa8; --belt-soft:#2a2138; --bar:#08060b; --stripe:#f2eef8;
+  --leg:#45c4b4; --ok:#5cc591; --ok-soft:#17301f; --warn:#e2a850; --warn-soft:#33260f; --stop:#ef8585; --stop-soft:#3a1717;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05;letter-spacing:.01em}
+a{color:var(--belt)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--belt);outline-offset:2px;border-radius:4px}
+
+header.top{padding:28px 0 20px}
+.eyebrow{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-size:15px}
+h1{font-size:clamp(40px,7vw,68px);font-weight:700;text-transform:uppercase}
+.lede{max-width:65ch;color:var(--muted);margin:10px 0 0}
+
+/* The belt: purple band, black bar, one stripe per quarter of the checklist marked ready */
+.belt{margin-top:22px;display:flex;height:46px;border-radius:5px;overflow:hidden;background:var(--belt-band);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.belt .band{flex:1;display:flex;align-items:center;padding:0 14px;color:#fff;font-family:var(--display);font-weight:600;font-size:20px;letter-spacing:.04em;white-space:nowrap;overflow:hidden}
+.belt .bar{width:150px;background:var(--bar);display:flex;gap:10px;align-items:stretch;justify-content:center;padding:0 16px}
+.belt .bar i{width:13px;background:var(--stripe);opacity:.13;transition:opacity .25s}
+.belt .bar i.on{opacity:1}
+.belt .tail{width:34px}
+.beltnote{font-size:14px;color:var(--muted);margin-top:8px}
+
+.rail{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0}
+.rail .row{display:flex;gap:8px;align-items:center}
+.chips{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;padding-bottom:2px;scrollbar-width:thin}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.chip:hover{border-color:var(--belt)}
+.chip b{font-family:var(--display);font-size:16px;color:var(--belt)}
+.chip span{color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+.chip.full{background:var(--ok-soft);border-color:transparent}
+.chip.full span{color:var(--ok);font-weight:700}
+.toggle{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 12px;cursor:pointer;font-size:14px;font-weight:600}
+.toggle[aria-pressed="true"]{background:var(--belt-band);border-color:var(--belt-band);color:#fff}
+
+section.sec{padding:34px 0 8px;scroll-margin-top:60px}
+.sechead{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap;border-bottom:3px solid var(--ink);padding-bottom:8px}
+.sechead .num{font-family:var(--display);font-weight:700;font-size:44px;color:var(--belt);line-height:1}
+.sechead h2{font-size:34px;font-weight:700;text-transform:uppercase;flex:1;min-width:200px}
+.sechead .count{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.secnote{margin:12px 0 0;max-width:70ch;font-size:15px;color:var(--muted);border-left:3px solid var(--warn);padding-left:12px}
+
+.item{margin-top:22px}
+.itemhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.code{font-family:var(--display);font-weight:700;font-size:20px;background:var(--bar);color:#fff;padding:1px 8px;border-radius:3px;font-variant-numeric:tabular-nums}
+.itemhead h3{font-size:24px;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;margin-top:10px;align-items:start}
+.cards.wide{grid-template-columns:1fr}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px 12px;display:flex;flex-direction:column;gap:10px;border-top:4px solid var(--belt-band);min-width:0}
+.card.done{border-top-color:var(--ok)}
+.cardhead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.cardhead h4{margin:0;font-family:var(--display);font-weight:700;font-size:23px;line-height:1.1;text-wrap:balance}
+.aka{display:block;font-family:var(--body);font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+.check{flex:none;border:1.5px solid var(--line);background:transparent;border-radius:6px;padding:4px 9px;cursor:pointer;font-size:13px;font-weight:700;white-space:nowrap}
+.check:hover{border-color:var(--ok)}
+.card.done .check{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:7px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:24px 1fr;gap:8px;font-size:15px;line-height:1.4}
+ol.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:15px;background:var(--belt-soft);color:var(--belt);width:24px;height:24px;border-radius:50%;display:grid;place-items:center}
+ol.steps li b{color:var(--ink)}
+.key{font-size:14px;background:var(--warn-soft);border-left:3px solid var(--warn);padding:7px 10px;border-radius:0 5px 5px 0}
+.key b{color:var(--warn);text-transform:uppercase;font-size:12px;letter-spacing:.06em;margin-right:6px}
+.links{display:flex;gap:14px;font-size:13px;font-weight:600;margin-top:auto;padding-top:2px}
+.links a{text-decoration:none;border-bottom:1px solid currentColor}
+
+/* Step animation: side-view stick figures, one pose per step */
+.anim{margin:0;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:6px 8px 8px}
+.anim svg{display:block;width:100%;height:auto}
+.anim line{stroke-width:5.5;stroke-linecap:round}
+.anim .ground{stroke:var(--line);stroke-width:2}
+.anim .you{stroke:var(--belt);fill:var(--belt)}
+.anim .opp{stroke:var(--muted);fill:var(--muted);opacity:.7}
+.anim circle{stroke:none}
+.anim figcaption{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.play{border:1px solid var(--belt-band);background:var(--belt-band);color:#fff;border-radius:5px;padding:3px 14px;font-weight:700;font-size:13px;cursor:pointer;min-width:70px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.sw.y{background:var(--belt)}.sw.o{background:var(--muted)}
+.card.animated ol.steps li{cursor:pointer;border-radius:5px;padding:3px 4px;margin:-3px -4px}
+.card.animated ol.steps li.active{background:var(--belt-soft)}
+
+/* View tabs */
+.tabs{display:flex;flex:none;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.tabs button{border:0;background:var(--surface);padding:6px 12px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.tabs button[aria-pressed="true"]{background:var(--bar);color:#fff}
+[hidden]{display:none!important}
+
+/* Placement map: where each hand and leg goes on the partner */
+.pm{margin:0;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:8px}
+.pm svg{display:block;width:100%;max-width:250px;height:auto;margin:0 auto}
+.pm .body{fill:var(--line)}
+.pm .limb{stroke:var(--line);stroke-linecap:round;fill:none}
+.pm .gi{stroke:var(--muted);fill:none;stroke-width:2}
+.pm .floor{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:3 4}
+.pm .lbl{font-family:var(--body);font-size:9px;fill:var(--muted);font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.pm .mk{transition:transform .55s ease}
+.pm .mk text{font-family:var(--body);font-size:11px;font-weight:700;fill:#fff}
+.pm .mk.hand circle{fill:var(--belt-band);stroke:var(--surface);stroke-width:2}
+.pm .mk.leg rect{fill:var(--leg);stroke:var(--surface);stroke-width:2}
+.pm .mk.behind circle,.pm .mk.behind rect{stroke:var(--ink);stroke-dasharray:3 2.5}
+.pm .mk.parked{opacity:.35}
+.pm .mk.now circle,.pm .mk.now rect{stroke:var(--warn);stroke-width:3.5;stroke-dasharray:none}
+.pl{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:14px;line-height:1.35}
+.pl li{display:grid;grid-template-columns:14px 54px 1fr;gap:6px;align-items:baseline;padding:3px 5px;border-radius:4px}
+.pl li.now{background:var(--warn-soft)}
+.pl li.parked{color:var(--muted)}
+.pl i{width:12px;height:12px;display:inline-block;align-self:center}
+.pl i.hand{border-radius:50%;background:var(--belt-band)}
+.pl i.leg{border-radius:3px;background:var(--leg)}
+.pm figcaption{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.treelink{border:0;background:none;padding:0;color:var(--belt);font-weight:700;font-size:13px;cursor:pointer;text-decoration:underline;text-align:left}
+
+/* Decision map */
+.mapintro{max-width:72ch;color:var(--muted);margin:22px 0 0}
+.maphead{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap;border-bottom:3px solid var(--ink);padding-bottom:8px;margin-top:22px}
+.maphead h2{font-size:34px;font-weight:700;text-transform:uppercase;flex:1;min-width:200px}
+.maphead span{font-size:14px;color:var(--muted)}
+.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;margin-top:14px;align-items:start}
+.act{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;border-top:4px solid var(--bar);display:flex;flex-direction:column;gap:9px;min-width:0;scroll-margin-top:70px}
+.act h4{margin:0;font-family:var(--display);font-weight:700;font-size:24px;line-height:1.1}
+.act .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}
+.grip{background:var(--belt-soft);color:var(--belt);border-radius:999px;padding:2px 9px;font-weight:600}
+.br{display:grid;grid-template-columns:1fr 16px 1fr;gap:6px;align-items:start;border-left:4px solid var(--warn);background:var(--bg);border-radius:0 6px 6px 0;padding:8px 10px;font-size:14px;line-height:1.35}
+.br.mistake{border-left-color:var(--stop);background:var(--stop-soft)}
+.br small{display:block;font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;color:var(--muted);margin-bottom:2px}
+.br.mistake .if small{color:var(--stop)}
+.br .ar{color:var(--muted);font-size:18px;line-height:1;padding-top:16px}
+.br .you b{font-weight:700}
+.br .you button{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--belt);text-decoration:underline;cursor:pointer;text-align:left}
+.br .kd{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
+.br .next{display:block;margin-top:4px;font-size:12.5px}
+.belt-dot{display:inline-block;width:14px;height:6px;border-radius:2px;margin-left:6px;vertical-align:1px;border:1px solid var(--muted)}
+.flash{animation:flash 1.8s ease}
+@keyframes flash{0%,60%{box-shadow:0 0 0 4px var(--warn)}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion: reduce){.pm .mk{transition:none}.flash{animation:none;outline:3px solid var(--warn)}}
+@media (max-width:520px){.acts{grid-template-columns:1fr}}
+
+/* 3D step viewer */
+.v3d{margin:0;border:1px solid var(--line);border-radius:6px;background:var(--surface);overflow:hidden}
+.v3wrap{position:relative;background:linear-gradient(var(--surface),var(--bg))}
+.v3d canvas{display:block;width:100%;aspect-ratio:16/11;touch-action:none;cursor:grab}
+.v3d canvas:active{cursor:grabbing}
+.v3msg{padding:24px 14px;font-size:14px;color:var(--muted)}
+.v3d figcaption{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:8px 10px 2px}
+.v3k{display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center}
+.v3k i{margin-right:-6px}
+.sw.h{background:#ff7a00}.sw.f{background:#0fb589}.sw.g{background:#ffb000;opacity:.6}
+.v3d .sw.y{background:#2a52c9}.v3d .sw.o{background:#f4f2ec;border:1px solid var(--muted)}
+.v3reset{margin-left:auto;border:1px solid var(--line);background:var(--surface);border-radius:5px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer}
+.v3tip{margin:0;padding:0 10px 8px;font-size:12px;color:var(--muted)}
+.cards.has3d{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+/* Sequences */
+.flow{display:flex;flex-wrap:wrap;gap:6px 0;list-style:none;margin:0;padding:0}
+.flow li{display:flex;align-items:stretch}
+.node{border:1px solid var(--line);border-radius:6px;padding:7px 12px;min-width:118px;background:var(--bg)}
+.node small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.node strong{font-family:var(--display);font-size:19px;font-weight:700;line-height:1.1;display:block}
+.node.fin{background:var(--belt-band);border-color:var(--belt-band);color:#fff}
+.node.fin small{color:#e6d9f7}
+.arrow{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 7px;color:var(--muted);font-size:20px;line-height:1;min-width:44px}
+.arrow em{font-style:normal;font-family:var(--display);font-weight:700;font-size:15px;color:var(--ok)}
+.total{font-size:14px;color:var(--muted)}
+.total b{color:var(--ok);font-family:var(--display);font-size:18px}
+
+/* Rules */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--bg)}
+.tile .n{font-family:var(--display);font-weight:700;font-size:46px;line-height:1;color:var(--belt)}
+.tile ul{margin:6px 0 0;padding:0;list-style:none;font-weight:600;font-size:15px}
+.plain{margin:0;padding-left:18px;font-size:15px;display:flex;flex-direction:column;gap:5px}
+.ladder{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.ladder li{border-radius:6px;padding:9px 12px;border:1px solid var(--line);background:var(--bg)}
+.ladder li small{display:block;font-family:var(--display);font-weight:700;font-size:18px}
+.ladder li:nth-child(2){background:var(--warn-soft);border-color:transparent}
+.ladder li:nth-child(3){background:var(--warn-soft);border-color:var(--warn)}
+.ladder li:nth-child(4){background:var(--stop-soft);border-color:var(--stop)}
+.ladder li:nth-child(4) small{color:var(--stop)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.box{border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.box h5{margin:0 0 6px;font-family:var(--display);font-size:18px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.box.yes h5{color:var(--ok)} .box.no h5{color:var(--stop)}
+.sub{font-size:13px;color:var(--muted);margin:0}
+
+body.hide-done .card.done{display:none}
+.empty{display:none;font-size:14px;color:var(--ok);font-weight:600;margin-top:8px}
+body.hide-done .item.alldone .empty{display:block}
+footer{margin:44px 0 60px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--muted);max-width:75ch}
+footer p{margin:0 0 8px}
+@media (max-width:520px){
+  .belt .bar{width:104px;gap:7px;padding:0 10px}.belt .bar i{width:10px}.belt .tail{width:18px}
+  .cards{grid-template-columns:1fr}
+  .sechead .num{font-size:36px}.sechead h2{font-size:28px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Brazilian Jiu-Jitsu · gi · evaluation prep and attack decisions</div>
+    <h1>Purple Belt Readiness</h1>
+    <p class="lede">Two views. <strong>Checklist</strong> is every line of your evaluation sheet in short steps, named the Gracie Barra way. Cards with a 3D view show both bodies at every step, with your hands and feet marked. <strong>Decision map</strong> is what to do next from each position, depending on how your partner reacts.</p>
+    <div class="belt" role="img" aria-label="Belt progress">
+      <div class="band" id="beltText"></div>
+      <div class="bar"><i></i><i></i><i></i><i></i></div>
+      <div class="tail"></div>
+    </div>
+    <div class="beltnote">One stripe lands on the bar for each quarter of the checklist you mark ready. Your marks are saved in this browser only.</div>
+  </header>
+</div>
+<nav class="rail" aria-label="Sections">
+  <div class="wrap row">
+    <div class="tabs"><button type="button" id="tabC" aria-pressed="true">Checklist</button><button type="button" id="tabM" aria-pressed="false">Decision map</button></div>
+    <div class="chips" id="chips"></div>
+    <div class="chips" id="mapchips" hidden></div>
+    <button class="toggle" id="hideBtn" aria-pressed="false" type="button">Hide ready</button>
+  </div>
+</nav>
+<main class="wrap" id="main"></main>
+<section class="wrap" id="mapview" hidden>
+  <p class="mapintro">Pick the position you are in. Each card is one attack. Each row is one thing your partner can do and what you do next. Red rows are their mistakes, so punish them. The small coloured bar is the belt level that reaction is typical of. Underlined moves jump to that move's own tree.</p>
+  <div id="mapbody"></div>
+</section>
+<div class="wrap">
+  <footer>
+    <p><strong>Decision map.</strong> The attack and reaction data comes from Flow State, BJJ Attack Decision Map (V5), filtered to gi techniques from white to purple belt. It is used here under the <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm Noncommercial License 1.0.0</a>, for personal, noncommercial use only.</p>
+    <p><strong>Names.</strong> Technique names follow the Gracie Barra curriculum (GB1 Fundamentals wording where it exists). Where your checklist gives a count without naming the technique, the card uses the standard GB version. If your professor teaches a different one, show theirs.</p>
+    <p><strong>3D views.</strong> Each frame matches one written step. Blue is you, white is your partner, orange marks your hands and green your feet, and a yellow glow marks the limbs that move in that step. Cards without a 3D view are steps only for now.</p>
+    <p><strong>Rules sources.</strong> Scoring, advantages and penalties follow the IBJJF Rule Book v6.1, checked against <a href="https://gymdesk.com/blog/jiu-jitsu-point-system" target="_blank" rel="noopener">Gymdesk's 2026 summary of the rule book</a> and the <a href="https://Www.Ibjjf.com/rails/active_storage/blobs/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBBcE1WIiwiZXhwIjpudWxsLCJwdXIiOiJibG9iX2lkIn19--e13c15f6e568323ecea8ef21a102b726067a4540/20240101_GolpesProibidos_EN.pdf" target="_blank" rel="noopener">IBJJF illegal moves chart</a>. The 20-second stalling count, the examples of serious fouls, the snap-down scoring note and the 7-minute adult purple match length are from general knowledge of the rule book, so confirm them if your evaluator is strict on details.</p>
+    <p>Written steps are a memory aid, not a substitute for drilling with a partner under your instructor.</p>
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// Step format: "Lead word: instruction". The lead word is bolded so the card scans.
+var G = [{"id":"1","title":"Fundamentals","items":[{"code":"1.1","req":"Break falls, all directions","need":4,"t":[{"n":"Back break fall","a":"ushiro ukemi","s":["Squat: drop your hips low and sit close to your heels, arms reaching forward","Chin: tuck it to your chest and cross your arms in front of you","Roll: sit down and roll back along a rounded spine","Slap: both arms hit the mat at 45 degrees from your body, palms down, legs up"],"k":"Your head never touches the mat, and your hands never post behind you.","v3":true},{"n":"Side break fall","a":"yoko ukemi, both sides","s":["Sweep: swing your right leg across in front of your left","Drop: bend the standing leg and sit down onto the side of your right hip","Slap: your right arm hits the mat at 45 degrees, palm down","Chin: keep it tucked, left hand resting on your belt"],"k":"Never reach for the floor with a straight arm.","v3":true},{"n":"Front break fall","a":"mae ukemi, from the knees","s":["Start: kneel tall, body straight, hands up in front of your face","Arms: forearms and palms form a triangle in front of your face as you fall forward","Land: both forearms hit the mat together, head turned to one side","Toes: straighten your legs onto your toes, hips and belly off the mat"],"k":"The whole forearm absorbs the fall, not the wrists or elbows.","v3":true},{"n":"Forward roll break fall","a":"zenpo kaiten ukemi, both sides","s":["Stance: right foot forward, right arm curved like a wheel","Tuck: bend forward, right hand on the mat, chin to your left shoulder","Roll: roll diagonally from your right shoulder to your left hip","Finish: slap with your left arm into a side break fall"],"k":"Contact runs from shoulder to the opposite hip. The neck carries no weight.","v3":true}]},{"code":"1.2","req":"Technical lift","need":1,"t":[{"n":"Technical lift","a":"levantada técnica, both sides","s":["Sit: right foot flat with the knee up, left leg on the mat","Post: left hand on the mat behind your hip, right arm guarding your face","Lift: push on the hand and the right foot until your hips leave the mat","Swing: bring your left leg back under you, foot behind your posted hand","Stand: come up in a staggered base, hands up, eyes forward"],"k":"Lift the hips high enough that the leg passes through without dragging.","v3":true}]},{"code":"1.3","req":"Bridge","need":1,"t":[{"n":"Bridge","a":"upa, both sides","s":["Feet: heels close to your glutes, feet flat, hip width","Drive: push through your feet and send your hips to the ceiling","Shoulder: turn onto your right shoulder and look over it at the mat","Reach: your left arm goes across and past your head on the right side"],"k":"Go up first, then over. Your weight lands on the shoulder, not the neck.","v3":true}]},{"code":"1.4","req":"Hip escape forward and backwards","need":2,"t":[{"n":"Hip escape","a":"fuga de quadril, shrimp","s":["Turn: onto your left side, right foot planted near your glutes","Frame: both hands up as if pushing a hip away","Push: drive off the right foot and shoot your hips back","Fold: finish bent in an L shape, hands near your knees","Reset: lie flat, switch sides, repeat"],"k":"Your shoulders stay where they are. Only the hips travel.","v3":true},{"n":"Reverse hip escape","a":"forward shrimp","s":["Side: lie on your left side with your knees pulled toward your chest","Dig: plant both heels and your bottom shoulder into the mat","Pull: drag your hips down toward your heels","Switch: roll to the other side and repeat down the mat"],"k":"Your heels pull you. You should travel feet-first.","v3":true}]}]},{"id":"2","title":"Self-defense","note":"These follow the GB1 Fundamentals self-defense techniques. Where GB teaches several answers to the same attack, the card names the one used here.","items":[{"code":"2.1","req":"Slap or hook punch","need":1,"t":[{"n":"Hook punch defense: block, clinch and hip throw","q":"gracie self defense haymaker punch defense clinch hip throw","s":["Guard: hands up, chin down, weight slightly forward","Block: step in as the arm swings, same-side forearm tight to your head","Clinch: wrap over the punching arm, other arm around the waist, head on the chest","Step: bring your hips across in front of theirs, knees bent","Throw: hip throw to the mat and land in knee on belly"],"k":"Step into the punch. Inside the arc it has no power.","a":"GB1 self-defense"}]},{"code":"2.2","req":"Rear headlock escape","need":1,"t":[{"n":"Escape from the standing rear choke","q":"gracie self defense standing rear choke escape throw","s":["Chin: tuck and turn it into the crook of their elbow","Hands: both hands pull down on the choking forearm","Base: drop your hips lower than theirs, feet wide","Step: slide your hips out to the side of the choking arm","Throw: bow forward and pull the arm so they roll over your shoulder"],"k":"Get your hips below theirs before you bow, or you lift nothing.","a":"GB1 self-defense"}]},{"code":"2.3","req":"Sideways headlock escape","need":1,"t":[{"n":"Escape from the standing side headlock","q":"gracie self defense standing side headlock escape","s":["Base: wide stance, near arm around their back, far hand guarding your face","Step: bring your near leg behind both of their legs","Face: far hand reaches over their shoulder and pushes under the nose","Sit: tilt their head back and sit them down over your leg","Top: follow to side mount and pull your head free"],"k":"Break their posture backward. Do not try to pull your head straight out.","a":"GB1 self-defense"}]},{"code":"2.4","req":"Sideways headlock with punches escape","need":1,"t":[{"n":"Escape from the standing side headlock with punches","q":"gracie self defense headlock with punches defense","s":["Cover: far hand catches or jams the punching wrist","Hug: near arm tight around the waist, face hidden against their ribs","Step: near leg behind theirs, knee behind their knee","Dump: bump the knee and pull them down backward","Top: land on top, free the head, control the arm"],"k":"Stop the punch before you start the escape.","a":"GB1 self-defense"}]},{"code":"2.5","req":"Two grips on the collar","need":1,"t":[{"n":"Double lapel grab escape + outside hook takedown + straight armbar","q":"gracie self defense two hand lapel grab defense","s":["Pin: trap both of their wrists against your chest with your hands","Step: step your left foot outside their right foot and come chest to chest","Hook: reap your right leg behind their right leg (outside hook) and drive them down","Control: land on top still holding the trapped arm","Armbar: step over the head and finish a straight armbar"],"k":"Keep their hands pinned to your chest the whole time, so they cannot punch or post.","a":"GB1 self-defense"}]},{"code":"2.6","req":"Front bear hug escape","need":1,"t":[{"n":"Escape from the front bear hug over the arms + hip throw + knee on belly","q":"gracie self defense front bear hug escape","s":["Base: drop your hips back and low so they cannot lift you","Frame: hands on their hips to make space between your hips and theirs","Grip: wrap one arm around their waist, other hand on their sleeve","Throw: step across in front of them and hip throw","Control: land in knee on belly"],"k":"Space at the hips kills the hug.","a":"GB1 self-defense"}]},{"code":"2.7","req":"Rear bear hug escape","need":1,"t":[{"n":"Escape from the rear bear hug over the arms + rear takedown + side mount control","q":"gracie self defense rear bear hug escape","s":["Base: drop your hips and grab their locked hands","Shift: slide your hips out to one side","Step: place your near leg behind their leg","Takedown: reach both hands behind their knee and sit them down backward","Control: follow them down into side mount"],"k":"Get your hips lower than theirs before you try anything.","a":"GB1 self-defense"}]},{"code":"2.8","req":"Guard: distance management with technical lift","need":1,"t":[{"n":"Distance management + technical lift","q":"gracie self defense standing up in base distance management kick","s":["Shape: sit on one hip, one hand posted, top foot aimed at their lead knee","Track: pivot on your hip so your feet always point at them","Kick: when they step into range, push-kick the knee or hip","Lift: technical lift as they are pushed back","Stand: finish in base with hands up, then back away"],"k":"Stand up only when they are out of striking range.","a":"GB1 self-defense"}]},{"code":"2.9","req":"Guard with punches: knee shield with kick on the face","need":1,"t":[{"n":"Blocking punches from the guard with the knee shield + up-kick","q":"gracie self defense guard punch defense feet on hips upkick","s":["Control: grab both wrists or sleeves","Shield: bring your shins across their chest, then feet onto their hips","Stretch: push with your legs until their punches fall short","Kick: when they pull back or stand, heel-kick up to the chin","Reset: foot back to the hip, or technical lift to your feet"],"k":"Stay very close or very far. Middle distance is where punches land.","a":"GB1 self-defense"}]},{"code":"2.10","req":"Guard with punches: clinch to sweep or submission","need":1,"t":[{"n":"Blocking punches from the closed guard + clinch + sweep or triangle","q":"gracie self defense guard punch block clinch series","s":["Break: pull them forward with your legs as they wind up","Clinch: overhook one arm deep, other hand behind the neck, heads together","Hold: stay chest to chest so there is no room to punch","Sweep: when they push up to posture, sit up into a sit-up sweep","Submit: when they stay low and pull an arm free, shoot the triangle or kimura"],"k":"Their reaction picks the finish. Posture up means sweep. Stay low means submission.","a":"GB1 self-defense"}]},{"code":"2.11","req":"Ground headlock escape","need":1,"t":[{"n":"Escape from the ground headlock","q":"gracie headlock escape frame leg hook ground","s":["Side: turn onto your side facing them, never flat","Frame: forearm across their jaw, other hand grabbing your own wrist","Push: straighten the frame to move their head away","Leg: swing your leg over their face and hook the neck","Sit: push with the leg and sit up to the top, keeping their arm"],"k":"If they tuck the head low, lock your hands around the waist, walk your feet in, bridge and roll them over.","a":"GB1 self-defense, frame and leg over the head"}]},{"code":"2.12","req":"Attack with jab and double leg","need":1,"t":[{"n":"Block, dodge, punches to the double leg takedown","q":"jab to double leg takedown setup","s":["Jab: throw it to raise their hands and eyes","Level: bend your knees as the jab comes back, back straight","Step: penetration step between their feet, head outside on the ribs","Hands: cup behind both knees","Drive: step up, turn the corner and land in side mount"],"k":"Shoot off the jab from punching range, not from further out.","a":"GB1 self-defense"}]},{"code":"2.13","req":"Attack with jab and cross with single leg","need":1,"t":[{"n":"Jab and cross to the single leg takedown","q":"jab cross single leg takedown setup","s":["Punch: the jab and cross bring their hands high","Level: drop as the cross returns","Step: outside their lead leg, head inside on the chest","Lock: hands behind the knee, leg pinched between your thighs, stand tall","Finish: step back in a circle and drive your shoulder down the thigh"],"k":"Head inside and posture tall. A low head gets guillotined.","a":"GB1 self-defense"}]},{"code":"2.14","req":"Defense of jab and double leg","need":1,"t":[{"n":"Double leg defense: sprawl","q":"sprawl double leg defense spin to back","s":["Parry: cover the jab and keep your eyes on their hips","Sprawl: shoot both legs back as they change level","Hips: drive them down onto the shoulders and head","Hands: cross-face or overhook to peel their grip off your legs","Spin: circle behind to the back, or lock a front headlock"],"k":"Your hips stop the shot. Your hands only finish it.","a":"GB1 self-defense"}]},{"code":"2.15","req":"Defense of front kick using elbow","need":1,"t":[{"n":"Block front kick + elbow strike","q":"gracie self defense front kick defense elbow catch leg takedown","s":["Angle: step slightly off the line as the kick comes","Deflect: drop the lead elbow down and across to turn the leg past you","Catch: scoop under the calf with the other arm","Lift: raise the leg and step in close","Trip: hook the standing leg and put them down"],"k":"Move off the line first. The elbow redirects the kick, it does not absorb it.","a":"GB1 self-defense"}]}]},{"id":"3","title":"Defenses","items":[{"code":"3.1","req":"2 side mount escapes","need":2,"t":[{"n":"Escape from side mount + recovering the guard","q":"side control escape shrimp to guard bjj","s":["Frames: one forearm at the neck, the other at the hip","Bridge: bump into them to open a gap","Shrimp: hip escape away and turn onto your side","Knee: slide the bottom knee across their belly to meet your elbow","Guard: square your hips and close the guard"],"k":"Shrimp as you come down from the bridge. Bent arms only.","a":"hip escape"},{"n":"Escape from side mount going to the knees","q":"side control escape underhook to knees single leg bjj","s":["Block: stop the cross-face with your near hand","Underhook: swim your far arm under their armpit","Bridge: bump and turn belly-down toward them","Knees: come up with your head tight on their hip","Finish: grab the legs for a takedown or pull guard"],"k":"No underhook, no turn. Turning without it gives up your back.","a":"underhook escape"}]},{"code":"3.2","req":"2 mount escapes","need":2,"t":[{"n":"Escape from the mount using the bridge","a":"upa","q":"mount escape upa trap and roll bjj","s":["Arm: pin one of their arms to your chest at the wrist and elbow","Foot: step your foot over their foot on that same side","Bridge: hips straight up","Roll: turn over the trapped-side shoulder","Posture: land in their guard and sit up straight"],"k":"Arm and foot must be trapped on the same side."},{"n":"Knee-elbow mount escape","q":"mount escape elbow knee escape bjj","s":["Side: turn onto one side with your elbows in","Flatten: straighten the bottom leg along the mat","Pry: elbow pushes their knee back as your knee slides out to half guard","Switch: turn to the other side and free the second knee","Guard: close it"],"k":"Hands frame on the hips, never straight arms on the chest.","a":"elbow escape"}]},{"code":"3.3","req":"2 back control escapes","need":2,"t":[{"n":"Back escape: shoulders to the mat on the underhook side","q":"back escape bjj shoulders to mat underhook side","s":["Neck: two hands on the choking arm, chin down","Side: lean to the side of their arm that goes under your armpit","Slide: scoot down until your shoulders reach the mat","Hips: push the bottom hook off and get your hips over that leg","Turn: face them and finish in guard or on top"],"k":"Back on the mat means no back control. Protect the neck the whole way.","a":""},{"n":"Back escape: clearing the hook","q":"back escape bjj remove hook turn into guard","s":["Neck: two-on-one on the choking arm","Hook: straighten one leg and push that hook off with your hand","Trap: step your foot over theirs so the hook cannot return","Hips: hip escape over the trapped leg to the mat","Turn: elbow inside, face them and come up on top or recover guard"],"k":"Never use both hands on the hooks. One always guards the neck.","a":""}]},{"code":"3.4","req":"2 knee on belly escapes","need":2,"t":[{"n":"Knee on belly escape pushing the belt knot + half technical lift + ankle pick","q":"knee on belly escape shrimp to guard bjj","s":["Frame: both hands on their knee at your belt knot","Push: push the knee down toward your feet while you hip escape away","Lift: come up into a half technical lift, left hand posted, right foot flat","Pick: catch their near ankle and drive your shoulder into their thigh"],"k":"Push and escape at the same time. Pushing alone only tires your arms.","a":"GB1"},{"n":"Knee on belly escape to half guard","q":"knee on belly escape turn in single leg bjj","s":["Scoop: near arm wraps around the shin of the leg on your belly","Grip: far hand grabs their pants at the knee or the belt","Turn: bridge and roll onto your side toward them","Knees: come up hugging the leg","Finish: drive the single leg or pull them into guard"],"k":"Go the moment the knee lands, before their grips settle.","a":"knee-elbow escape"}]}]},{"id":"4","title":"Sweeps","items":[{"code":"4.1","req":"Pull to the guard","need":1,"t":[{"n":"Pulling to the closed guard using the foot on the hip","q":"how to pull guard bjj collar sleeve","s":["Grips: one collar, one sleeve","Foot: place a foot on their hip on the sleeve side","Sit: drop close to your standing heel and pull them forward","Close: swing the other leg around and lock your ankles","Break: pull their posture down straight away"],"k":"Take a grip before you sit. Pulling guard with no grip is a penalty.","a":"GB1"}]},{"code":"4.2","req":"3 sweeps from closed guard","need":3,"t":[{"n":"Scissor sweep","q":"scissor sweep closed guard bjj","s":["Grips: collar and the sleeve on the side you sweep to","Angle: open the guard, hip out, shin across their belly","Leg: other leg lies flat on the mat against their knee","Load: pull them forward onto your shin","Scissor: top leg kicks across, bottom leg chops back, follow to mount"],"k":"No pull, no sweep. Their weight must be on your shin first.","a":"GB1"},{"n":"Sit-up sweep","q":"hip bump sweep closed guard bjj","s":["Trigger: they posture up tall in your closed guard","Sit up: open the guard and sit up onto your left hand","Reach: your right arm goes over their left shoulder and clamps their arm above the elbow","Bump: drive your hips up and into them, toward the trapped arm","Mount: follow them over into mount"],"k":"If they push forward into you instead, the kimura and guillotine are open.","a":"GB1, also called hip bump sweep"},{"n":"Pendulum sweep","a":"GB1, also called flower sweep","q":"flower pendulum sweep closed guard bjj","s":["Grips: one sleeve at the wrist, other hand under the opposite knee","Open: unlock and pivot your head toward the knee you hold","Swing: the leg on the sleeve side swings out wide and down","Kick: other leg drives up into their armpit as your hand lifts the knee","Mount: follow them over toward the trapped sleeve"],"k":"Sweep toward the sleeve you hold. They have no hand to post there."}]},{"code":"4.3","req":"3 sweeps from the open, spider and lasso guard","need":3,"t":[{"n":"Tripod sweep","a":"open guard, GB1","q":"tripod sweep open guard bjj","s":["Grips: cup one ankle, other hand on the opposite sleeve","Feet: one foot on the hip above the ankle you hold, the other hooks behind the far knee","Tripod: push the hip, pull the ankle and the hook together","Stand: technical lift while keeping the ankle","Pass: step straight into a pass"],"k":"Three points working at once: ankle, hip, hook."},{"n":"Spider guard sweep","q":"spider guard sweep basic bjj","s":["Grips: both sleeves","Feet: one foot extends on a biceps, the other leg drops to block their opposite knee","Pull: bring the low sleeve down to your hip","Tip: push the biceps leg up and over toward the blocked knee","Top: come up holding both sleeves"],"k":"Stretch them: one arm pushed up and away, the other pulled down.","a":""},{"n":"Lasso guard sweep","q":"lasso guard sweep basic bjj","s":["Lasso: circle your leg over their arm, shin behind the triceps, sleeve at your hip","Second: other hand on the opposite sleeve, foot on their hip","Scoop: when they come close, free hand underhooks their far leg","Roll: drive the lasso leg down to the mat as you lift the far leg","Top: follow them over, still holding the sleeve"],"k":"Keep the lasso sleeve glued to your hip. A loose sleeve lets them unwind.","a":""}]},{"code":"4.4","req":"3 sweeps from the half guard","need":3,"t":[{"n":"Half guard underhook sweep with the foot grab","q":"old school sweep half guard bjj","s":["Underhook: on your side, arm deep under their far armpit","Scoot: hips down toward their legs, head on the ribs","Foot: free hand grabs the toes of their free leg","Drive: come to your knees and push your shoulder through them","Pass: keep the foot and climb to side mount"],"k":"Block the cross-face first. A flat back ends this sweep.","a":"old school sweep"},{"n":"Half guard underhook to the knee tap","q":"half guard dogfight knee tap sweep bjj","s":["Underhook: same start, come up to your knees beside them","Hook: keep your leg wrapped around theirs","Tap: free hand blocks the outside of their far knee","Drive: push forward with head and underhook until they fall","Back: if they lean away, duck under to the back instead"],"k":"Keep your head higher than theirs and drive into them.","a":"dogfight"},{"n":"Half guard roll-under sweep","a":"plan B","q":"half guard plan b sweep roll under bjj","s":["Trigger: in the dogfight they overhook hard and lean on you","Dive: drop your underhook shoulder to the mat, going under them","Grab: free hand catches their far knee","Roll: turn through and pull that knee over the top","Top: come up in side mount"],"k":"Only go when they are leaning forward. Their weight does the work."}]},{"code":"4.5","req":"2 sweeps from De La Riva guard","need":2,"t":[{"n":"De la Riva tripod sweep","q":"de la riva guard basic sweep ankle grip bjj","s":["Hook: outside leg wraps their lead leg, foot inside the thigh","Grips: near hand on that ankle, far hand on the opposite sleeve","Foot: free foot on their far hip","Push: kick the hip away and pull the ankle until they sit","Up: technical lift with the ankle and pass"],"k":"Stay on your hip. Flat on your back the hook is weak.","a":""},{"n":"De la Riva sit-up to the single leg","q":"de la riva sit up sweep single leg bjj","s":["Hook: De La Riva hook, near hand on the ankle","Grip: far hand on their belt or far lapel","Kick: push the far leg to stretch them","Sit: sit up tight and hug the hooked leg, head on their hip","Stand: come up with the leg and finish the single"],"k":"Sit up at the moment their weight shifts to the far leg.","a":""}]},{"code":"4.6","req":"2 sweeps from butterfly guard","need":2,"t":[{"n":"Butterfly hook sweep","q":"butterfly sweep basic underhook bjj","s":["Sit: tall, both hooks inside their thighs, head under the chin","Grips: underhook on one side, opposite sleeve pinned to your belly","Fall: drop onto the shoulder on the sleeve side","Lift: the underhook-side hook elevates their thigh","Top: follow to mount or side mount"],"k":"Fall to your side, not flat. Fall toward the trapped arm.","a":"GB1"},{"n":"Butterfly sweep with the overhook","q":"butterfly sweep overhook bjj","s":["Trigger: they swim an arm in for an underhook","Overhook: clamp over that arm above the elbow","Grip: other hand takes their belt or far wrist","Fall: drop to the overhook-side shoulder","Lift: the far hook elevates and you follow on top"],"k":"The trapped arm tells you which way to sweep.","a":""}]}]},{"id":"5","title":"Guard passes","items":[{"code":"5.1","req":"3 ways to open the guard on your knees","need":3,"t":[{"n":"Opening the guard on the knees, hands on the hips","q":"how to open closed guard on knees bjj","s":["Posture: back straight, head up, elbows inside their thighs","Hands: one pins both lapels at the belly, the other pins a hip","Knee: slide one knee to the centre under the tailbone","Step: other knee goes back and out at 45 degrees","Open: sit back until the ankles pop, then push a knee to the mat"],"k":"Posture first. Hands never go past their chest or onto the mat.","a":"tailbone break"},{"n":"Opening the guard on the knees with one knee up","a":"combat base","q":"closed guard opening knee up combat base bjj","s":["Pin: both hands on the hips, posture tall","Foot: step one foot up flat, close to their hip","Hips: slide the other knee back and sit your hips down","Wedge: your raised thigh pries their legs apart","Push: elbow presses the inside of their thigh down as the lock opens"],"k":"Sit back, not forward. Leaning in gets you swept."},{"n":"Opening the guard on the knees with both hands on the pants","a":"GB1","q":"tozi pass sao paulo pass closed guard bjj","s":["Posture: back straight, head up, both hands grip their pants at the knees","Knee: slide one knee to the centre under their tailbone","Step: move the other knee back and out at 45 degrees","Open: push their knees down and apart until the ankles unlock","Pass: keep the pant grips and start the pass"],"k":"Elbows stay inside their thighs. Your hands never go to the mat."}]},{"code":"5.2","req":"2 ways to open the guard standing up","need":2,"t":[{"n":"Opening the guard standing up with sleeve control","q":"standing guard break sleeve control bjj","s":["Grips: one hand on both lapels at the chest, the other on a sleeve","Step: stand up first on the sleeve side, then the other foot","Posture: hips forward, back straight, sleeve pulled up","Push: free hand presses their knee down as you step that leg back","Open: the ankles unlock and you start the pass"],"k":"Stand on the sleeve side first so they cannot hook that ankle.","a":""},{"n":"Opening the guard standing up with two hands on the pants","q":"standing guard break knee wedge bjj","s":["Grip: both hands on their pants at the knees, posture tall","Stand: get to your feet one at a time, hips forward","Wedge: bring one knee to the centre against their tailbone","Open: sit your hips back and push the knees down until the ankles unlock","Control: keep the pant grips as the legs open"],"k":"Hips stay under you. If you lean forward they pull you back down.","a":"GB1"}]},{"code":"5.3","req":"3 ways to pass the half guard","need":3,"t":[{"n":"Knee slice pass","a":"half guard","q":"knee slice pass half guard bjj","s":["Flatten: cross-face and far-side underhook","Knee: work the trapped knee out until only your foot is held","Slice: slide that knee across their thigh to the mat","Foot: free it by pushing their knee with your other foot","Settle: side mount"],"k":"Win the underhook and cross-face first, or they take your back."},{"n":"Hip switch half guard pass","q":"half guard pass hip switch bjj","s":["Flatten: cross-face and underhook","Switch: sit your hip to the mat facing their legs","Push: free hand shoves their top knee down","Extract: pull your knee, then your foot, clear","Return: switch back to side mount"],"k":"Keep shoulder pressure on their jaw while you face their legs.","a":""},{"n":"Half guard pass using the hook + hip elevation + transition to mount","q":"half guard pass to mount bjj","s":["Flatten: cross-face and underhook","Knee: walk the trapped knee up and across their belly","Pry: free foot pushes on their top thigh to break the lock","Slide: your foot clears and the knee drops to the mat","Mount: settle low with hands wide"],"k":"Stay chest to chest. Lifting your hips gives the space back.","a":"GB1"}]},{"code":"5.4","req":"3 ways to pass the open, spider and lasso guard","need":3,"t":[{"n":"Toreando pass","a":"bullfighter pass","q":"toreando pass bjj","s":["Grips: both pant legs at the knees, elbows in","Pin: drive the knees to the mat or toward their chest","Step: sidestep outside as you throw the legs the other way","Drop: knee or shoulder onto the belly","Settle: knee on belly or side mount"],"k":"Your weight pins their legs while your feet do the travelling."},{"n":"Spider guard pass","q":"spider guard pass grip break bjj","s":["Posture: elbows tight to your ribs to slacken the hooks","Break: circle one hand under their leg and grip the pants","Pin: push that leg to the mat and step your shin over it","Pass: lift the other sleeve and walk around the pinned leg","Settle: side mount"],"k":"Solve one hook at a time. Never let both arms get stretched.","a":""},{"n":"Lasso guard pass","q":"lasso guard pass bjj","s":["Free leg: grip the pants on the non-lasso leg and pin it to the mat","Elbow: drop your lassoed elbow down toward their hip","Shoulder: drive into the back of the lasso thigh, folding the knee to their chest","Circle: walk around on the lasso side until the leg unwinds","Settle: side mount"],"k":"Never pull straight back. That tightens the lasso.","a":""}]},{"code":"5.5","req":"2 ways to pass the De La Riva guard","need":2,"t":[{"n":"De la Riva pass to the knee slice","q":"de la riva guard pass knee slice bjj","s":["Grips: collar, and the pants on their far knee","Turn: point your hooked knee and toes outward and squat","Push: shove their hooking knee down with your hand","Slice: bring your knee across their thigh","Settle: underhook and side mount"],"k":"The hook needs your knee pointing in. Turn it out and it dies.","a":""},{"n":"Leg drag guard pass","q":"leg drag pass de la riva bjj","s":["Strip: take the foot off your hip and grip that pant leg","Step: step the hooked leg back to pop the hook","Drag: pull their leg across your body to your far hip","Pin: drop your hip and knee behind their thighs","Settle: chest on their back side, take side mount or the back"],"k":"Their knees should point away from you. Keep the leg pinched to your hip.","a":"GB1"}]},{"code":"5.6","req":"2 ways to pass the butterfly guard","need":2,"t":[{"n":"Butterfly guard pass, knees to one side","q":"butterfly guard pass smash knees to side bjj","s":["Flatten: push their chest back so they are off their seat","Grips: both knees","Fold: push both knees to one side and down to the mat","Chest: drop your weight onto the top thigh","Walk: step around behind the knees to side mount"],"k":"Sitting up, their hooks are strong. Flat on the back, they are weak.","a":""},{"n":"Butterfly guard pass with the body lock","q":"body lock pass butterfly guard bjj","s":["Head: forehead on their sternum, driving them flat","Lock: hands clasped under the lower back","Hips: sprawl low with knees wide","Step: bring one leg over a hook into half guard","Pass: walk the second knee free to side mount or mount"],"k":"The lock freezes their hips. Stay tight and take your time.","a":""}]}]},{"id":"6","title":"Back takes","items":[{"code":"6.1","req":"3 ways to catch the back","need":3,"t":[{"n":"Taking the back from the closed guard","q":"arm drag to back from closed guard bjj","s":["Grip: cross-grab a wrist, other hand cups behind the triceps","Drag: pull the arm across your centreline as you hip out","Reach: top arm goes over the back to the far lat","Climb: come up on your elbow, chest to their shoulder","Hooks: throw the leg over, seatbelt and both hooks"],"k":"Move yourself behind them as much as you move the arm.","a":"arm drag, GB1"},{"n":"Taking the back from the turtle position + seatbelt grip","q":"taking the back from turtle seatbelt hooks bjj","s":["Ride: chest on their back, hips low, off to one side","Seatbelt: one arm over the shoulder, one under the armpit, hands locked","Hook: wedge the near knee between elbow and thigh, foot in","Roll: fall to your side and pull them onto you","Second: insert the other hook, chest tight"],"k":"Seatbelt before hooks. Never cross your feet.","a":"GB1"},{"n":"Taking the back from the mount","q":"gift wrap mount to back take bjj","s":["Feed: push one arm across their own neck","Wrap: reach behind the head and catch that wrist","Step: move to technical mount as they turn onto a side","Fall: sit back toward their spine and pull them onto you","Hooks: bottom hook, then top, then seatbelt"],"k":"Keep your chest glued to their back all through the fall.","a":"gift wrap"}]}]},{"id":"7","title":"Submissions","items":[{"code":"7.1","req":"5 submissions from closed guard","need":5,"t":[{"n":"Cross collar choke from closed guard with four fingers inside the collar","q":"cross collar choke closed guard bjj","s":["Posture: break it with your legs","First: open the collar and feed one hand deep, four fingers in","Second: other hand goes under the first arm to the opposite collar","Blades: turn the wrists so your forearm edges touch the neck","Finish: elbows to your ribs, pull them down"],"k":"The first grip must reach behind the neck. Depth is the whole choke.","a":"GB1"},{"n":"Straight armbar from closed guard","q":"armbar from closed guard bjj","s":["Control: pin one arm to your chest at the wrist and elbow","Foot: foot on the hip on that arm's side, lift your hips","Pivot: spin so your head moves toward their opposite knee, other leg high across the back","Leg: swing the hip-side leg over their head, heels down","Finish: thumb up, knees pinched, raise your hips slowly"],"k":"Hips high and tight to the shoulder. Space is how they pull out.","a":"GB1"},{"n":"Triangle choke from closed guard","q":"triangle choke from closed guard bjj","s":["Arms: one arm in, one arm out, pushed back to their belly","Shoot: hips up, leg over the shoulder on the pushed-arm side","Angle: grab your shin, foot on the hip, turn perpendicular","Lock: knee over your own ankle","Finish: squeeze, pull the head down, lift your hips"],"k":"Cut the angle until you see their ear. Grab the shin, never the toes.","a":"GB1"},{"n":"Kimura from closed guard","q":"kimura from closed guard bjj","s":["Trigger: their hand lands on the mat","Grip: same-side hand catches the wrist","Sit: open the guard, sit up, wrap over the shoulder and grab your own wrist","Fall: lie back on an angle with your leg across their back","Finish: elbow bent at 90 degrees, turn the wrist behind their back"],"k":"Leg over the back stops the forward roll.","a":"GB1"},{"n":"Omoplata from closed guard","q":"omoplata from closed guard bjj","s":["Setup: sleeve grip, their hand pushed beside your hip","Leg: swing over the shoulder and around the arm","Turn: spin to face the same way they do, shin across the back","Flatten: sit up, arm over their far hip, scoot your hips out","Finish: lean forward toward their far shoulder"],"k":"Hold the far hip or they roll out.","a":""}]},{"code":"7.2","req":"4 submissions from mount","need":4,"t":[{"n":"Americana from the mount","q":"americana from mount bjj","s":["Pin: both hands drive one wrist to the mat beside their head","Elbow: your pinning elbow sits tight against their ear","Thread: other hand goes under their upper arm and grabs your wrist","Paint: drag their knuckles along the mat toward the hip","Lift: raise their elbow as the hand slides"],"k":"Their hand never leaves the mat.","a":"GB1"},{"n":"Straight armbar from the mount","q":"armbar from mount bjj s mount","s":["Isolate: climb to high mount and hug one arm across","Turn: both hands on the chest, knee slides up by the head","Step: other foot comes up tight under the far armpit","Swing: lean forward and bring the leg over the face","Finish: sit close, knees pinched, thumb up, hips up"],"k":"Slide down the arm staying tight to the shoulder.","a":"GB1"},{"n":"Cross collar choke from the mount","q":"cross collar choke from mount bjj","s":["First: open the collar and feed one hand deep, palm up","Base: forehead to the mat on that side","Second: thumb inside the other collar behind the neck","Finish: drop your elbows and bring your chest down"],"k":"When they fight the second grip, the armbar is open.","a":"GB1"},{"n":"Ezekiel choke from the mount","q":"ezekiel choke from mount bjj","s":["Wrap: one arm under the head, chest low","Grip: that hand takes the inside of your other sleeve","Blade: free hand slides across the front of the throat","Finish: push the blade hand across as you pull the sleeve"],"k":"Hooks in and head low so the bridge cannot roll you.","a":""}]},{"code":"7.3","req":"3 submissions from side mount or knee on belly","need":3,"t":[{"n":"Paper cutter choke from side mount","a":"","q":"paper cutter choke side control bjj","s":["Anchor: hip-side hand slides under their near arm to the collar behind the neck","Blade: other hand grips the far collar beside the neck","Cut: drop that elbow to the mat so the forearm crosses the throat","Finish: pull the anchor grip and sprawl your weight"],"k":"The anchor grip lifts their near shoulder and removes the slack."},{"n":"Spinning armbar from knee on belly","a":"GB1","q":"far side armbar from knee on belly bjj","s":["Trigger: their far hand pushes on your knee","Hook: scoop under that elbow and hug the arm to your chest","Spin: post a hand and step around the head","Sit: land close with legs across the face and chest","Finish: knees pinched, thumb up, hips up"],"k":"Keep the arm hugged through the whole spin."},{"n":"Kimura from side mount","a":"","q":"kimura from side control north south bjj","s":["Isolate: catch the far wrist and lock the figure four","Lift: pull them onto their side, far shoulder off the mat","Walk: move to north-south with a knee by the back of the head","Finish: elbow at 90 degrees, turn the hand behind their back"],"k":"Shoulder off the mat and elbow tight to your chest."}]},{"code":"7.4","req":"3 submissions from the back control","need":3,"t":[{"n":"Rear naked choke","q":"rear naked choke details bjj","s":["Control: seatbelt, both hooks, chest tight","Slide: over-arm goes under the chin, elbow under the centre of the jaw","Lock: hand on your opposite biceps, other hand behind their head","Finish: squeeze the elbows together and expand your chest"],"k":"Line your elbow up with their chin before you lock.","a":"GB1"},{"n":"Bow and arrow choke","q":"bow and arrow choke bjj","s":["Collar: over-arm takes the far collar high, thumb inside","Pants: other hand grabs their pants at the knee","Pivot: turn perpendicular and bring a leg over their shoulder","Finish: pull collar and knee apart as you extend"],"k":"The leg over the shoulder stops them turning in.","a":""},{"n":"Straight armbar from the back","q":"armbar from back control bjj","s":["Grip: under-arm catches their wrist, over-arm locks a figure four on it","Foot: bottom foot on their hip","Pivot: turn perpendicular, away from the trapped arm","Leg: top leg swings over the face","Finish: extend the arm, thumb up, hips up"],"k":"Use it when both of their hands are busy guarding the neck.","a":""}]},{"code":"7.5","req":"3 submissions from half guard top","need":3,"t":[{"n":"Kimura from top half guard","q":"kimura from top half guard bjj","s":["Trigger: they underhook and reach up your back","Overhook: clamp over that arm and catch the wrist","Lock: figure four with your elbows tight","Step: free leg posts and you turn toward their head","Finish: bend to 90 degrees and turn the hand behind the back"],"k":"Their underhook is the invitation.","a":""},{"n":"Head and arm choke from top half guard","a":"arm triangle","q":"arm triangle from half guard top bjj","s":["Cross-face: shoulder heavy in the jaw","Arm: push their far elbow across their own face","Head: drop yours to the mat beside theirs, trapping the arm","Lock: hands clasped, or hand to biceps","Finish: free your leg to the head side and walk your hips toward their head"],"k":"Finishing is much tighter once your leg is free."},{"n":"D'Arce choke from top half guard","q":"darce choke from top half guard bjj","s":["Trigger: they turn onto their side with an underhook","Thread: arm goes under their near armpit and across the neck","Lock: hand to your other biceps, free hand on their back","Finish: drop your shoulder and walk your hips toward their legs"],"k":"They must be on their side. If they flatten, switch to the arm triangle.","a":""}]},{"code":"7.6","req":"3 submissions from half guard bottom","need":3,"t":[{"n":"Kimura from half guard bottom","q":"kimura from bottom half guard bjj","s":["Trigger: their hand posts on the mat near your hip","Grip: same-side hand catches the wrist","Sit: come up over the shoulder and lock the figure four","Fall: lie back while your legs keep their leg trapped","Finish: turn the hand behind the back, or use the grip to sweep"],"k":"Your half guard stops them stepping over to escape.","a":""},{"n":"Loop choke from half guard bottom","q":"loop choke from half guard bjj","s":["Grip: cross collar, not too deep","Trigger: they drive their head down beside your hip","Loop: pull the collar around as your forearm slides under the chin","Hand: other hand goes behind their head","Finish: turn toward them and squeeze with the elbow up"],"k":"A shallow grip gives the loop the slack it needs.","a":""},{"n":"Triangle from the knee shield","q":"triangle from knee shield half guard bjj","s":["Shield: knee across the chest, grips on far sleeve and collar","Push: stuff the sleeve hand to their belly","Shoot: shield leg slides over the shoulder","Free: bottom leg opens and comes around under the other armpit","Finish: lock, cut the angle, squeeze"],"k":"Stretch them with the shield first to make room.","a":""}]},{"code":"7.7","req":"2 submissions from turtle position","need":2,"t":[{"n":"Clock choke","q":"clock choke from turtle bjj","s":["Position: at their side with your hip on their shoulder blade","Collar: head-side hand reaches under the chin to the far collar, thumb in","Wrist: other hand goes under the near armpit and controls the wrist","Weight: sprawl onto the back of the shoulder","Walk: step your feet toward their head like a clock hand"],"k":"Walk, do not pull. Your bodyweight makes the choke.","a":"GB1, from the turtle"},{"n":"Anaconda choke","q":"anaconda choke from turtle front headlock bjj","s":["Position: in front of them, sprawled, chest on the upper back","Thread: arm goes under the neck and out through the far armpit","Lock: hand to your other biceps","Roll: turn under toward the trapped-arm side","Finish: on your side, walk your hips into them and squeeze"],"k":"Get the elbow deep before you roll.","a":"from the turtle"}]},{"code":"7.8","req":"2 straight footlocks","need":2,"t":[{"n":"Straight footlock from the open guard","a":"GB1, sit back","q":"straight ankle lock from standing in open guard bjj ibjjf legal","s":["Trap: wrap the ankle with the wrist bone under the Achilles","Foot: step your outside foot onto the hip of the leg you hold","Sit: drop close to your heel with their thigh pinched between your knees","Grip: hands clasped high on your chest","Finish: fall to your outside shoulder and arch your hips forward"],"k":"Outside foot stays on the hip. Crossing it over their thigh is knee reaping."},{"n":"Straight footlock from single-leg X","a":"","q":"single leg x straight ankle lock bjj","s":["Entry: they stand in your open guard, you scoot under one leg","Legs: outside foot on that hip, inside leg hooked behind the thigh","Sit: lift and push until they sit down","Wrap: slide your arm around the ankle","Finish: fall to the outside shoulder and extend"],"k":"Turn away from their free foot. Turning toward it is illegal at every belt."}]},{"code":"7.9","req":"2 wrist locks","need":2,"t":[{"n":"Wrist lock from closed guard","q":"wrist lock from closed guard bjj","s":["Trigger: a straight arm posts on your chest or collar","Trap: both hands cup behind their elbow, palm pinned to your chest","Crunch: pull the elbow in and curl your chest up into the hand","Slow: apply gradually and release on the tap"],"k":"Hold the elbow so the arm cannot slide back.","a":""},{"n":"Wrist lock when they defend the armbar","q":"wrist lock from armbar defense bjj","s":["Trigger: you have the armbar position and they clasp their hands","Hug: their forearm tight to your chest","Fold: press the back of their hand so the fingers point at the elbow","Switch: if they let go to relieve it, finish the armbar"],"k":"Wrist locks come on fast. Go slowly with training partners.","a":""}]}]},{"id":"8","title":"Takedowns, with names","note":"Named with the Judo terms most evaluators expect. Steps assume a right-handed grip: your left hand on their right sleeve, your right on the lapel.","items":[{"code":"8.1","req":"3 arm takedowns","need":3,"t":[{"n":"One-hand shoulder throw","a":"ippon seoi nage, GB1","q":"ippon seoi nage judo","s":["Pull: sleeve up and forward until they rise onto their toes","Step: right foot in front of their right foot","Pivot: turn fully, left foot back, knees bent, your back on their chest","Arm: right arm shoots under their right armpit and clamps","Throw: straighten your legs, bow, pull the sleeve to your left hip"],"k":"Your belt must be below theirs. Keep the sleeve tight so your back is not exposed."},{"n":"Body drop","a":"tai otoshi","q":"tai otoshi judo","s":["Pull: draw them forward onto their toes","Pivot: turn in front of them with no hip contact","Block: right leg steps across the outside of their right shin, knee soft","Hands: turn like a steering wheel, sleeve pulling across","Throw: they trip over the blocking leg"],"k":"This is a hand throw. Do not lock the blocking knee."},{"n":"Double leg takedown","a":"morote gari, GB1","q":"morote gari double leg takedown bjj","s":["Setup: clear their grips or draw a step forward","Level: bend the knees, back straight","Step: between their feet, head outside on the ribs","Hands: cup behind both knees","Drive: shoulder through the hips, turn the corner, land on top"],"k":"Shoot from close. From far away it is a sprawl waiting to happen."}]},{"code":"8.2","req":"3 leg takedowns","need":3,"t":[{"n":"Outside trip","a":"o soto gari, GB1","q":"osoto gari judo","s":["Pull: sleeve down, lapel hand up and back, weight onto their right heel","Step: left foot beside their right foot, chest to chest","Swing: right leg goes past, then reaps back against their right leg","Head: drive forward and down as the leg sweeps","Land: follow to knee on belly"],"k":"Chest contact and their weight on that leg. Without both you get countered."},{"n":"Inside trip","a":"o uchi gari, GB1","q":"ouchi gari judo","s":["Setup: make them widen their stance with weight on the heels","Step: right foot to the centre, left foot behind it","Hook: right leg goes between their legs and hooks the left calf","Reap: sweep in a circle back and out","Drive: chest forward and take them down over that leg"],"k":"Your chest drives the throw. The leg just removes the post."},{"n":"Inside foot sweep","a":"ko uchi gari","q":"kouchi gari judo","s":["Timing: catch their foot as it steps forward and lands","Hands: sleeve pulls down on that side, lapel pushes back","Reap: the sole of your foot sweeps their heel from the inside","Drive: push them down over the missing foot"],"k":"Sweep the heel in the direction their toes point."}]},{"code":"8.3","req":"2 hip takedowns","need":2,"t":[{"n":"Hip throw","a":"o goshi, GB1","q":"o goshi judo","s":["Grips: sleeve, other arm around the waist","Pull: bring them forward onto their toes","Enter: pivot in, feet inside theirs, knees bent, hips across","Lift: straighten your legs to load them on your hip","Throw: turn your head and pull the sleeve across"],"k":"Your hips go all the way across and below theirs."},{"n":"Sweeping hip throw","a":"harai goshi","q":"harai goshi judo","s":["Grips: sleeve and high collar","Pull: up and forward into tight chest contact","Pivot: turn in on the left foot","Sweep: right leg sweeps back against the outside of their right thigh","Throw: tip forward, rotate and pull the sleeve"],"k":"Chest contact comes before the sweep."}]},{"code":"8.4","req":"2 sacrifice takedowns","need":2,"t":[{"n":"Circle throw","a":"tomoe nage","q":"tomoe nage judo","s":["Setup: they push into you or lean forward","Step: support foot deep between their feet","Sit: drop your seat close to that heel","Foot: other foot on the belt line, knee bent","Throw: roll back, pull your hands past your head, extend the leg and follow to mount"],"k":"Sit under their centre. Sitting far away turns it into a guard pull."},{"n":"Corner reversal","a":"sumi gaeshi","q":"sumi gaeshi judo bjj","s":["Setup: they are bent forward, you grip over the back to the belt","Step: move in close and sit under them","Hook: instep inside their thigh","Throw: roll back onto a shoulder and lift with the hook","Follow: roll through to mount"],"k":"It works when they are bent over and pushing in."}]}]},{"id":"9","title":"Sequences","note":"Four chains that reuse techniques from the sections above. Green numbers are the points each step scores under IBJJF rules, so drilling these also rehearses section 10.","items":[{"code":"9.1","req":"4 sequences from stand-up to a submission, mount or back","need":4,"wide":true,"t":[{"n":"Outer reap chain","flow":[["Stand-up","Collar and sleeve grips",""],["Takedown","Outside trip (o soto gari)","+2"],["Position","Knee on belly","+2"],["Position","Mount","+4"],["Finish","Straight armbar from the mount","tap"]],"total":8,"k":"Keep the sleeve through the throw so you land already controlling the arm you will attack."},{"n":"Double leg chain","flow":[["Stand-up","Block, dodge punches",""],["Takedown","Double leg takedown","+2"],["Pass","Knee slice pass","+3"],["Position","Mount","+4"],["Finish","Cross collar choke from the mount","tap"]],"total":9,"k":"If you land straight in side mount there is no guard to pass, so no 3 points. Go to knee on belly instead."},{"n":"Guard pull chain","flow":[["Stand-up","Collar and sleeve grips",""],["Guard","Pulling to the closed guard","0"],["Sweep","Scissor sweep","+2"],["Position","Mount","+4"],["Finish","Straight armbar from the mount","tap"]],"total":6,"k":"The scissor sweep lands in mount. Hold three seconds before you attack to bank both scores."},{"n":"Back attack chain","flow":[["Stand-up","Collar tie",""],["Takedown","Snap-down to the turtle","+2"],["Back","Seatbelt grip and hooks","+4"],["Finish","Bow and arrow choke","tap"]],"total":6,"k":"The snap-down scores only if you hold a clinch on their back for three seconds with at least one of their knees on the mat."}]}]},{"id":"10","title":"Jiu-jitsu rules","note":"IBJJF Rule Book v6.1, the edition in force in 2026.","items":[{"code":"10.1","req":"Points","need":1,"wide":true,"t":[{"n":"Points","rules":"points"}]},{"code":"10.2","req":"Advantages","need":1,"wide":true,"t":[{"n":"Advantages","rules":"adv"}]},{"code":"10.3","req":"Penalties","need":1,"wide":true,"t":[{"n":"Penalties","rules":"pen"}]}]}];
+
+var RULES = {
+points:
+ '<div class="tiles">'+
+ '<div class="tile"><div class="n">4</div><ul><li>Mount</li><li>Back mount</li><li>Back control</li></ul></div>'+
+ '<div class="tile"><div class="n">3</div><ul><li>Guard pass</li></ul></div>'+
+ '<div class="tile"><div class="n">2</div><ul><li>Takedown</li><li>Sweep</li><li>Knee on belly</li></ul></div>'+
+ '</div>'+
+ '<ul class="plain">'+
+ '<li><b>Three seconds.</b> Nothing scores on arrival. You must stabilise the position for three seconds.</li>'+
+ '<li><b>Chains.</b> In one continuous sequence only the last position needs the three-second count. A guard pass straight into mount is 3 + 4 = 7.</li>'+
+ '<li><b>Submission</b> ends the match, whatever the score.</li>'+
+ '<li><b>Sweeps</b> must start from guard or half guard. Reversing from bottom mount or bottom side control is not a sweep.</li>'+
+ '<li><b>Guard pass</b> needs a guard. If their legs never blocked you, there are no pass points.</li>'+
+ '<li><b>No repeat points</b> for moving between side control and north-south, or switching knee on belly sides.</li>'+
+ '<li><b>Back control</b> with a body triangle or crossed feet earns an advantage, not 4 points.</li>'+
+ '<li><b>Takedowns</b> started from the knees score nothing.</li>'+
+ '</ul>'+
+ '<p class="sub">Adult purple belt matches run 7 minutes. Masters divisions are shorter.</p>',
+adv:
+ '<ul class="plain">'+
+ '<li><b>Almost a position.</b> You reach a scoring position but cannot hold it for the full three seconds.</li>'+
+ '<li><b>Almost a move.</b> A takedown, sweep or pass attempt that comes close and forces a real defence.</li>'+
+ '<li><b>Real submission danger.</b> An attack the opponent has to work to escape.</li>'+
+ '<li><b>Late awards.</b> The referee can still give an advantage after time runs out, before announcing the result.</li>'+
+ '</ul>'+
+ '<ol class="flow" aria-label="Tie-break order">'+
+ '<li><div class="node"><small>First</small><strong>Points</strong></div><div class="arrow">&rarr;</div></li>'+
+ '<li><div class="node"><small>If level</small><strong>Advantages</strong></div><div class="arrow">&rarr;</div></li>'+
+ '<li><div class="node"><small>If level</small><strong>Fewest penalties</strong></div><div class="arrow">&rarr;</div></li>'+
+ '<li><div class="node fin"><small>If level</small><strong>Referee decision</strong></div></li>'+
+ '</ol>',
+pen:
+ '<ol class="ladder">'+
+ '<li><small>1st penalty</small>Marked. No score change.</li>'+
+ '<li><small>2nd penalty</small>Advantage to your opponent.</li>'+
+ '<li><small>3rd penalty</small>2 points to your opponent.</li>'+
+ '<li><small>4th penalty</small>Disqualification.</li>'+
+ '</ol>'+
+ '<ul class="plain">'+
+ '<li><b>One count.</b> Stalling penalties and serious-foul penalties add up on the same ladder.</li>'+
+ '<li><b>Stalling</b> (lack of combativeness): the referee counts 20 seconds of no progress, then penalises.</li>'+
+ '<li><b>Common serious fouls:</b> pulling guard without a grip, fleeing the mat to avoid a move, gripping inside the sleeve or pant cuff, talking to the referee.</li>'+
+ '<li><b>Severe fouls</b> skip the ladder and disqualify at once. Using a technique that is illegal for your belt is one of them.</li>'+
+ '<li><b>From 1 January 2027</b> two new 20-second stalling counts apply: double guard pulls, and holding a lapel or belt grip with your own leg wrapped.</li>'+
+ '</ul>'+
+ '<div class="two">'+
+ '<div class="box yes"><h5>Legal at adult purple</h5><ul class="plain"><li>Straight ankle lock</li><li>Wrist lock</li><li>Ezekiel, omoplata, guillotine, arm triangle</li></ul></div>'+
+ '<div class="box no"><h5>Illegal at adult purple</h5><ul class="plain"><li>Heel hook and any lock twisting the knee</li><li>Knee reaping</li><li>Toe hold, knee bar</li><li>Biceps slicer, calf slicer</li><li>Turning toward the free foot in a straight ankle lock</li><li>Slam, scissor takedown, spinal lock without a choke</li></ul></div>'+
+ '</div>'
+};
+
+var ANIM = {};
+function fig() { return ''; }
+
+// Placement maps. The picture is what you see looking at your partner, so their right side is on your left.
+// Each step lists what moves: [limb, zone on the partner, words, 1 if the contact is behind their body].
+var ZONES = {head:[110,30],nape:[110,54],collarR:[100,74],collarL:[120,74],collarRlow:[103,98],shoulderR:[76,62],shoulderL:[144,62],armpitR:[84,90],armpitL:[136,90],triR:[61,90],triL:[159,90],elbowR:[55,110],elbowL:[165,110],wristR:[50,144],wristL:[170,144],belly:[110,124],hipR:[88,150],hipL:[132,150],backHi:[110,84],backLo:[110,140],kneeR:[84,202],kneeL:[136,202],matL:[26,202],matR:[194,202]};
+var TRAY = {LH:[66,243],RH:[92,243],LL:[128,243],RL:[154,243]};
+var LIMB = {LH:"L hand",RH:"R hand",LL:"L leg",RL:"R leg"};
+var CL = ["LL","backLo","closed around their waist",1], CR = ["RL","backLo","closed around their waist",1];
+var PLACE = {};
+var MANNEQUIN =
+ '<text class="lbl" x="6" y="12">Their right</text><text class="lbl" x="214" y="12" text-anchor="end">Their left</text>' +
+ '<line class="floor" x1="8" y1="214" x2="212" y2="214"/>' +
+ '<line class="limb" x1="97" y1="152" x2="86" y2="200" stroke-width="22"/><line class="limb" x1="123" y1="152" x2="134" y2="200" stroke-width="22"/>' +
+ '<line class="limb" x1="73" y1="66" x2="55" y2="108" stroke-width="15"/><line class="limb" x1="55" y1="108" x2="50" y2="144" stroke-width="13"/>' +
+ '<line class="limb" x1="147" y1="66" x2="165" y2="108" stroke-width="15"/><line class="limb" x1="165" y1="108" x2="170" y2="144" stroke-width="13"/>' +
+ '<circle class="body" cx="50" cy="152" r="7"/><circle class="body" cx="170" cy="152" r="7"/>' +
+ '<line class="limb" x1="110" y1="42" x2="110" y2="58" stroke-width="13"/>' +
+ '<path class="body" d="M76 58 Q110 50 144 58 L138 154 L82 154 Z"/>' +
+ '<circle class="body" cx="110" cy="30" r="16"/>' +
+ '<polyline class="gi" points="98,56 110,102 122,56"/><line class="gi" x1="82" y1="148" x2="138" y2="148" stroke-width="5"/>' +
+ '<text class="lbl tray" x="110" y="228" text-anchor="middle">Not placed yet</text>';
+function placeState(p, k){
+  var st = {LH:null,RH:null,LL:null,RL:null}, now = {};
+  for (var i = 0; i <= k; i++) (p.ev[i] || []).forEach(function(e){ st[e[0]] = e[1] === "free" ? null : e; if (i === k) now[e[0]] = 1; });
+  return {st:st, now:now};
+}
+function pmHTML(id, t){
+  var p = PLACE[id], L = ["LH","RH","LL","RL"];
+  return '<figure class="pm"><svg viewBox="0 0 220 258" role="img" aria-label="Placement map for ' + esc(t.n) + ': where each of your hands and legs goes on your partner">' + MANNEQUIN +
+    L.map(function(l){ var h = l[1] === "H"; return '<g class="mk ' + (h ? "hand" : "leg") + '" data-l="' + l + '">' + (h ? '<circle r="10.5"/>' : '<rect x="-10" y="-10" width="20" height="20" rx="4"/>') + '<text dy="4" text-anchor="middle">' + l[0] + '</text></g>'; }).join("") +
+    '</svg><ul class="pl">' + L.map(function(l){ return '<li data-l="' + l + '"><i class="' + (l[1] === "H" ? "hand" : "leg") + '"></i><b>' + LIMB[l] + '</b><span></span></li>'; }).join("") +
+    '</ul><figcaption><button class="play" type="button">Play</button><span>' + esc(p.side) + ' Mirror it for the other side. A dashed outline means the contact is behind their body. Tap a step to see the placement at that moment.</span></figcaption></figure>';
+}
+function pmShow(card, k){
+  var p = PLACE[card.dataset.id], f = card.querySelector(".pm"), s = placeState(p, k), byZone = {}, L = ["LH","RH","LL","RL"];
+  L.forEach(function(l){ var e = s.st[l]; if (e) (byZone[e[1]] = byZone[e[1]] || []).push(l); });
+  f.querySelector(".tray").style.visibility = L.some(function(l){ return !s.st[l]; }) ? "visible" : "hidden";
+  L.forEach(function(l){
+    var e = s.st[l], g = f.querySelector('.mk[data-l="' + l + '"]'), li = f.querySelector('.pl li[data-l="' + l + '"]'), xy = TRAY[l];
+    if (e) { var z = ZONES[e[1]], grp = byZone[e[1]]; xy = [z[0] + (grp.indexOf(l) - (grp.length - 1) / 2) * 23, z[1]]; }
+    var now = !!s.now[l] && !!f._stepping;
+    g.style.transform = "translate(" + xy[0] + "px," + xy[1] + "px)";
+    g.classList.toggle("parked", !e); g.classList.toggle("behind", !!(e && e[3])); g.classList.toggle("now", now && !!e);
+    li.classList.toggle("parked", !e); li.classList.toggle("now", now);
+    li.querySelector("span").textContent = e ? e[2] : (s.now[l] ? "lets go" : "free");
+  });
+}
+
+// Decision map data, generated from the Flow State attack map (gi, white to purple belt).
+var MAP = /*MAP-DATA*/[{"n":"Standing / Neutral","acts":[{"a":"Single leg takedown","role":"Standing","g":["Hands locked (Gable/S-grip)","Collar tie"],"b":[{"r":"Balance compromised / leg captured","f":"Run the pipe","s":"White","k":"Ear to belly; step to 45; lift knee not back; head up","np":4},{"r":"Sprawls","f":"Switch to double or cut corner","s":"Blue","k":"Head inside; short step to 2nd leg"},{"r":"Applies strong whizzer","f":"Shelf leg and run the pipe","s":"Blue","k":"Lift knee high; short-step; head up","np":4},{"r":"Hops on one foot","f":"Trip the far leg","s":"White","k":"Kick far leg across centerline"},{"r":"Limp-arms and circles out","f":"Re-shoot or collar tie","s":"Blue","k":"Stay connected; change angle; do not hang"},{"r":"Turns away with back exposed","f":"Run to back or seatbelt","s":"White","k":"Keep head on hip; chase with seatbelt"},{"r":"Reaches for guillotine instead of sprawling","f":"Drive through; finish to top","s":"White","m":1,"k":"Head tight to body; drive at angle"}]},{"a":"Double leg takedown","role":"Standing","g":[],"b":[{"r":"Sprawls","f":"Come up to single leg","s":"Blue","k":"Knee up; inside hand climbs leg","t":"0-0"},{"r":"Stays upright","f":"Drive through to finish","s":"White","k":"Change levels first; near knee to mat","np":4},{"r":"Steps back with weight on heels","f":"Lift and drive through","s":"White","k":"Penetration deep; drive on a diagonal"},{"r":"Sprawls late with hips high","f":"Climb to body lock finish","s":"Both","m":1,"k":"Drive through hips; head tight","np":4},{"r":"Shoots under for guillotine","f":"Sprawl and front headlock","s":"White","m":1,"k":"Sprawl heavy; circle to safe side","np":8}],"card":"8.1-2"},{"a":"Snapdown","role":"Standing","g":["Collar tie","Wrist control"],"b":[{"r":"Circles away to reset posture","f":"Follow with collar tie and angle","s":"Both","k":"Stay attached; do not chase without grips"},{"r":"Posts hands on mat","f":"Front headlock","s":"White","k":"Collar tie + wrist; angle off centerline","np":8},{"r":"Resists by standing tall","f":"Attack single leg","s":"Blue","k":"Use upward reaction as level-change cue","t":"0-0"}]},{"a":"Arm drag","role":"Standing","g":["Collar tie","Two-on-one","Sleeve grip","Seatbelt / Harness"],"b":[{"r":"Re-pummels inside tie","f":"Reset to collar tie or snapdown","s":"Both","k":"Do not chase; win grips first","t":"0-2"},{"r":"Steps forward","f":"Attack single leg","s":"White","k":"2-on-1 tricep/wrist; pull past hip","t":"0-0"},{"r":"Over-rotates","f":"Back take standing","s":"Blue","k":"Harness first; hooks or body-lock second","np":7},{"r":"Stiff-arms and squares","f":"Collar drag to angle","s":"Blue","k":"Two-on-one; pull past hip line","np":7}]},{"a":"Ankle pick","role":"Standing","g":["Collar tie","Sleeve grip"],"b":[{"r":"Weight on target foot","f":"Pick ankle and drive","s":"Blue","k":"Collar tie + sleeve; drop level"}]},{"a":"Guard pull","role":"Standing","g":["Collar + same-side sleeve"],"b":[{"r":"Disengages completely","f":"Stand and re-engage or technical stand","s":"Both","k":"Stand cleanly; regain tie-ups"},{"r":"Follows to knees","f":"Establish closed guard","s":"White","k":"Sit to hip not flat; hook thigh","np":1},{"r":"Stays standing","f":"Establish open guard grips","s":"Blue","k":"Land on side; far foot on hip","np":2}],"card":"4.1-0"},{"a":"Foot sweep (ko-uchi/ouchi)","role":"Standing","g":["Collar tie","Sleeve grip"],"b":[{"r":"Weight on lead foot","f":"Reap foot inward/outward","s":"Purple","k":"Collar tie/sleeve; load weight; reap"}],"card":"8.2-2"},{"a":"Uchi mata","role":"Standing","g":["Collar tie","Sleeve grip"],"b":[{"r":"Upright; hips square","f":"Load inside leg; rotate","s":"Purple","k":"Kuzushi first; turn hip in; lift leg"}]},{"a":"High crotch","role":"Standing","g":["Hands locked (Gable/S-grip)"],"b":[{"r":"Over-square","f":"Lift and finish","s":"Purple","k":"Cut corner; elbow pinch; lift","np":5}]}]},{"n":"Closed guard","acts":[{"a":"Hip bump sweep","role":"Bottom","g":["Collar + same-side sleeve","Figure-four grip","Wrist control","Guillotine grip"],"b":[{"r":"Postures tall with hips back","f":"Pull back to closed guard control","s":"Both","k":"Collar grips; break posture with legs"},{"r":"Posts hand","f":"Kimura","s":"White","k":"Fig-4 wrist; angle 45; trap leg","t":"1-1"},{"r":"Drives forward","f":"Guillotine","s":"Blue","k":"Shrug shoulder; chest-to-chin; close guard","t":"8-0"},{"r":"Does not post","f":"Complete hip bump sweep","s":"White","k":"Same-side post; grab tricep; shoulder drive","np":6},{"r":"Posts foot instead of hand","f":"Ankle pick to mount","s":"White","k":"Grab ankle; lift with hip bump momentum","np":6},{"r":"Leans forward with hands on chest","f":"High-elbow guillotine","s":"White","m":1,"k":"Shrug; capture chin; close guard","t":"8-0"},{"r":"Bases on same side as bump","f":"Switch to flower or pendulum sweep","s":"White","m":1,"k":"Trap posting arm; sweep opposite direction"}],"card":"4.2-1"},{"a":"Kimura grip","role":"Bottom","g":["Figure-four grip","Wrist control"],"b":[{"r":"Pulls elbow tight to ribs","f":"Switch to hip bump or guillotine","s":"Both","k":"Change attack; maintain angle","t":"1-0"},{"r":"Hides hand","f":"Hip bump sweep","s":"White","k":"Elbow tight; pull shoulder across you","t":"1-0","np":6},{"r":"Straightens arm","f":"Armbar","s":"Blue","k":"Switch to wrist; leg over; pinch knees","t":"1-3"}],"card":"7.1-3"},{"a":"Cross-collar choke","role":"Bottom","g":["Deep collar, thumb in","Collar grip, palm down"],"b":[{"r":"Postures back","f":"Sit up / break posture","s":"White","k":"Deep thumb-in first; palm-down second"},{"r":"Drives forward","f":"Angle to armbar","s":"Blue","k":"Pivot off grip; leg across face","t":"1-3"},{"r":"Strips near-side grip only","f":"Re-pummel deep grip","s":"White","k":"Hide wrist; re-feed thumb-in"},{"r":"Pushes into choke","f":"Finish choke or trap arm","s":"White","m":1,"k":"Pull elbows in; lift with legs"}],"card":"7.1-0"},{"a":"Armbar from guard","role":"Bottom","g":["Sleeve grip","Wrist control"],"b":[{"r":"Pulls arm out","f":"Triangle","s":"Blue","k":"Hips toward free side; foot hip then neck","t":"1-4"},{"r":"Clasps hands defensively","f":"Kimura or triangle","s":"Blue","k":"Break grip at wrist; angle hips","t":"1-4"}],"card":"7.1-1"},{"a":"Triangle","role":"Bottom","g":["Head control","Pant/knee grip","Sleeve grip"],"b":[{"r":"Stacks","f":"Switch to armbar or omoplata","s":"Blue","k":"Walk hips to angle; pull head; fig-4","t":"1-8"},{"r":"Postures before lock","f":"Flower sweep","s":"Blue","k":"Grab pant; chop across; lift near leg","np":6},{"r":"Hides arm and stands","f":"Attack armbar","s":"Blue","k":"Hip angle; control wrist; leg high","t":"1-3"},{"r":"Stacks with head low","f":"Walk hips to finish angle","s":"Blue","m":1,"k":"Pull head; walk hips; squeeze knees"}],"card":"7.1-2"},{"a":"Scissor sweep","role":"Bottom","g":["Collar + same-side sleeve"],"b":[{"r":"Bases on elbow and knee","f":"Transition to flower sweep","s":"Both","k":"Control arm; chop with pendulum","np":6},{"r":"Bases wide","f":"Push/knee push sweep","s":"White","k":"Shin across belly; pull sleeve/collar","np":6},{"r":"Posts same-side hand","f":"Sit-up sweep to mount","s":"White","k":"Pull collar; chop knee; sit up","np":6},{"r":"Stands straight up","f":"Pull back to closed guard control","s":"White","m":1,"k":"Pull sleeves; feet on hips"}],"card":"4.2-0"},{"a":"Arm drag","role":"Bottom","g":["Two-on-one","Seatbelt / Harness"],"b":[{"r":"Posts far hand","f":"Climb to back","s":"Blue","k":"2-on-1 tricep; climb inside leg","np":7}],"card":"6.1-0"},{"a":"Overhook","role":"Bottom","g":["Overhook","Wrist control"],"b":[{"r":"Postures hard","f":"Hip bump or omoplata","s":"Blue","k":"Shoulder to ear; elbow heavy","t":"1-0"}]},{"a":"Omoplata setup","role":"Bottom","g":["Wrist control"],"b":[{"r":"Postures tall","f":"Shoot hip and swing leg over","s":"Purple","k":"Sleeve/wrist control; angle; swing leg over"}],"card":"7.1-4"},{"a":"Omoplata","role":"Bottom","g":["Hip control"],"b":[{"r":"Rolls forward","f":"Follow and recontrol","s":"Purple","k":"Sit up with them; re-trap shoulder","np":5},{"r":"Hops over omoplata leg","f":"Follow to mounted omoplata","s":"Purple","m":1,"k":"Control hip; keep shoulder isolated","np":5}],"card":"7.1-4"},{"a":"Loop choke","role":"Bottom","g":["Collar grip (generic)","Sleeve grip"],"b":[{"r":"Postures with head down","f":"Loop lapel over head","s":"Purple","k":"Cross grip collar; wrap head; pull sleeve"}]}]},{"n":"Open guard","acts":[{"a":"Collar-sleeve control","role":"Bottom","g":["Collar + same-side sleeve","Foot on bicep","Ankle grip","Foot on hip"],"b":[{"r":"Drives forward","f":"Triangle","s":"Blue","k":"Block bicep with foot; escape; throw leg","t":"1-4"},{"r":"Pulls backward","f":"Tripod sweep","s":"Blue","k":"Foot hip; grab ankle; extend","t":"2-1"},{"r":"Posts on bicep and stands","f":"Omoplata","s":"Blue","k":"Foot on hip; swing leg over","t":"2-4"},{"r":"Grabs collar with both hands","f":"Break grips and triangle","s":"Blue","m":1,"k":"Strip inside hand; foot on bicep","t":"1-4"}]},{"a":"Tripod sweep","role":"Bottom","g":["Ankle grip","Foot on hip"],"b":[{"r":"Steps foot back","f":"Sickle sweep","s":"White","k":"Chop near leg; lift with hip foot"}],"card":"4.3-0"},{"a":"De la Riva guard","role":"Bottom","g":["De la Riva hook","Sleeve grip","Ankle grip"],"b":[{"r":"Pressures knee inward","f":"Off-balance tripod/sickle","s":"Blue","k":"Deep hook behind knee; sleeve same side","t":"2-1"},{"r":"Turns knee outward","f":"Wrestle-up","s":"Blue","k":"Post hand; chest-to-chest; finish single"},{"r":"Stands with leg straight","f":"Berimbolo entry","s":"Blue","k":"Invert with grip; spin over shoulder","t":"2-9"}],"card":"4.5-0"},{"a":"Single-leg X entry","role":"Bottom","g":["Ankle grip","Foot on hip"],"b":[{"r":"Pummels inside leg to escape","f":"Switch to X-guard or sweep","s":"Purple","k":"Control secondary leg; off-balance"},{"r":"Stands tall","f":"Elevate and sweep","s":"Blue","k":"Outside foot hip; inside shin behind knee"},{"r":"Strips foot from hip","f":"Come up on single leg","s":"Blue","k":"Chest tight; climb knee to feet","t":"0-0"}],"card":"7.8-1"},{"a":"Omoplata entry","role":"Bottom","g":["Hip control"],"b":[{"r":"Rolls forward","f":"Follow to top","s":"Blue","k":"Sit up; trap hips; walk head","np":5}]},{"a":"Technical stand-up","role":"Bottom","g":[],"b":[{"r":"Backs away","f":"Stand to neutral","s":"White","k":"Post hand + opposite foot; step back","np":0},{"r":"Dives for legs during stand-up","f":"Sprawl and front headlock","s":"Both","m":1,"k":"Post hand; sprawl on entry","np":8}],"card":"1.2-0"},{"a":"Knee shield open guard","role":"Bottom","g":["Knee shield","Collar + same-side sleeve","Bicep frame"],"b":[{"r":"Stalls without engaging","f":"Collar-sleeve grip and off-balance","s":"Both","k":"Foot to bicep; break posture","t":"2-0"},{"r":"Pressures forward","f":"Frame and recover","s":"White","k":"Shin across belt; hand bicep"}]},{"a":"Lasso guard","role":"Bottom","g":["Collar + same-side sleeve","Lasso grip","Sleeve grip","Pant/knee grip"],"b":[{"r":"Stands and breaks lasso grip","f":"Transition to collar-sleeve or DLR","s":"Purple","k":"Foot on hip; recover sleeve","t":"2-0"},{"r":"Tries to pass","f":"Off-balance to sweep","s":"Blue","k":"Lasso under/over bicep; 2nd control"}],"card":"4.3-2"},{"a":"DLR to berimbolo entry","role":"Bottom","g":["De la Riva hook","Berimbolo grip"],"b":[{"r":"Posts to defend off-balance","f":"Invert and roll under","s":"Purple","k":"Deep DLR hook; belt grip; tuck and spin over shoulder","np":7}]},{"a":"Berimbolo","role":"Bottom","g":["Berimbolo grip","De la Riva hook"],"b":[{"r":"Grabs belt with two hands to stop rotation","f":"Switch to kiss of the dragon","s":"Purple","k":"Keep belt grip; redirect hips over shoulder"},{"r":"Walks around exit side","f":"Re-invert and crab ride","s":"Purple","k":"Maintain belt grip; second inversion; attack crab","np":7},{"r":"Sits on you","f":"Reverse to kiss of the dragon","s":"Purple","k":"Redirect hips; use leg to load them over"},{"r":"Sits on your hips without posting","f":"Reverse and take back","s":"Purple","m":1,"k":"Load them over; maintain belt grip","np":7}]},{"a":"Worm guard setup","role":"Bottom","g":["Worm guard lapel","Sleeve grip"],"b":[{"r":"Stands in open guard","f":"Feed lapel under far leg and grip","s":"Purple","k":"Pull opponent lapel out; feed under their far leg"}]},{"a":"Worm guard","role":"Bottom","g":["Worm guard lapel","Sleeve grip","Squid guard lapel"],"b":[{"r":"Tries to knee-cut through lapel","f":"Balloon sweep or reverse DLR","s":"Purple","k":"Lapel tension; extend legs on entry"},{"r":"Tries to step back","f":"Balloon sweep","s":"Purple","k":"Extend legs; pull sleeve; lapel elevates"},{"r":"Backsteps","f":"Transition to squid/lapel leg lock","s":"Purple","k":"Wrap opponent ankle with own lapel; rotate"},{"r":"Stands but leaves lapel shallow","f":"Re-feed lapel and off-balance","s":"Purple","m":1,"k":"Deep wrap; sleeve control second hand"}]},{"a":"Spider guard control","role":"Bottom","g":["Spider grip","Sleeve grip"],"b":[{"r":"Postures up","f":"Triangle from spider","s":"Purple","k":"Push far bicep in; pull near sleeve across","t":"2-13"}],"card":"4.3-1"},{"a":"Spider guard","role":"Bottom","g":["Spider grip","Lasso grip","Sleeve grip"],"b":[{"r":"Crosses grip and pressures knee line","f":"Lasso transition sweep","s":"Purple","k":"Re-pummel sleeve; lasso deep","t":"2-7"},{"r":"Steps past foot","f":"Lasso sweep","s":"Purple","k":"Lasso deep; rotate hips; lift with hip foot","t":"2-7"},{"r":"Puts pressure down","f":"Omoplata","s":"Purple","k":"Swing outside foot over; trap shoulder","t":"2-4"}],"card":"4.3-1"},{"a":"Headquarters (HQ)","role":"Top","g":["Pant/knee grip","Inside shin check"],"b":[{"r":"Inverts under for berimbolo","f":"Sprawl and backstep out","s":"Purple","k":"Heavy hips; clear DLR hook"},{"r":"Plays DLR/open guard","f":"Step to HQ; pass to knee cut","s":"Purple","k":"Foot near far hip; shin blocks far knee","t":"4-1","np":5}]},{"a":"Leg drag pass","role":"Top","g":["Pant/knee grip","Head control"],"b":[{"r":"Has DLR or open guard","f":"Drag near leg across to opposite side","s":"Purple","k":"Pull pants across; shoulder to thigh; pin leg"},{"r":"Re-guards with lasso hook","f":"Smash lasso and pass to side","s":"Purple","m":1,"k":"Pin near leg; head to mat","np":5}],"card":"5.5-1"},{"a":"Over-under pass","role":"Top","g":["Single-under pass"],"b":[{"r":"Lays on back with hips up","f":"Stack legs + underhook","s":"Purple","k":"Far arm under; near arm over; drive shoulder","np":5},{"r":"Frames with near arm only","f":"Walk to head and finish pass","s":"Purple","m":1,"k":"Shoulder pressure; stack legs","np":5}]},{"a":"SLX entry to sweep","role":"Bottom","g":["Single-leg-X hooks","Ankle grip"],"b":[{"r":"Stands tall","f":"Extend and sweep","s":"Purple","k":"Fully wrap leg; trap ankle; extend foot"}]},{"a":"SLX to back","role":"Bottom","g":["Single-leg-X hooks"],"b":[{"r":"Turns away to defend","f":"Transition to back / crab ride","s":"Purple","k":"Stay chest-tight; rotate to back","np":7}]}]},{"n":"Half guard bottom","acts":[{"a":"Knee shield to underhook","role":"Bottom","g":["Knee shield","Underhook","Bicep frame","Neck frame"],"b":[{"r":"Switches sides to pass","f":"Follow with knee shield on new side","s":"Both","k":"Frame; insert knee shield quickly"},{"r":"Gives underhook","f":"Come to dogfight","s":"White","k":"Shrimp; underhook deep; come up","t":"3-1"},{"r":"Crossfaces hard","f":"Recover frames","s":"White","k":"Forearm to jaw; shrimp; insert shin"},{"r":"Backs out to disengage","f":"Recover closed guard","s":"White","k":"Frame neck; swim knee inside","np":1},{"r":"Drives knee across without underhook","f":"Old school sweep","s":"White","m":1,"k":"Underhook deep; reach far ankle"}]},{"a":"Dogfight","role":"Bottom","g":["Underhook","Ankle grip","Seatbelt / Harness"],"b":[{"r":"Whizzers","f":"Old school sweep","s":"Blue","k":"Underhook deep; reach ankle; dive opposite","np":4},{"r":"Posts far hand","f":"Back take or roll under","s":"Blue","k":"Dive shoulder; roll; grab seatbelt"},{"r":"Reaches back for seatbelt","f":"Roll under to back","s":"Blue","k":"Dive shoulder; grab seatbelt mid-roll","np":7},{"r":"Whizzers but leaves ankle exposed","f":"Old school sweep","s":"Blue","m":1,"k":"Reach ankle; dive opposite shoulder"}],"card":"4.4-1"},{"a":"Half butterfly hook","role":"Bottom","g":["Underhook","Half butterfly hook"],"b":[{"r":"Pressures forward","f":"Elevator sweep","s":"Blue","k":"Hook under thigh; underhook; extend","np":4}]},{"a":"Deep half entry","role":"Bottom","g":["Deep half leg hug"],"b":[{"r":"Crossfaces and drives weight forward","f":"Waiter sweep","s":"Purple","k":"Head to far hip; lift near leg"},{"r":"Bases wide","f":"Out back door","s":"Blue","k":"Head to far hip; swim out back"}]},{"a":"Underhook half guard","role":"Bottom","g":["Underhook","Neck frame"],"b":[{"r":"Backs hips away","f":"Recover full guard","s":"White","k":"Frame neck; swim knee; close guard","np":2}],"card":"4.4-0"},{"a":"Deep half to come-up","role":"Bottom","g":["Deep half leg hug"],"b":[{"r":"Bases wide","f":"Come up to single leg","s":"Purple","k":"Both arms hugging far leg; head under; come up","t":"0-0"}]},{"a":"Deep half","role":"Bottom","g":["Deep half leg hug"],"b":[{"r":"Sits down","f":"Waiter sweep","s":"Purple","k":"Press near leg up with forearm; roll to top"}]},{"a":"Z-guard to reverse DLR","role":"Bottom","g":["Knee-shield + lasso","Reverse DLR (RDLR) hook"],"b":[{"r":"Pressures forward","f":"Enter RDLR; off-balance","s":"Purple","k":"Rotate knee shield; outside hook pressure"}]}]},{"n":"Top half guard","acts":[{"a":"Crossface and underhook","role":"Top","g":["Crossface","Underhook"],"b":[{"r":"Bridges and shrimp together","f":"Ride bridge and re-establish crossface","s":"Both","k":"Head pressure; walk toward head"},{"r":"Stays flat","f":"Free knee and pass","s":"White","k":"Crossface jaw; underhook deep; kick leg","np":5},{"r":"Turns to side","f":"Backstep pass","s":"Blue","k":"Step trapped leg back; hips over","np":5},{"r":"Turns in for underhook","f":"Kimura trap","s":"Blue","k":"Crossface; trap wrist; step over","np":7}]},{"a":"Knee cut pass","role":"Top","g":["Crossface","Collar grip (generic)","Whizzer"],"b":[{"r":"Frames","f":"Clear frame and crossface","s":"White","k":"Strip frame; crossface; knee across","np":5},{"r":"Underhooks","f":"Whizzer and flatten","s":"Blue","k":"Whizzer tight; hips down; walk to head"},{"r":"Turns away exposing back","f":"Backstep and take back","s":"White","k":"Crossface; backstep as hips turn","np":7},{"r":"Frames with both hands on hip","f":"Smash and clear frames","s":"Blue","m":1,"k":"Head low; walk toward head"},{"r":"Pushes knee with both hands","f":"Smash knee across and pass","s":"White","m":1,"k":"Head low; drive shoulder through"}],"card":"5.3-0"},{"a":"Leg weave pass","role":"Top","g":["Pant/knee grip","Collar grip (generic)","Crossface"],"b":[{"r":"Keeps knee shield","f":"Staple and circle","s":"Blue","k":"Weave arm; grab far collar/pants","np":5},{"r":"Recovers deep half","f":"Smash deep half and pass","s":"Purple","m":1,"k":"Crossface; flatten hips","np":5}]},{"a":"Mount transition","role":"Top","g":["Crossface","Underhook"],"b":[{"r":"Exposes far knee","f":"Slide knee to mount","s":"White","k":"Crossface; slide knee; low mount","np":6},{"r":"Traps your foot in half guard","f":"Backstep and pass to side","s":"Both","m":1,"k":"Free foot; crossface on backstep","np":5}],"card":"5.3-2"},{"a":"Smash pass","role":"Top","g":["Crossface","Underhook"],"b":[{"r":"Underhooks and turns to side","f":"Backstep to back or kimura trap","s":"Purple","k":"Maintain crossface; follow hip turn","np":7},{"r":"Keeps knee shield","f":"Smash knee across; long step","s":"Purple","k":"Smash knee across; long-step foot; head to mat","np":5}]}]},{"n":"Side control top","acts":[{"a":"Americana","role":"Top","g":["Figure-four grip","Wrist control"],"b":[{"r":"Bends arm","f":"Finish Americana","s":"White","k":"Paint palm; fig-4; lift elbow"},{"r":"Straightens arm","f":"Straight armbar","s":"Blue","k":"Trap wrist to chest; pinch knees"},{"r":"Reaches across body with free arm","f":"Straight armbar","s":"White","m":1,"k":"Trap wrist to chest; step over head"}]},{"a":"Kimura grip","role":"Top","g":["Figure-four grip"],"b":[{"r":"Hides hand","f":"Step over head / trap","s":"Blue","k":"Fig-4 wrist; switch hips; step over head","np":7},{"r":"Turns away with arm trapped","f":"Follow to back","s":"Blue","k":"Keep wrist; follow hips; seatbelt","np":7}],"card":"7.3-2"},{"a":"Knee-on-belly transition","role":"Top","g":["Collar grip (generic)","Pant/knee grip"],"b":[{"r":"Pushes knee","f":"Spin to armbar","s":"Blue","k":"Far collar/pant; pivot around head"}],"card":"7.3-1"},{"a":"Mount transition","role":"Top","g":["Arm trap"],"b":[{"r":"Frames on hip and neck","f":"Clear frames and slide to mount","s":"Both","k":"Trap near elbow; knee slide","np":6},{"r":"Frames","f":"Clear frame; knee slide","s":"White","k":"Trap elbow to ribs; slide knee","np":6}]},{"a":"North-south transition","role":"Top","g":["Seatbelt / Harness"],"b":[{"r":"Turns away","f":"Take back","s":"Blue","k":"Follow hips; harness before hooks","np":7}]},{"a":"Paper cutter choke","role":"Top","g":["Collar grip (generic)","Arm trap"],"b":[{"r":"Leaves collar exposed","f":"Finish choke","s":"Blue","k":"Deep far collar; trap near arm; rotate"}],"card":"7.3-0"},{"a":"Kimura trap system","role":"Top","g":["Figure-four grip","Kimura trap grip"],"b":[{"r":"Rolls to escape kimura","f":"Follow roll to back or armbar","s":"Purple","k":"Leg across body; keep fig-4","np":7},{"r":"Defends kimura by hiding hand","f":"Trap with leg across; roll","s":"Purple","k":"Fig-4; step leg across; roll same side","np":7}]}]},{"n":"Mount top","acts":[{"a":"Americana","role":"Top","g":["Head control","Wrist control"],"b":[{"r":"Keeps elbows low","f":"Climb to high mount","s":"White","k":"Grapevine or climb to armpits"},{"r":"Straightens arm","f":"Armbar","s":"Blue","k":"Trap arm; foot by head; sit to far hip"}],"card":"7.2-0"},{"a":"Cross-collar choke","role":"Top","g":["Deep collar, thumb in","Collar grip, palm down","Grapevine"],"b":[{"r":"Defends neck","f":"Armbar / gift wrap","s":"Blue","k":"Deep thumb-in first; palm-down second","t":"6-2"},{"r":"Pushes on your knee","f":"S-mount armbar","s":"Blue","k":"Trap arm; knee high by ear","t":"6-3"},{"r":"Bridges straight up","f":"Ride to technical mount","s":"Blue","m":1,"k":"Grapevine; head low; post hand"}],"card":"7.2-2"},{"a":"Gift wrap","role":"Top","g":["Gift wrap","Seatbelt / Harness"],"b":[{"r":"Turns away","f":"Take back","s":"Blue","k":"Trap far arm across neck; harness first","np":7}],"card":"6.1-2"},{"a":"S-mount","role":"Top","g":["Wrist control"],"b":[{"r":"Elbow exposed","f":"Armbar","s":"Blue","k":"Shift hip; knee up by ear; wrist first"}]},{"a":"Low mount pressure","role":"Top","g":["Grapevine","Head control","Gift wrap"],"b":[{"r":"Elbows inside to create space","f":"Walk hands up and re-pin elbows","s":"Both","k":"Grapevine; climb to high mount"},{"r":"Bridges hard","f":"Post and grapevine","s":"White","k":"Head down above their head; grapevine"},{"r":"Turns into you","f":"Take the back","s":"White","k":"Allow turn; seatbelt before hooks"},{"r":"Bridges with head on mat","f":"Gift wrap and back take","s":"White","m":1,"k":"Post wide; trap arm across neck","t":"6-2"}]},{"a":"S-mount to armbar","role":"Top","g":["Wrist control"],"b":[{"r":"Keeps elbow tight","f":"Pry elbow with knee; armbar","s":"Purple","k":"Chest heavy; knee by ear; control wrist then dismount"}],"card":"7.2-1"}]},{"n":"Back control","acts":[{"a":"Rear naked choke","role":"Top/back","g":["Seatbelt / Harness","Wrist control"],"b":[{"r":"Fights top hand","f":"Trap arm; re-attack","s":"Blue","k":"Strong-side over; weak under; leg-trap wrist"},{"r":"Escapes hips to floor","f":"Mount transition","s":"White","k":"Ride hip; swing top leg over","np":6},{"r":"Peels bottom hand only","f":"Short choke finish","s":"Blue","k":"Reinforce top hand; squeeze with back"},{"r":"Crosses feet","f":"Uncross and finish RNC","s":"Blue","m":1,"k":"Peel top foot; hips heavy"}],"card":"7.4-0"},{"a":"Bow-and-arrow choke","role":"Top/back","g":["Bow and arrow grip","Seatbelt / Harness"],"b":[{"r":"Exposes collar","f":"Finish bow-and-arrow","s":"Blue","k":"Deep collar; pant grip; rotate & extend"}],"card":"7.4-1"},{"a":"Back control retention","role":"Top/back","g":["Seatbelt / Harness"],"b":[{"r":"Hand-fights to peel hooks","f":"Switch to body triangle or seatbelt","s":"Both","k":"Chest-to-back; re-set lower body"},{"r":"Turns toward choke arm","f":"Follow to mount","s":"White","k":"Chest-to-back; post top hand; take mount","np":6}]},{"a":"Armbar from back","role":"Top/back","g":["Wrist control"],"b":[{"r":"Over-defends choke","f":"Swing leg over head","s":"Blue","k":"Trap defending arm; leg over; sit to hip"}],"card":"7.4-2"},{"a":"Bow-and-arrow chain","role":"Top/back","g":["Bow and arrow grip"],"b":[{"r":"Defends collar","f":"Switch to armbar from back","s":"Purple","k":"Keep collar grip; open leg; swing over head","t":"7-3"}]},{"a":"Back control with body triangle","role":"Top/back","g":["Seatbelt / Harness"],"b":[{"r":"Hip-escapes","f":"Maintain with body triangle","s":"Purple","k":"Cross leg over; trap foot behind knee"}]}]},{"n":"Front headlock","acts":[{"a":"Guillotine","role":"Top","g":["Guillotine grip","Head control"],"b":[{"r":"Leaves neck exposed","f":"Finish guillotine","s":"Blue","k":"Wrist blade under chin; high elbow"},{"r":"Defends hands","f":"Snap down and go behind","s":"White","k":"Release; cup head; slide side; control hips"},{"r":"Stands up tall","f":"Jump guard guillotine","s":"White","k":"High elbow; legs lock around hips"},{"r":"Turtles slowly with head out","f":"Spin behind to back","s":"White","m":1,"k":"Hip heavy; walk to harness","t":"8-3"}]},{"a":"Anaconda choke","role":"Top","g":["Anaconda grip"],"b":[{"r":"Posts arm across","f":"Roll to anaconda","s":"Blue","k":"Thread arm under neck and across; roll"},{"r":"Drives forward to escape","f":"Roll to finish","s":"Blue","k":"Lock hands; roll toward trapped arm"}],"card":"7.7-1"},{"a":"Darce choke","role":"Top","g":["Darce grip"],"b":[{"r":"Reaches underhook","f":"Thread Darce","s":"Blue","k":"Thread deep under armpit across neck"}]},{"a":"Spin behind","role":"Top","g":["Seatbelt / Harness","Hip control"],"b":[{"r":"Shells up","f":"Back or turtle attack","s":"White","k":"Near hip heavy; walk legs; harness first"}]},{"a":"Front headlock pressure","role":"Top","g":["Head control"],"b":[{"r":"Stands without engaging grips","f":"Snapdown and re-establish front headlock","s":"Both","k":"Weight on head; break to mat","t":"0-2"},{"r":"Pulls guard","f":"Settle top guard","s":"White","k":"Posture up; elbows in; clear grips","np":2}]}]},{"n":"Turtle top","acts":[{"a":"Clock choke setup","role":"Top","g":["Clock choke grip"],"b":[{"r":"Turtles up","f":"Near collar + walk legs around","s":"Purple","k":"Near collar tight; walk perpendicular"}],"card":"7.7-0"},{"a":"Back take from turtle","role":"Top","g":["Seatbelt / Harness"],"b":[{"r":"Shells up tight","f":"Harness + insert far hook","s":"Purple","k":"Harness high; hook far side first","np":7}],"card":"6.1-1"},{"a":"Crucifix entry","role":"Top","g":["Arm trap"],"b":[{"r":"Reaches back arm","f":"Trap arm with legs","s":"Purple","k":"Trap far arm with legs; harness the other","np":7}]}]}]/*END-MAP*/;
+var CARD2ACT = {};
+(MAP || []).forEach(function(pos, pi){ pos.acts.forEach(function(a, ai){ if (a.card && !CARD2ACT[a.card]) CARD2ACT[a.card] = pi + "-" + ai; }); });
+
+/* pose3d.js: two-body grappling posing engine.
+   Solver is pure JS (runs in Node for validation). Renderer needs three.js r128.
+   Units: cm. Y is up, the mat is y = 0. Figures: Y = you (blue gi), P = partner (white gi). */
+(function (root) {
+'use strict';
+var add = function (a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; };
+var sub = function (a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; };
+var mul = function (a, s) { return [a[0] * s, a[1] * s, a[2] * s]; };
+var dot = function (a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
+var cross = function (a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; };
+var len = function (a) { return Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]); };
+var norm = function (a) { var l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+var lerp = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+
+var W = { '+x': [1, 0, 0], '-x': [-1, 0, 0], '+y': [0, 1, 0], '-y': [0, -1, 0], '+z': [0, 0, 1], '-z': [0, 0, -1] };
+// Body proportions of an adult around 178 cm.
+var S = { spine: 52, neck: 9, headR: 10.5, shHalf: 19, hipHalf: 10, ua: 30, fa: 32, th: 45, sh: 45, ft: 18 };
+var R = { ua: 6.4, fa: 5.4, hand: 5.8, th: 9.6, sh: 6.8, ft: 4.6, ab: 13, ch: 14, side: 10, neck: 5.6, shBar: 8, hipBar: 11.5 };
+
+function frame(up, fwd) {
+  up = norm(up);
+  var f = sub(fwd, mul(up, dot(fwd, up)));
+  if (len(f) < 1e-4) f = Math.abs(up[1]) < 0.9 ? [0, 1, 0] : [0, 0, 1];
+  f = norm(f);
+  return { up: up, fwd: f, right: cross(f, up) };
+}
+// Direction tokens: world (+x ...) or local to a frame (up down fwd back right left out in).
+function D(t, F, side) {
+  if (t == null) return null;
+  if (typeof t[0] === 'number') return norm(t);
+  if (Array.isArray(t)) return norm(t.map(function (x) { return D(x, F, side); }).reduce(add, [0, 0, 0]));
+  if (W[t]) return W[t];
+  switch (t) {
+    case 'up': return F.up; case 'down': return mul(F.up, -1);
+    case 'fwd': return F.fwd; case 'back': return mul(F.fwd, -1);
+    case 'right': return F.right; case 'left': return mul(F.right, -1);
+    case 'out': return mul(F.right, side || 1); case 'in': return mul(F.right, -(side || 1));
+  }
+  throw new Error('Unknown direction ' + t);
+}
+function local(F, o, origin) { // o = [right, up, fwd]
+  return add(origin, add(add(mul(F.right, o[0]), mul(F.up, o[1])), mul(F.fwd, o[2])));
+}
+
+// Target: [x,y,z] | 'P.collarL' | ['P.collarL', [dx,dy,dz]] | ['P.nb', [r,u,f], 'L'] (offset in that figure's chest frame)
+function target(spec, ctx) {
+  if (spec == null) return null;
+  if (typeof spec === 'string') spec = [spec];
+  if (typeof spec[0] === 'number') return spec;
+  var parts = spec[0].split('.'), who = parts[0], name = parts[1];
+  var L = ctx.lm[who];
+  if (!L || !L[name]) { if (ctx.final) ctx.warn.push('missing landmark ' + spec[0]); return null; }
+  var p = L[name], off = spec[1];
+  if (off) {
+    if (spec[2] === 'L') { var F = ctx.frames[who] && ctx.frames[who].chest; p = F ? local(F, off, p) : add(p, off); }
+    else if (spec[2] === 'P') { var F2 = ctx.frames[who] && ctx.frames[who].pelvis; p = F2 ? local(F2, off, p) : add(p, off); }
+    else p = add(p, off);
+  }
+  return p;
+}
+
+function ik(A, T, a, b, pole) {
+  var d = sub(T, A), dl = len(d), n = norm(d), err = 0;
+  var max = a + b - 0.4, min = Math.abs(a - b) + 0.4;
+  if (dl > max) { err = dl - max; dl = max; }
+  if (dl < min) dl = min;
+  var E = add(A, mul(n, dl));
+  var x = (a * a - b * b + dl * dl) / (2 * dl), h = Math.sqrt(Math.max(0, a * a - x * x));
+  var p = sub(pole, mul(n, dot(pole, n)));
+  if (len(p) < 1e-3) p = Math.abs(n[1]) < 0.9 ? cross(n, [0, 1, 0]) : cross(n, [1, 0, 0]);
+  p = norm(p);
+  return { M: add(add(A, mul(n, x)), mul(p, h)), E: E, err: err };
+}
+
+var LIMBS = ['rf', 'lf', 'rh', 'lh'];
+
+function solveFigure(who, spec, ctx) {
+  var pf = frame(D(spec.up), D(spec.fwd));
+  var cf = pf;
+  if (spec.chest) cf = frame(D(spec.chest.up || 'up', pf), D(spec.chest.fwd || 'fwd', pf));
+  var pelvis = target(spec.at, ctx) || [0, 50, 0];
+  var mid = add(pelvis, mul(pf.up, S.spine * 0.45));
+  var nb = add(mid, mul(cf.up, S.spine * 0.55));
+  var hd = spec.head ? D(spec.head, cf) : cf.up;
+  var head = add(nb, mul(hd, S.neck + S.headR));
+  var hf = frame(hd, cf.fwd);
+  var shR = add(add(nb, mul(cf.up, -4)), mul(cf.right, S.shHalf)), shL = add(add(nb, mul(cf.up, -4)), mul(cf.right, -S.shHalf));
+  var hipR = add(pelvis, mul(pf.right, S.hipHalf)), hipL = add(pelvis, mul(pf.right, -S.hipHalf));
+  ctx.frames[who] = { pelvis: pf, chest: cf };
+  var K = { pelvis: pelvis, mid: mid, nb: nb, head: head, shR: shR, shL: shL, hipR: hipR, hipL: hipL };
+  var lm = ctx.lm[who] = Object.assign({}, ctx.lm[who] || {}, {
+    pelvis: pelvis, mid: mid, nb: nb, head: head,
+    face: add(head, mul(hf.fwd, 10)), backHead: add(head, mul(hf.fwd, -10)), crown: add(head, mul(hd, 10)),
+    nape: local(cf, [0, 5, -8], nb), throat: local(cf, [0, 4, 8], nb),
+    collarR: local(cf, [7, -5, 13], nb), collarL: local(cf, [-7, -5, 13], nb),
+    neckR: local(cf, [11, 4, -1], nb), neckL: local(cf, [-11, 4, -1], nb),
+    lapelR: local(cf, [9, -20, 16], nb), lapelL: local(cf, [-9, -20, 16], nb),
+    chest: local(cf, [0, -16, 17], nb), backHi: local(cf, [0, -16, -16], nb),
+    shoulderR: add(shR, mul(cf.up, 8)), shoulderL: add(shL, mul(cf.up, 8)),
+    shBackR: local(cf, [S.shHalf - 4, -6, -12], nb), shBackL: local(cf, [-S.shHalf + 4, -6, -12], nb),
+    armpitR: local(cf, [S.shHalf - 6, -16, 0], nb), armpitL: local(cf, [-S.shHalf + 6, -16, 0], nb),
+    ribsR: local(pf, [17, 26, 0], pelvis), ribsL: local(pf, [-17, 26, 0], pelvis),
+    lapelLowR: local(pf, [10, 18, 16], pelvis), lapelLowL: local(pf, [-10, 18, 16], pelvis),
+    belly: local(pf, [0, 12, 17], pelvis), belt: local(pf, [0, 6, 16], pelvis),
+    backLo: local(pf, [0, 10, -17], pelvis), butt: local(pf, [0, -4, -15], pelvis),
+    hipR: local(pf, [19, 2, 0], pelvis), hipL: local(pf, [-19, 2, 0], pelvis),
+    hipFrontR: local(pf, [12, 0, 14], pelvis), hipFrontL: local(pf, [-12, 0, 14], pelvis),
+    groin: local(pf, [0, -10, 12], pelvis)
+  });
+  var order = spec.order || LIMBS, out = {}, F = { rh: cf, lh: cf, rf: pf, lf: pf };
+  order.forEach(function (limb) {
+    var side = limb[0] === 'r' ? 1 : -1, arm = limb[1] === 'h', ls = spec[limb] || {};
+    var Fr = F[limb], A = arm ? (side > 0 ? shR : shL) : (side > 0 ? hipR : hipL);
+    var a = arm ? S.ua : S.th, b = arm ? S.fa : S.sh;
+    var T = target(ls.to, ctx);
+    if (!T) {
+      T = arm ? local(cf, [side * 16, -24, 22], nb) : local(pf, [side * S.hipHalf * 1.2, -(S.th + S.sh - 3), 2], pelvis);
+    }
+    var res, pin = target(ls.knee || ls.elbow, ctx), pole;
+    if (pin && !arm && pin[1] <= 12) {
+      // Knee on the mat: the knee lands exactly on the floor at thigh length from the hip, toward the pin.
+      var dy = A[1] - pin[1], rr = Math.sqrt(Math.max(0, a * a - dy * dy));
+      var hz = [pin[0] - A[0], 0, pin[2] - A[2]], hl = len(hz);
+      var Kn = hl > 1e-3 ? [A[0] + hz[0] / hl * rr, pin[1], A[2] + hz[2] / hl * rr] : [A[0], A[1] - a, A[2]];
+      if (dy > a) Kn = [A[0], A[1] - a, A[2]];
+      var sd = sub(T, Kn); sd = len(sd) > 1e-3 ? norm(sd) : [0, 0, 1];
+      res = { M: Kn, E: add(Kn, mul(sd, b)), err: 0 };
+    } else if (pin) {
+      var ax = norm(sub(T, A)), foot = add(A, mul(ax, dot(sub(pin, A), ax)));
+      pole = sub(pin, foot);
+      if (len(pole) < 1e-3) pole = D(arm ? ['down', 'out', 'back'] : 'fwd', Fr, side);
+      res = ik(A, T, a, b, pole);
+    } else { pole = D(ls.pole || (arm ? ['down', 'out', 'back'] : 'fwd'), Fr, side); res = ik(A, T, a, b, pole); }
+    if (res.err > 2.5 && ctx.final) ctx.warn.push(who + '.' + limb + ' short by ' + res.err.toFixed(1) + 'cm');
+    var s = side > 0 ? 'R' : 'L';
+    if (arm) {
+      K['el' + s] = res.M; K['hd' + s] = res.E;
+      lm['elbow' + s] = res.M; lm['hand' + s] = res.E; lm['wrist' + s] = lerp(res.M, res.E, 0.86);
+      lm['sleeve' + s] = lerp(res.M, res.E, 0.74); lm['forearm' + s] = lerp(res.M, res.E, 0.5);
+      lm['bicep' + s] = lerp(A, res.M, 0.55); lm['tricep' + s] = lerp(A, res.M, 0.65);
+    } else {
+      var shin = norm(sub(res.E, res.M));
+      var td = ls.toe ? D(ls.toe, pf, side) : sub(pf.fwd, mul(shin, dot(pf.fwd, shin)));
+      if (len(td) < 1e-3) td = pf.fwd;
+      td = norm(td);
+      var toe = add(res.E, mul(td, S.ft));
+      K['kn' + s] = res.M; K['an' + s] = res.E; K['to' + s] = toe;
+      lm['knee' + s] = res.M; lm['ankle' + s] = res.E; lm['toe' + s] = toe;
+      lm['heel' + s] = add(res.E, mul(td, -5)); lm['instep' + s] = lerp(res.E, toe, 0.5);
+      lm['thigh' + s] = lerp(A, res.M, 0.5); lm['thighIn' + s] = add(lerp(A, res.M, 0.55), mul(pf.right, -side * 8));
+      lm['shin' + s] = lerp(res.M, res.E, 0.45); lm['pants' + s] = lerp(res.M, res.E, 0.25);
+      lm['calf' + s] = lerp(res.M, res.E, 0.4);
+    }
+    out[limb] = { to: ls.to, err: res.err };
+  });
+  return { K: K, limbs: out, frames: { pelvis: pf, chest: cf } };
+}
+
+function mergeStep(prev, delta) {
+  var next = {};
+  ['Y', 'P'].forEach(function (w) {
+    var a = prev && prev[w] ? prev[w] : null, d = delta && delta[w];
+    if (!a && !d) return;
+    if (d && d.reset) { next[w] = Object.assign({}, d); delete next[w].reset; return; }
+    next[w] = Object.assign({}, a || {}, d || {});
+  });
+  next.cam = (delta && delta.cam) || (prev && prev.cam) || null;
+  next.hl = delta && delta.hl;
+  next.say = delta && delta.say;
+  return next;
+}
+
+function solveStep(spec) {
+  var ctx = { lm: {}, frames: {}, warn: [], final: false }, res = {};
+  var order = spec.first === 'Y' ? ['Y', 'P'] : ['P', 'Y'];
+  for (var pass = 0; pass < 3; pass++) {
+    ctx.final = pass === 2;
+    order.forEach(function (w) { if (spec[w]) res[w] = solveFigure(w, spec[w], ctx); });
+  }
+  res.lm = ctx.lm; res.warn = ctx.warn;
+  return res;
+}
+
+// Resolve every step of a technique: merge deltas, solve, find which of your limbs changed.
+function build(tech) {
+  var prev = null, out = [];
+  tech.steps.forEach(function (delta, i) {
+    var spec = mergeStep(prev, delta);
+    var sol = solveStep(spec);
+    var hl = spec.hl;
+    if (!hl) {
+      hl = [];
+      LIMBS.forEach(function (l) {
+        var a = prev && prev.Y && prev.Y[l], b = spec.Y && spec.Y[l];
+        if (i === 0 ? (l[1] === 'h' && b && b.to && /^P\./.test(String(Array.isArray(b.to) ? b.to[0] : b.to))) : JSON.stringify(a) !== JSON.stringify(b)) hl.push(l);
+      });
+    }
+    out.push({ spec: spec, sol: sol, hl: hl, cam: spec.cam || tech.cam, say: spec.say || {} });
+    prev = spec;
+  });
+  return out;
+}
+
+// Gross overlap check between the two bodies, for authoring.
+function parts(K) {
+  var c = function (a, b, r, n) { return { a: K[a], b: K[b], r: r, n: n }; };
+  return [c('hipL', 'hipR', R.hipBar, 'hips'), c('pelvis', 'mid', R.ab, 'belly'), c('mid', 'nb', R.ch, 'chest'),
+    c('nb', 'head', R.neck, 'neck'), c('head', 'head', S.headR, 'head'),
+    c('shR', 'elR', R.ua, 'R upper arm'), c('elR', 'hdR', R.fa, 'R forearm'), c('shL', 'elL', R.ua, 'L upper arm'), c('elL', 'hdL', R.fa, 'L forearm'),
+    c('hipR', 'knR', R.th, 'R thigh'), c('knR', 'anR', R.sh, 'R shin'), c('hipL', 'knL', R.th, 'L thigh'), c('knL', 'anL', R.sh, 'L shin')];
+}
+function segDist(p1, q1, p2, q2) {
+  var d1 = sub(q1, p1), d2 = sub(q2, p2), r = sub(p1, p2), a = dot(d1, d1), e = dot(d2, d2), f = dot(d2, r), s, t;
+  if (a < 1e-6 && e < 1e-6) return len(sub(p1, p2));
+  if (a < 1e-6) { s = 0; t = Math.min(1, Math.max(0, f / e)); }
+  else {
+    var c = dot(d1, r);
+    if (e < 1e-6) { t = 0; s = Math.min(1, Math.max(0, -c / a)); }
+    else {
+      var b = dot(d1, d2), den = a * e - b * b;
+      s = den !== 0 ? Math.min(1, Math.max(0, (b * f - c * e) / den)) : 0;
+      t = (b * s + f) / e;
+      if (t < 0) { t = 0; s = Math.min(1, Math.max(0, -c / a)); } else if (t > 1) { t = 1; s = Math.min(1, Math.max(0, (b - c) / a)); }
+    }
+  }
+  return len(sub(add(p1, mul(d1, s)), add(p2, mul(d2, t))));
+}
+function check(sol) {
+  var w = sol.warn.slice();
+  ['Y', 'P'].forEach(function (k) {
+    if (!sol[k]) return;
+    var K = sol[k].K;
+    [['pelvis', 8], ['head', 9], ['knR', 5], ['knL', 5], ['anR', 3.5], ['anL', 3.5], ['hdR', 4], ['hdL', 4], ['elR', 4], ['elL', 4], ['toR', 2], ['toL', 2]].forEach(function (q) {
+      if (K[q[0]] && K[q[0]][1] < q[1] - 2.5) w.push(k + '.' + q[0] + ' below mat (' + K[q[0]][1].toFixed(0) + ')');
+    });
+  });
+  if (sol.Y && sol.P) {
+    var A = parts(sol.Y.K), B = parts(sol.P.K);
+    A.forEach(function (x) { B.forEach(function (y) {
+      var d = segDist(x.a, x.b, y.a, y.b), lim = (x.r + y.r) * 0.5;
+      if (d < lim) w.push('overlap: your ' + x.n + ' / their ' + y.n + ' (' + d.toFixed(0) + ' < ' + lim.toFixed(0) + ')');
+    }); });
+  }
+  return w;
+}
+
+// Pick a camera position around point E with a clear line of sight (no body part in between).
+function partsAll(fd, skip) {
+  var out = [];
+  ['Y', 'P'].forEach(function (k) {
+    if (!fd[k]) return;
+    var K = fd[k].K, c = function (a, b, r, n) { if (K[a] && K[b] && !(k === 'Y' && skip && skip.indexOf(n) >= 0)) out.push({ a: K[a], b: K[b], r: r }); };
+    c('hipL', 'hipR', R.hipBar, 'hips'); c('pelvis', 'mid', R.ab, 'belly'); c('mid', 'nb', R.ch + 2, 'chest'); c('shL', 'shR', R.shBar, 'sh');
+    c('nb', 'head', R.neck, 'neck'); c('head', 'head', S.headR, 'head');
+    c('shR', 'elR', R.ua, 'rh'); c('elR', 'hdR', R.fa, 'rh'); c('shL', 'elL', R.ua, 'lh'); c('elL', 'hdL', R.fa, 'lh');
+    c('hipR', 'knR', R.th, 'rf'); c('knR', 'anR', R.sh, 'rf'); c('hipL', 'knL', R.th, 'lf'); c('knL', 'anL', R.sh, 'lf');
+  });
+  return out;
+}
+function clearView(E, fd, skip, pref, dist) {
+  var ps = partsAll(fd, skip), best = null;
+  var az0 = Math.atan2(pref[0], pref[2]), el0 = Math.asin(Math.max(-1, Math.min(1, pref[1])));
+  for (var i = 0; i < 26; i++) {
+    var da = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.42, el = Math.max(0.12, Math.min(1.35, el0 + (i % 4 < 2 ? 0 : 0.45)));
+    var az = az0 + da, d = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
+    var C = add(E, mul(d, dist)), A = add(E, mul(d, 7)), blocked = 0;
+    ps.forEach(function (q) { if (segDist(A, C, q.a, q.b) < q.r + 1) blocked++; });
+    if (C[1] < 8) blocked += 5;
+    if (!best || blocked < best.b) best = { b: blocked, c: C };
+    if (blocked === 0) break;
+  }
+  return best.c;
+}
+function camPos(cam) {
+  var at = cam.at || [0, 30, 0], az = cam.az * Math.PI / 180, el = cam.el * Math.PI / 180, d = cam.dist;
+  return [at[0] + d * Math.sin(az) * Math.cos(el), at[1] + d * Math.sin(el), at[2] + d * Math.cos(az) * Math.cos(el)];
+}
+function fitCam(fd, cam) {
+  var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  ['Y', 'P'].forEach(function (k) { if (!fd[k]) return; Object.keys(fd[k].K).forEach(function (n) { var p = fd[k].K[n]; for (var i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]); } }); });
+  var c = [(lo[0] + hi[0]) / 2, Math.max(22, (lo[1] + hi[1]) / 2), (lo[2] + hi[2]) / 2];
+  var ext = Math.max(hi[0] - lo[0], hi[1] - lo[1] + 25, hi[2] - lo[2]);
+  return Object.assign({}, cam, { at: cam.at && cam.keepAt ? cam.at : c, dist: Math.max(230, ext * 1.75 + 70) * (cam.zoom || 1) });
+}
+function autoCam(fd, cam) {
+  if (!cam) return cam;
+  if (!cam.fixed) cam = fitCam(fd, cam);
+  if (cam.fixed || cam.norot || !fd.Y || !fd.hl || !fd.hl.length) return cam;
+  var KEY = { rh: 'hdR', lh: 'hdL', rf: 'anR', lf: 'anL' }, best = null;
+  [0, 25, -25, 50, -50, 75, -75, 105, -105].forEach(function (da) {
+    var c = Object.assign({}, cam, { az: cam.az + da }), C = camPos(c), blocked = 0;
+    fd.hl.forEach(function (l) {
+      var E = fd.Y.K[KEY[l]]; if (!E) return;
+      var ps = partsAll(fd, [l]), d = norm(sub(C, E)), A = add(E, mul(d, 7));
+      ps.forEach(function (q) { if (segDist(A, C, q.a, q.b) < q.r + 1) blocked++; });
+    });
+    var score = blocked * 10 + Math.abs(da) / 25;
+    if (!best || score < best.s) best = { s: score, c: c };
+  });
+  return best.c;
+}
+var API = { S: S, R: R, build: build, clearView: clearView, autoCam: autoCam, camPos: camPos, solveStep: solveStep, check: check, LIMBS: LIMBS, add: add, sub: sub, lerp: lerp, len: len, norm: norm };
+
+// ---------------- Renderer (browser, three.js r128) ----------------
+API.Renderer = function (THREE) {
+  var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.setClearColor(0x000000, 0);
+  var scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x77808f, 0.78));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.72);
+  sun.position.set(140, 320, 190); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  var sc = sun.shadow.camera; sc.left = -230; sc.right = 230; sc.top = 230; sc.bottom = -230; sc.near = 10; sc.far = 900;
+  sun.shadow.radius = 4;
+  scene.add(sun);
+  var fill = new THREE.DirectionalLight(0xffffff, 0.25); fill.position.set(-200, 120, -150); scene.add(fill);
+  // Mat with soft edge
+  var cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  var g = cv.getContext('2d'), grd = g.createRadialGradient(128, 128, 40, 128, 128, 128);
+  grd.addColorStop(0, 'rgba(132,146,170,1)'); grd.addColorStop(0.7, 'rgba(132,146,170,0.96)'); grd.addColorStop(1, 'rgba(132,146,170,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = 'rgba(120,130,150,0.35)'; g.lineWidth = 1.2;
+  g.strokeStyle = 'rgba(120,130,150,0.16)'; for (var i = 1; i < 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, 256); g.stroke(); }
+  var tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+  var mat = new THREE.Mesh(new THREE.PlaneGeometry(560, 560), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.95 }));
+  mat.rotation.x = -Math.PI / 2; mat.receiveShadow = true; scene.add(mat);
+  var camera = new THREE.PerspectiveCamera(36, 1.6, 5, 3000);
+
+  var cyl = new THREE.CylinderGeometry(1, 1, 1, 22, 1, true), sph = new THREE.SphereGeometry(1, 22, 14);
+  var torus = new THREE.TorusGeometry(1, 0.11, 8, 30);
+  function M(c, e) { return new THREE.MeshStandardMaterial({ color: c, roughness: 0.78, metalness: 0, emissive: e || 0x000000 }); }
+  var PAL = {
+    Y: { gi: M(0x2a52c9), skin: M(0xc98e6a), hand: M(0xff7a00), foot: M(0x0fb589), belt: M(0x6b3aa8), hair: M(0x2a1d16), lapel: M(0x1b3482) },
+    P: { gi: M(0xf4f2ec), skin: M(0xe2b48f), hand: M(0xe2b48f), foot: M(0xe2b48f), belt: M(0x1f1f1f), hair: M(0x4a3526), lapel: M(0xc9c4b8) }
+  };
+  var HALO = new THREE.MeshBasicMaterial({ color: 0xffb000, transparent: true, opacity: 0.3, depthWrite: false });
+  var OUT = new THREE.MeshBasicMaterial({ color: 0x1a1726, side: THREE.BackSide });
+  function Cap(m, noOutline) {
+    var g = new THREE.Group(), c = new THREE.Mesh(cyl, m), a = new THREE.Mesh(sph, m), b = new THREE.Mesh(sph, m);
+    [c, a, b].forEach(function (x) { x.castShadow = true; x.receiveShadow = true; g.add(x); });
+    var u = { c: c, a: a, b: b };
+    if (!noOutline) { u.oc = new THREE.Mesh(cyl, OUT); u.oa = new THREE.Mesh(sph, OUT); u.ob = new THREE.Mesh(sph, OUT); g.add(u.oc); g.add(u.oa); g.add(u.ob); }
+    g.userData = u; scene.add(g); return g;
+  }
+  var up = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3();
+  function setCap(g, A, B, r, m) {
+    var u = g.userData; [u.c, u.a, u.b].forEach(function (x) { x.material = m; });
+    u.a.position.set(A[0], A[1], A[2]); u.a.scale.setScalar(r);
+    u.b.position.set(B[0], B[1], B[2]); u.b.scale.setScalar(r);
+    var d = sub(B, A), l = len(d);
+    u.c.visible = l > 0.01;
+    u.c.position.set((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2);
+    u.c.scale.set(r, Math.max(l, 0.01), r);
+    tmp.set(d[0], d[1], d[2]).normalize();
+    u.c.quaternion.setFromUnitVectors(up, tmp);
+    if (u.oc) {
+      var o = r + 0.75;
+      u.oa.position.copy(u.a.position); u.oa.scale.setScalar(o);
+      u.ob.position.copy(u.b.position); u.ob.scale.setScalar(o);
+      u.oc.position.copy(u.c.position); u.oc.quaternion.copy(u.c.quaternion); u.oc.scale.set(o, Math.max(l, 0.01), o); u.oc.visible = u.c.visible;
+    }
+    g.visible = true;
+  }
+  var figs = {};
+  function fig(w) {
+    if (figs[w]) return figs[w];
+    var f = { caps: [], halos: [], belt: new THREE.Mesh(torus, PAL[w].belt), hair: new THREE.Mesh(sph, PAL[w].hair), nose: new THREE.Mesh(sph, PAL[w].skin) };
+    for (var i = 0; i < 26; i++) f.caps.push(Cap(PAL[w].gi));
+    for (var j = 0; j < 4; j++) { var hg = Cap(HALO, true); hg.userData.c.castShadow = hg.userData.a.castShadow = hg.userData.b.castShadow = false; f.halos.push(hg); }
+    [f.hair, f.nose].forEach(function (m) { m.castShadow = true; scene.add(m); });
+    f.belt.castShadow = true; scene.add(f.belt);
+    return (figs[w] = f);
+  }
+  function draw(w, K, frames, active) {
+    var f = fig(w), p = PAL[w], i = 0, hi = 0;
+    var act = function () { return p.gi; };
+    var C = function (a, b, r, m) { setCap(f.caps[i++], K[a], K[b], r, m); };
+    var mid2 = function (a, b, t) { return lerp(K[a], K[b], t); };
+    C('hipL', 'hipR', R.hipBar, p.gi); C('pelvis', 'mid', R.ab, p.gi); C('mid', 'nb', R.ch, p.gi);
+    K._cl = mid2('mid', 'shL', 0.55); K._cr = mid2('mid', 'shR', 0.55);
+    C('mid', '_cl', R.side, p.gi); C('mid', '_cr', R.side, p.gi); C('_cl', 'shL', R.side * 0.92, p.gi); C('_cr', 'shR', R.side * 0.92, p.gi);
+    C('shL', 'shR', R.shBar, p.gi); C('nb', 'head', R.neck, p.skin); C('head', 'head', S.headR, p.skin);
+    var cf = frames.chest || frames.pelvis, pfr = frames.pelvis;
+    if (cf && cf.fwd) {
+      var Lp = function (o, base) { return add(base, add(add(mul(cf.right, o[0]), mul(cf.up, o[1])), mul(cf.fwd, o[2]))); };
+      K._lr1 = Lp([8, -2, 11], K.nb); K._lr2 = Lp([-6, -26, 14.5], K.nb); K._ll1 = Lp([-8, -2, 11], K.nb); K._ll2 = Lp([6, -26, 14.5], K.nb);
+      C('_lr1', '_lr2', 2.4, p.lapel); C('_ll1', '_ll2', 2.4, p.lapel);
+      var hd = norm(sub(K.head, K.nb)), hfw = norm(sub(cf.fwd, mul(hd, dot(cf.fwd, hd))));
+      var hc = add(add(K.head, mul(hfw, -2.2)), mul(hd, 1.6));
+      f.hair.position.set(hc[0], hc[1], hc[2]); f.hair.scale.setScalar(S.headR * 0.98); f.hair.visible = true;
+      var no = add(K.head, mul(hfw, S.headR * 0.98));
+      f.nose.position.set(no[0], no[1], no[2]); f.nose.scale.setScalar(2.6); f.nose.visible = true;
+      // keep the face visible: move the hair cap back so the front of the head shows skin
+      hc = add(add(K.head, mul(hfw, -3.4)), mul(hd, 1.2)); f.hair.position.set(hc[0], hc[1], hc[2]);
+    } else { f.hair.visible = false; f.nose.visible = false; }
+    ['R', 'L'].forEach(function (s) {
+      var la = (s === 'R' ? 'r' : 'l') + 'h', ll = (s === 'R' ? 'r' : 'l') + 'f';
+      K['_w' + s] = mid2('el' + s, 'hd' + s, 0.8);
+      C('sh' + s, 'el' + s, R.ua, act(la)); C('el' + s, '_w' + s, R.fa, act(la)); C('hd' + s, 'hd' + s, R.hand, p.hand);
+      C('hip' + s, 'kn' + s, R.th, act(ll)); C('kn' + s, 'an' + s, R.sh, act(ll)); C('an' + s, 'to' + s, R.ft, p.foot);
+    });
+    while (i < f.caps.length) f.caps[i++].visible = false;
+    (active || []).forEach(function (l) {
+      var s2 = l[0] === 'r' ? 'R' : 'L', arm = l[1] === 'h';
+      if (hi >= f.halos.length) return;
+      if (arm) setCap(f.halos[hi++], K['sh' + s2], K['hd' + s2], R.fa + 3.2, HALO);
+      else setCap(f.halos[hi++], K['hip' + s2], K['an' + s2], R.th + 2.2, HALO);
+    });
+    while (hi < f.halos.length) f.halos[hi++].visible = false;
+    var pf = frames.pelvis, bc = add(K.pelvis, mul(pf.up, 5));
+    f.belt.position.set(bc[0], bc[1], bc[2]); f.belt.scale.set(15.5, 15.5, 15.5);
+    tmp.set(pf.up[0], pf.up[1], pf.up[2]);
+    f.belt.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tmp); f.belt.visible = true;
+  }
+  function hide(w) { if (figs[w]) { figs[w].caps.concat(figs[w].halos).forEach(function (c) { c.visible = false; }); figs[w].belt.visible = false; figs[w].hair.visible = false; figs[w].nose.visible = false; } }
+
+  // Render one frame (solved keypoints) into a 2D canvas, with placement badges.
+  function render(ctx2d, w, h, frameData, cam, opt) {
+    opt = opt || {};
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    var at = cam.at || [0, 30, 0], az = cam.az * Math.PI / 180, el = cam.el * Math.PI / 180, d = cam.dist;
+    camera.position.set(at[0] + d * Math.sin(az) * Math.cos(el), at[1] + d * Math.sin(el), at[2] + d * Math.cos(az) * Math.cos(el));
+    camera.lookAt(at[0], at[1], at[2]);
+    ['Y', 'P'].forEach(function (k) { if (frameData[k]) draw(k, frameData[k].K, frameData[k].frames, k === 'Y' ? frameData.hl : null); else hide(k); });
+    renderer.render(scene, camera);
+    ctx2d.clearRect(0, 0, w, h);
+    ctx2d.drawImage(renderer.domElement, 0, 0, w, h);
+    var sc = opt.scale || 1;
+    if (opt.badges !== false && frameData.Y) badges(ctx2d, w, h, frameData, sc);
+    // Close-up inset on the first highlighted limb of yours
+    var KEY = { rh: 'hdR', lh: 'hdL', rf: 'anR', lf: 'anL' }, NAME = { rh: 'Right hand', lh: 'Left hand', rf: 'Right leg', lf: 'Left leg' };
+    var focus = opt.focus;
+    if (!focus && frameData.P && frameData.hl) frameData.hl.some(function (l) { var K2 = frameData.Y.K[KEY[l]], m = 1e9;
+      ['head', 'nb', 'mid', 'pelvis', 'hdR', 'hdL', 'knR', 'knL', 'anR', 'anL', 'elR', 'elL'].forEach(function (n) { var q = frameData.P.K[n]; if (q && K2) m = Math.min(m, len(sub(q, K2))); });
+      if (m < 40) { focus = l; return true; } return false; });
+    if (opt.inset !== false && focus && frameData.Y && frameData.Y.K[KEY[focus]]) {
+      var E = frameData.Y.K[KEY[focus]], cp = [camera.position.x, camera.position.y, camera.position.z];
+      var near = opt.insetDist || 95, c2 = clearView(E, frameData, [focus], norm(sub(cp, E)), near);
+      var iw = Math.round(w * 0.34), ih = Math.round(h * 0.4), ix = w - iw - Math.round(6 * sc), iy = Math.round(6 * sc);
+      renderer.setSize(iw, ih, false);
+      camera.aspect = iw / ih; camera.updateProjectionMatrix();
+      camera.position.set(c2[0], c2[1], c2[2]); camera.lookAt(E[0], E[1], E[2]);
+      renderer.render(scene, camera);
+      ctx2d.save();
+      ctx2d.fillStyle = '#ffffff'; ctx2d.fillRect(ix - 2 * sc, iy - 2 * sc, iw + 4 * sc, ih + 4 * sc);
+      ctx2d.drawImage(renderer.domElement, ix, iy, iw, ih);
+      ctx2d.strokeStyle = focus[1] === 'h' ? '#ff7a00' : '#0fb589'; ctx2d.lineWidth = 3 * sc;
+      ctx2d.strokeRect(ix - 1.5 * sc, iy - 1.5 * sc, iw + 3 * sc, ih + 3 * sc);
+      ctx2d.fillStyle = ctx2d.strokeStyle; ctx2d.fillRect(ix - 1.5 * sc, iy + ih - 15 * sc, iw + 3 * sc, 16.5 * sc);
+      ctx2d.fillStyle = '#ffffff'; ctx2d.font = '700 ' + Math.round(10.5 * sc) + 'px system-ui, sans-serif';
+      ctx2d.textAlign = 'left'; ctx2d.textBaseline = 'middle';
+      ctx2d.fillText('Close-up: your ' + NAME[focus].toLowerCase(), ix + 6 * sc, iy + ih - 7 * sc);
+      ctx2d.restore();
+    }
+  }
+  var proj = new THREE.Vector3();
+  function P2(p, w, h) { proj.set(p[0], p[1], p[2]).project(camera); return [(proj.x + 1) / 2 * w, (1 - proj.y) / 2 * h, proj.z]; }
+  function badges(c, w, h, fd, s) {
+    var K = fd.Y.K, items = [['rh', 'hdR', 'RH'], ['lh', 'hdL', 'LH'], ['rf', 'anR', 'RL'], ['lf', 'anL', 'LL']];
+    var placed = [];
+    items.forEach(function (it) {
+      var on = fd.hl && fd.hl.indexOf(it[0]) >= 0;
+      if (!on) return;
+      var q = P2(K[it[1]], w, h), r = 11 * s;
+      var x = q[0], y = q[1] - 24 * s;
+      placed.forEach(function (o) { if (Math.abs(o[0] - x) < 2 * r + 2 && Math.abs(o[1] - y) < 2 * r + 2) x = o[0] + 2 * r + 4; });
+      placed.push([x, y]);
+      c.save();
+      c.strokeStyle = 'rgba(20,20,30,0.75)'; c.lineWidth = 1.5 * s;
+      c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(x, y + r); c.stroke();
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
+      c.fillStyle = it[0][1] === 'h' ? '#ff7a00' : '#0fae84'; c.fill();
+      c.lineWidth = 2.5 * s; c.strokeStyle = '#ffffff'; c.stroke();
+      c.fillStyle = '#ffffff'; c.font = '700 ' + Math.round(10 * s) + 'px system-ui, sans-serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(it[2], x, y + 0.5);
+      c.restore();
+    });
+  }
+  return { render: render, renderer: renderer };
+};
+
+// Frame data for drawing: keypoints + frames, optionally interpolated between two solved steps.
+API.frameOf = function (st) {
+  var o = { hl: st.hl };
+  ['Y', 'P'].forEach(function (k) {
+    if (!st.sol[k]) return;
+    o[k] = { K: st.sol[k].K, frames: framesOf(st.sol, k) };
+  });
+  return o;
+};
+function framesOf(sol, k) { return sol[k].frames; }
+API.mix = function (a, b, t) {
+  var o = { hl: t < 0.5 ? a.hl : b.hl };
+  ['Y', 'P'].forEach(function (k) {
+    if (!a[k] || !b[k]) { o[k] = (t < 0.5 ? a : b)[k]; return; }
+    var K = {};
+    Object.keys(a[k].K).forEach(function (n) { if (b[k].K[n]) K[n] = lerp(a[k].K[n], b[k].K[n], t); });
+    var mf = function (x, y) { if (!x || !y) return x || y; var u = norm(lerp(x.up, y.up, t)), f = norm(lerp(x.fwd, y.fwd, t)); return { up: u, fwd: f, right: cross(f, u) }; };
+    o[k] = { K: K, frames: { pelvis: mf(a[k].frames.pelvis, b[k].frames.pelvis), chest: mf(a[k].frames.chest, b[k].frames.chest) } };
+  });
+  return o;
+};
+
+root.Pose3D = API;
+if (typeof module !== 'undefined') module.exports = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+var POSES = {"1.1-0":{"n":"Back break fall","s":["Squat: drop your hips low and sit close to your heels, arms reaching forward","Chin: tuck it to your chest and cross your arms in front of you","Roll: sit down and roll back along a rounded spine","Slap: both arms hit the mat at 45 degrees from your body, palms down, legs up"],"cam":{"az":22,"el":16,"dist":330,"at":[0,45,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,54,0],"up":[0.3,1,0],"fwd":"+x","rf":{"to":[6,6,16],"pole":"fwd","toe":"fwd"},"lf":{"to":[6,6,-16],"pole":"fwd","toe":"fwd"},"rh":{"to":["Y.nb",[10,-6,46],"L"]},"lh":{"to":["Y.nb",[-10,-6,46],"L"]}},"hl":["rh","lh"]},{"Y":{"at":[-4,44,0],"up":[0.15,1,0],"head":["up","fwd","fwd"],"rh":{"to":["Y.chest",[-8,2,10],"L"],"pole":["down","out"]},"lh":{"to":["Y.chest",[8,6,10],"L"],"pole":["down","out"]}},"hl":["rh","lh"]},{"Y":{"at":[-12,15,0],"up":[-0.8,0.6,0],"chest":{"up":[-0.6,0.8,0]},"head":["up","fwd"],"rf":{"to":[26,16,14],"pole":["fwd","out"]},"lf":{"to":[26,16,-14],"pole":["fwd","out"]}},"hl":["rf","lf"]},{"Y":{"at":[-6,18,0],"up":[-1,-0.05,0],"chest":{"up":[-1,0.25,0]},"head":["up","fwd","fwd"],"rf":{"to":[28,62,12],"pole":"fwd"},"lf":{"to":[28,62,-12],"pole":"fwd"},"rh":{"to":[-44,6,44],"pole":"+y"},"lh":{"to":[-44,6,-44],"pole":"+y"}},"hl":["rh","lh"]}]},"1.1-1":{"n":"Side break fall","s":["Sweep: swing your right leg across in front of your left","Drop: bend the standing leg and sit down onto the side of your right hip","Slap: your right arm hits the mat at 45 degrees, palm down","Chin: keep it tucked, left hand resting on your belt"],"cam":{"az":70,"el":16,"dist":330,"at":[0,40,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,95,0],"up":"+y","fwd":"+x","rf":{"to":[24,20,-22],"pole":"fwd","toe":"fwd"},"lf":{"to":[0,6,-15],"toe":"+x"},"rh":{"to":["Y.nb",[30,-10,26],"L"]},"lh":{"to":["Y.nb",[-16,-26,24],"L"]}},"hl":["rf"]},{"Y":{"at":[-2,30,4],"up":[0,1,0.35],"lf":{"to":[12,6,-20],"pole":["fwd","out"]},"rf":{"to":[30,10,-12],"pole":"fwd"}},"hl":["lf"]},{"Y":{"at":[0,15,8],"up":[-0.35,0.3,0.9],"fwd":[0.6,0.3,-0.3],"head":["up","fwd"],"rf":{"to":[46,9,4],"pole":"fwd"},"lf":{"to":[30,30,-10],"pole":"fwd"},"rh":{"to":[-20,6,70],"pole":"+y"},"lh":{"to":["Y.belt",[0,2,2]]}},"hl":["rh"]},{"Y":{"head":["up","fwd","fwd"]},"hl":["lh"]}]},"1.1-2":{"n":"Front break fall","s":["Start: kneel tall, body straight, hands up in front of your face","Arms: forearms and palms form a triangle in front of your face as you fall forward","Land: both forearms hit the mat together, head turned to one side","Toes: straighten your legs onto your toes, hips and belly off the mat"],"cam":{"az":12,"el":18,"dist":320,"at":[10,36,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,52,0],"up":[0,1,0],"fwd":"+x","rf":{"knee":[4,8,16],"to":[-40,6,14],"toe":[-1,0,0]},"lf":{"knee":[4,8,-16],"to":[-40,6,-14],"toe":[-1,0,0]},"rh":{"to":["Y.face",[6,0,18],"L"],"pole":["down","out"]},"lh":{"to":["Y.face",[-6,0,18],"L"],"pole":["down","out"]}},"hl":["rh","lh"]},{"Y":{"at":[4,50,0],"up":[0.55,1,0]},"hl":["rh","lh"]},{"Y":{"at":[-4,24,0],"up":[1,0.12,0],"fwd":"-y","head":["up","right"],"rh":{"to":[62,6,8],"elbow":[40,6,18]},"lh":{"to":[62,6,-8],"elbow":[40,6,-18]},"rf":{"to":[-92,6,12],"pole":"-y","toe":"-x"},"lf":{"to":[-92,6,-12],"pole":"-y","toe":"-x"}},"hl":["rh","lh"]},{"Y":{"at":[-12,26,0],"up":[1,0.1,0],"rf":{"to":[-100,16,12],"pole":"+y","toe":[-0.5,-0.85,0]},"lf":{"to":[-100,16,-12],"pole":"+y","toe":[-0.5,-0.85,0]}},"hl":["rf","lf"]}]},"1.1-3":{"n":"Forward roll break fall","s":["Stance: right foot forward, right arm curved like a wheel","Tuck: bend forward, right hand on the mat, chin to your left shoulder","Roll: roll diagonally from your right shoulder to your left hip","Finish: slap with your left arm into a side break fall"],"cam":{"az":50,"el":20,"dist":360,"at":[10,40,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,95,0],"up":"+y","fwd":"+x","rf":{"to":[18,6,15],"toe":"+x"},"lf":{"to":[-14,6,-15],"toe":"+x"},"rh":{"to":["Y.nb",[-6,-32,34],"L"],"pole":["up","out"]},"lh":{"to":["Y.nb",[-16,-30,26],"L"]}},"hl":["rh"]},{"Y":{"at":[-6,62,0],"up":[1,0.5,0.1],"head":["up","left","fwd"],"rh":{"to":[30,6,6],"pole":["up","out"]},"lh":{"to":[24,6,-18]},"rf":{"to":[16,6,14],"pole":"fwd"},"lf":{"to":[-22,6,-14],"pole":"fwd"}},"hl":["rh"]},{"Y":{"at":[18,62,2],"up":[0.45,-0.85,0.3],"fwd":[0,0.2,-1],"head":["fwd","fwd","up"],"rh":{"to":[10,30,44],"pole":"up"},"lh":{"to":[16,40,-30]},"rf":{"to":[-10,70,20],"pole":"fwd"},"lf":{"to":[-14,66,-10],"pole":"fwd"}},"hl":["rf","lf"]},{"Y":{"at":[56,15,-4],"up":[-0.35,0.3,0.9],"fwd":[0.6,0.3,-0.3],"head":["up","fwd"],"rf":{"to":[100,9,-4],"pole":"fwd"},"lf":{"to":[84,30,-18],"pole":"fwd"},"lh":{"to":[30,6,60],"pole":"+y"},"rh":{"to":["Y.belt",[0,2,2]]}},"hl":["lh"]}]},"1.2-0":{"n":"Technical lift","s":["Sit: right foot flat with the knee up, left leg on the mat","Post: left hand on the mat behind your hip, right arm guarding your face","Lift: push on the hand and the right foot until your hips leave the mat","Swing: bring your left leg back under you, foot behind your posted hand","Stand: come up in a staggered base, hands up, eyes forward"],"cam":{"az":28,"el":14,"dist":340,"at":[0,45,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,15,0],"up":[-0.45,1,0],"fwd":"+x","head":"up","rf":{"to":[36,6,14],"pole":"fwd"},"lf":{"to":[82,8,-10],"pole":"up"},"rh":{"to":["Y.face",[14,-8,20],"L"],"pole":["down","out"]},"lh":{"to":["Y.nb",[-22,-36,16],"L"]}},"hl":["rf"]},{"Y":{"at":[2,15,2],"up":[-0.6,1,0.2],"lh":{"to":[-30,6,-26],"pole":["back","out"]}},"hl":["lh"]},{"Y":{"at":[6,38,0],"up":[-0.75,1,0.3],"lf":{"to":[50,14,-14],"pole":"fwd"},"lh":{"to":[-14,6,-22],"pole":["back","out"]}},"hl":["lh","rf"]},{"Y":{"at":[-2,40,-2],"up":[-0.55,1,0.1],"lf":{"to":[-46,6,-20],"pole":"fwd","toe":"+x"}},"hl":["lf"]},{"Y":{"reset":1,"at":[0,92,0],"up":"+y","fwd":"+x","rf":{"to":[18,6,15],"toe":"+x"},"lf":{"to":[-14,6,-15],"toe":"+x"},"rh":{"to":["Y.face",[10,-6,26],"L"]},"lh":{"to":["Y.face",[-12,-8,22],"L"]}},"hl":["rh","lh"]}]},"1.3-0":{"n":"Bridge","s":["Feet: heels close to your glutes, feet flat, hip width","Drive: push through your feet and send your hips to the ceiling","Shoulder: turn onto your right shoulder and look over it at the mat","Reach: your left arm goes across and past your head on the right side"],"cam":{"az":30,"el":18,"dist":330,"at":[0,30,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,14,0],"up":"-x","fwd":"+y","head":["up","fwd"],"rf":{"to":["Y.pelvis",[16,-46,-6],"P"],"pole":"fwd"},"lf":{"to":["Y.pelvis",[-16,-46,-6],"P"],"pole":"fwd"},"rh":{"to":[-20,8,30],"pole":"out"},"lh":{"to":[-20,8,-30],"pole":"out"}},"hl":["rf","lf"]},{"Y":{"at":[6,44,0],"up":[-1,-0.55,0]},"hl":["rf","lf"]},{"Y":{"at":[6,44,4],"up":[-1,-0.55,0.15],"fwd":[0,1,-0.6],"head":["up","right","right"]},"hl":["rf","lf"]},{"Y":{"lh":{"to":[-78,18,20],"pole":["up","out"]}},"hl":["lh"]}]},"1.4-0":{"n":"Hip escape","s":["Turn: onto your left side, right foot planted near your glutes","Frame: both hands up as if pushing a hip away","Push: drive off the right foot and shoot your hips back","Fold: finish bent in an L shape, hands near your knees","Reset: lie flat, switch sides, repeat"],"cam":{"az":0,"el":55,"dist":330,"at":[-6,20,10],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,15,0],"up":"-x","fwd":[0,0.7,-0.7],"head":["up","fwd"],"rf":{"to":[36,6,10],"pole":"fwd"},"lf":{"to":[60,9,-10],"pole":"fwd"},"rh":{"to":["Y.nb",[6,-10,30],"L"]},"lh":{"to":["Y.nb",[-6,-16,28],"L"]}},"hl":["rf"]},{"Y":{"rh":{"to":["Y.nb",[4,-22,44],"L"]},"lh":{"to":["Y.nb",[-4,-30,42],"L"]}},"hl":["rh","lh"]},{"Y":{"at":[2,15,26],"up":[-1,0,-0.25],"rf":{"to":[36,7,24],"pole":"fwd"}},"hl":["rf"]},{"Y":{"at":[0,15,32],"up":[-1,0,-0.45],"rf":{"to":[40,9,-2],"pole":"fwd"},"lf":{"to":[56,9,-18],"pole":"fwd"},"rh":{"to":[26,22,-2]},"lh":{"to":[30,14,-16]}},"hl":["rh","lh","rf","lf"]},{"Y":{"reset":1,"at":[0,14,32],"up":"-x","fwd":"+y","head":["up","fwd"],"rf":{"to":["Y.pelvis",[12,-84,2],"P"],"pole":"fwd"},"lf":{"to":["Y.pelvis",[-12,-84,2],"P"],"pole":"fwd"},"rh":{"to":["Y.pelvis",[30,20,2],"P"],"pole":"out"},"lh":{"to":["Y.pelvis",[-30,20,2],"P"],"pole":"out"}},"hl":[]}]},"1.4-1":{"n":"Reverse hip escape","s":["Side: lie on your left side with your knees pulled toward your chest","Dig: plant both heels and your bottom shoulder into the mat","Pull: drag your hips down toward your heels","Switch: roll to the other side and repeat down the mat"],"cam":{"az":0,"el":55,"dist":330,"at":[-6,20,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,15,0],"up":"-x","fwd":[0,0.7,-0.7],"head":["up","fwd"],"rf":{"to":[24,16,-24],"pole":"fwd"},"lf":{"to":[20,9,-36],"pole":"fwd"},"rh":{"to":["Y.nb",[6,-16,26],"L"]},"lh":{"to":["Y.nb",[-8,-18,22],"L"]}},"hl":["rf","lf"]},{"Y":{"rf":{"to":[44,7,-10],"pole":"fwd"},"lf":{"to":[48,7,-22],"pole":"fwd"}},"hl":["rf","lf"]},{"Y":{"at":[22,15,-4],"up":[-1,0,0.15]},"hl":["rf","lf"]},{"Y":{"at":[24,15,0],"fwd":[0,0.7,0.7],"rf":{"to":[50,7,22],"pole":"fwd"},"lf":{"to":[56,9,32],"pole":"fwd"}},"hl":["rf","lf"]}]}};
+// 3D step viewer for posed cards. One shared WebGL renderer draws into each card's own canvas.
+var V3R = null, V3B = {};
+function v3renderer() {
+  if (V3R !== null) return V3R;
+  try { V3R = window.THREE ? Pose3D.Renderer(THREE) : false; } catch (e) { V3R = false; }
+  return V3R;
+}
+function v3steps(id) {
+  if (V3B[id]) return V3B[id];
+  var st = Pose3D.build(POSES[id]);
+  return (V3B[id] = st.map(function (x) { var fd = Pose3D.frameOf(x); return { fd: fd, cam: Pose3D.autoCam(fd, x.cam) }; }));
+}
+function v3HTML(id, t) {
+  return '<figure class="v3d" data-v3="' + id + '"><div class="v3wrap"><canvas aria-label="3D view of ' + esc(t.n) + ', one frame per step" role="img"></canvas>' +
+    '<div class="v3msg" hidden>The 3D view needs WebGL, which this browser has turned off. The steps below still apply.</div></div>' +
+    '<figcaption><button class="play" type="button">Play</button><span class="v3k"><i class="sw y"></i>You ' + (POSES[id].steps[0].P ? '<i class="sw o"></i>Partner ' : '') + '<i class="sw h"></i>Your hands <i class="sw f"></i>Your feet <i class="sw g"></i>Moves&nbsp;now</span><button class="v3reset" type="button">Reset view</button></figcaption>' +
+    '<p class="v3tip">Drag the picture to turn it. Tap a step to jump to it.</p></figure>';
+}
+function v3draw(card) {
+  var f = card.querySelector('.v3d'); if (!f) return;
+  var R = v3renderer(), c = f.querySelector('canvas');
+  if (!R) { c.hidden = true; f.querySelector('.v3msg').hidden = false; return; }
+  var S = v3steps(card.dataset.id), s = f._s || (f._s = { k: 0, t: 0, az: 0, el: 0 });
+  var a = S[s.k], b = S[Math.min(s.k + 1, S.length - 1)], t = s.t;
+  var fd = t > 0 ? Pose3D.mix(a.fd, b.fd, t) : a.fd;
+  var L = function (x, y) { return x + (y - x) * t; };
+  var cam = { az: L(a.cam.az, b.cam.az) + s.az, el: Math.max(4, Math.min(86, L(a.cam.el, b.cam.el) + s.el)), dist: L(a.cam.dist, b.cam.dist),
+    at: [L(a.cam.at[0], b.cam.at[0]), L(a.cam.at[1], b.cam.at[1]), L(a.cam.at[2], b.cam.at[2])] };
+  var dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+  if (!w || !h) return;
+  if (c.width !== w) c.width = w; if (c.height !== h) c.height = h;
+  R.render(c.getContext('2d'), w, h, fd, cam, { scale: dpr, inset: false });
+}
+function v3go(card, k) {
+  var f = card.querySelector('.v3d'), s = f._s || (f._s = { k: 0, t: 0, az: 0, el: 0 });
+  f._tok = (f._tok || 0) + 1; f._playing = false; f.querySelector('.play').textContent = 'Play';
+  s.k = k; s.t = 0; mark(card, k); v3draw(card);
+}
+function v3play(card) {
+  var f = card.querySelector('.v3d'), btn = f.querySelector('.play'), n = v3steps(card.dataset.id).length;
+  if (f._playing) { f._tok++; f._playing = false; btn.textContent = 'Play'; return; }
+  var s = f._s || (f._s = { k: 0, t: 0, az: 0, el: 0 }), tok = f._tok = (f._tok || 0) + 1;
+  if (s.k >= n - 1) s.k = 0;
+  s.t = 0; f._playing = true; btn.textContent = 'Pause'; mark(card, s.k); v3draw(card);
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function next() {
+    if (f._tok !== tok) return;
+    if (s.k >= n - 1) { f._playing = false; btn.textContent = 'Replay'; return; }
+    var start = null;
+    if (reduce) { s.k++; s.t = 0; mark(card, s.k); v3draw(card); setTimeout(next, 1700); return; }
+    (function frame(ts) {
+      if (f._tok !== tok) return;
+      if (start === null) start = ts;
+      var u = Math.min(1, (ts - start) / 950);
+      s.t = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      if (u < 1) { v3draw(card); requestAnimationFrame(frame); }
+      else { s.k++; s.t = 0; mark(card, s.k); v3draw(card); setTimeout(next, 1500); }
+    })(performance.now());
+    requestAnimationFrame(function () {});
+  }
+  setTimeout(next, 1300);
+}
+function v3wire() {
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.card')).filter(function (c) { return POSES[c.dataset.id]; });
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { var c = e.target; if (!c._drawn) { c._drawn = 1; mark(c, 0); v3draw(c); } } });
+  }, { rootMargin: '200px' }) : null;
+  cards.forEach(function (card) {
+    card.classList.add('animated');
+    var f = card.querySelector('.v3d'), c = f.querySelector('canvas');
+    if (io) io.observe(card); else { mark(card, 0); v3draw(card); }
+    f.querySelector('.play').addEventListener('click', function () { v3play(card); });
+    f.querySelector('.v3reset').addEventListener('click', function () { var s = f._s || {}; s.az = 0; s.el = 0; f._s = s; v3draw(card); });
+    card.querySelectorAll('ol.steps li').forEach(function (li, k) { li.addEventListener('click', function () { v3go(card, k); }); });
+    var drag = null;
+    c.addEventListener('pointerdown', function (e) { drag = [e.clientX, e.clientY]; try { c.setPointerCapture(e.pointerId); } catch (x) {} });
+    c.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var s = f._s || (f._s = { k: 0, t: 0, az: 0, el: 0 });
+      s.az -= (e.clientX - drag[0]) * 0.45; s.el += (e.clientY - drag[1]) * 0.3; drag = [e.clientX, e.clientY];
+      v3draw(card);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { c.addEventListener(ev, function () { drag = null; }); });
+  });
+  var rt = null;
+  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { cards.forEach(function (c) { if (c._drawn) v3draw(c); }); }, 200); });
+}
+
+var KEY = "purple-belt-readiness-v1";
+var done = {};
+try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function step(s){ var i = s.indexOf(": "); return i < 0 ? esc(s) : "<span><b>" + esc(s.slice(0,i)) + ".</b> " + esc(s.slice(i+2,i+3).toUpperCase() + s.slice(i+3)) + "</span>"; }
+
+var main = document.getElementById("main"), chips = document.getElementById("chips");
+var total = 0, mismatch = [];
+
+G.forEach(function(sec){
+  var secCount = 0, html = "";
+  sec.items.forEach(function(it){
+    if (it.t.length !== it.need) mismatch.push(it.code);
+    html += '<div class="item" data-item="' + it.code + '"><div class="itemhead"><span class="code">' + it.code + '</span><h3>' + esc(it.req) + '</h3></div><div class="cards' + (it.wide ? " wide" : "") + (it.t.some(function (q, qi) { return POSES[it.code + '-' + qi]; }) ? " has3d" : "") + '">';
+    it.t.forEach(function(t, i){
+      var id = it.code + "-" + i; secCount++; total++;
+      html += '<article class="card" data-id="' + id + '" data-sec="' + sec.id + '"><div class="cardhead"><h4>' + esc(t.n) + (t.a ? '<span class="aka">' + esc(t.a) + '</span>' : '') + '</h4><button class="check" type="button" aria-pressed="false">Mark ready</button></div>';
+      if (t.rules) {
+        html += RULES[t.rules];
+      } else if (t.flow) {
+        html += '<ol class="flow">';
+        t.flow.forEach(function(f, j){
+          var last = j === t.flow.length - 1, next = last ? null : t.flow[j+1];
+          html += '<li><div class="node' + (last ? " fin" : "") + '"><small>' + esc(f[0]) + '</small><strong>' + esc(f[1]) + '</strong></div>';
+          if (next) html += '<div class="arrow"><em>' + (next[2] && next[2] !== "tap" ? esc(next[2]) : "&nbsp;") + '</em>&rarr;</div>';
+          html += '</li>';
+        });
+        html += '</ol><div class="total">Score before the tap: <b>' + t.total + ' points</b></div>';
+        html += '<div class="key"><b>Key</b>' + esc(t.k) + '</div>';
+      } else {
+        var an = ANIM[id];
+        if (an) {
+          html += '<figure class="anim"><svg viewBox="0 26 320 142" role="img" aria-label="Side-view animation of ' + esc(t.n) + ', one pose per step"><line class="ground" x1="0" y1="163" x2="320" y2="163"/><g transform="translate(' + an.dx + ',0)"><g class="opp">' + (an.opp ? fig(an.opp[0]) : '') + '</g><g class="you">' + fig(an.you[0]) + '</g></g></svg><figcaption><button class="play" type="button">Play</button><span><i class="sw y"></i>You</span>' + (an.opp ? '<span><i class="sw o"></i>Partner</span>' : '') + '<span>Side view. Shows body position, not grips. Tap a step to jump to it.</span></figcaption></figure>';
+        }
+        if (PLACE[id]) html += pmHTML(id, t);
+        if (POSES[id]) html += v3HTML(id, t);
+        html += '<ol class="steps">' + t.s.map(function(s){ return "<li>" + step(s) + "</li>"; }).join("") + '</ol>';
+        html += '<div class="key"><b>Key</b>' + esc(t.k) + '</div>';
+        if (CARD2ACT[id]) html += '<button class="treelink" type="button" data-act="' + CARD2ACT[id] + '">If it stalls: open the decision tree</button>';
+      }
+      html += '</article>';
+    });
+    html += '</div><div class="empty">All marked ready.</div></div>';
+  });
+  var s = document.createElement("section");
+  s.className = "sec"; s.id = "sec-" + sec.id;
+  s.innerHTML = '<div class="sechead"><span class="num">' + sec.id + '</span><h2>' + esc(sec.title) + '</h2><span class="count" data-count="' + sec.id + '"></span></div>' + (sec.note ? '<p class="secnote">' + esc(sec.note) + '</p>' : '') + html;
+  main.appendChild(s);
+  var c = document.createElement("button");
+  c.type = "button"; c.className = "chip"; c.dataset.sec = sec.id; c.dataset.n = secCount;
+  c.innerHTML = '<b>' + sec.id + '</b>' + esc(sec.title) + '<span></span>';
+  c.addEventListener("click", function(){ s.scrollIntoView({block:"start"}); });
+  chips.appendChild(c);
+});
+document.documentElement.dataset.cards = total;
+document.documentElement.dataset.mismatch = mismatch.join(",") || "none";
+
+function refresh(){
+  var n = 0, per = {};
+  document.querySelectorAll(".card").forEach(function(card){
+    var on = !!done[card.dataset.id];
+    card.classList.toggle("done", on);
+    var b = card.querySelector(".check");
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.textContent = on ? "Ready ✓" : "Mark ready";
+    if (on) { n++; per[card.dataset.sec] = (per[card.dataset.sec] || 0) + 1; }
+  });
+  document.querySelectorAll(".item").forEach(function(it){
+    it.classList.toggle("alldone", !it.querySelector(".card:not(.done)"));
+  });
+  chips.querySelectorAll(".chip").forEach(function(c){
+    var d = per[c.dataset.sec] || 0, t = +c.dataset.n;
+    c.querySelector("span").textContent = d + "/" + t;
+    c.classList.toggle("full", d === t);
+    var el = document.querySelector('[data-count="' + c.dataset.sec + '"]');
+    if (el) el.textContent = d + " of " + t + " ready";
+  });
+  document.getElementById("beltText").textContent = n + " of " + total + " ready";
+  var stripes = Math.floor(n / total * 4);
+  document.querySelectorAll(".belt .bar i").forEach(function(i, k){ i.classList.toggle("on", k < stripes); });
+}
+main.addEventListener("click", function(e){
+  var b = e.target.closest(".check"); if (!b) return;
+  var id = b.closest(".card").dataset.id;
+  if (done[id]) delete done[id]; else done[id] = 1;
+  save(); refresh();
+});
+// Step animation player
+var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function drawPose(f, a, i, j, t){
+  ["you","opp"].forEach(function(w){
+    if (!a[w]) return;
+    var p = a[w][i], q = a[w][j];
+    f.querySelector("." + w).innerHTML = fig(p.map(function(v, k){ return Math.round((v + (q[k] - v) * t) * 10) / 10; }));
+  });
+}
+function mark(card, i){
+  card.querySelectorAll("ol.steps li").forEach(function(li, k){ li.classList.toggle("active", k === i); });
+}
+function playCard(card){
+  var a = ANIM[card.dataset.id], f = card.querySelector(".anim"), btn = f.querySelector(".play");
+  var token = f._tok = (f._tok || 0) + 1, n = a.you.length, i = 0;
+  f._playing = true; btn.textContent = "Pause";
+  drawPose(f, a, 0, 0, 0); mark(card, 0);
+  function next(){
+    if (f._tok !== token) return;
+    if (i >= n - 1) { f._playing = false; btn.textContent = "Replay"; return; }
+    var from = i, to = i + 1, start = null;
+    mark(card, to);
+    if (reduceMotion) { i = to; drawPose(f, a, to, to, 0); setTimeout(next, 1600); return; }
+    function frame(ts){
+      if (f._tok !== token) return;
+      if (start === null) start = ts;
+      var t = Math.min(1, (ts - start) / 900), e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      drawPose(f, a, from, to, e);
+      if (t < 1) requestAnimationFrame(frame); else { i = to; setTimeout(next, 1300); }
+    }
+    requestAnimationFrame(frame);
+  }
+  setTimeout(next, 1300);
+}
+document.querySelectorAll(".card").forEach(function(card){
+  if (!ANIM[card.dataset.id]) return;
+  card.classList.add("animated");
+  var f = card.querySelector(".anim"), btn = f.querySelector(".play");
+  btn.addEventListener("click", function(){
+    if (f._playing) { f._tok++; f._playing = false; btn.textContent = "Play"; }
+    else playCard(card);
+  });
+  card.querySelectorAll("ol.steps li").forEach(function(li, k){
+    li.addEventListener("click", function(){
+      f._tok = (f._tok || 0) + 1; f._playing = false; btn.textContent = "Play";
+      drawPose(f, ANIM[card.dataset.id], k, k, 0); mark(card, k);
+    });
+  });
+});
+
+var hideBtn = document.getElementById("hideBtn");
+hideBtn.addEventListener("click", function(){
+  var on = hideBtn.getAttribute("aria-pressed") !== "true";
+  hideBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  document.body.classList.toggle("hide-done", on);
+});
+// Placement map player
+document.querySelectorAll(".card").forEach(function(card){
+  var p = PLACE[card.dataset.id]; if (!p) return;
+  card.classList.add("animated");
+  var f = card.querySelector(".pm"), btn = f.querySelector(".play"), n = p.ev.length;
+  f._stepping = false; pmShow(card, n - 1);
+  function stop(){ f._tok = (f._tok || 0) + 1; f._playing = false; btn.textContent = "Play"; }
+  btn.addEventListener("click", function(){
+    if (f._playing) { stop(); return; }
+    var token = f._tok = (f._tok || 0) + 1, i = 0;
+    f._playing = true; f._stepping = true; btn.textContent = "Pause";
+    (function tick(){
+      if (f._tok !== token) return;
+      pmShow(card, i); mark(card, i);
+      if (i >= n - 1) { f._playing = false; btn.textContent = "Replay"; return; }
+      i++; setTimeout(tick, 2400);
+    })();
+  });
+  card.querySelectorAll("ol.steps li").forEach(function(li, k){
+    li.addEventListener("click", function(){ stop(); f._stepping = true; pmShow(card, k); mark(card, k); });
+  });
+});
+
+// Decision map view
+var mapEl = document.getElementById("mapview"), mapChips = document.getElementById("mapchips"), mapBody = document.getElementById("mapbody");
+var tabC = document.getElementById("tabC"), tabM = document.getElementById("tabM");
+var NAMES = {};
+G.forEach(function(sec){ sec.items.forEach(function(it){ it.t.forEach(function(t, i){ NAMES[it.code + "-" + i] = it.code + " " + t.n; }); }); });
+var BELT = {White:"#f4f2f7", Blue:"#2d6bd1", Purple:"#6b3aa8"};
+function renderPos(pi){
+  var pos = MAP[pi], nb = 0, h = "";
+  pos.acts.forEach(function(a, ai){
+    nb += a.b.length;
+    h += '<article class="act" id="act-' + pi + '-' + ai + '"><h4>' + esc(a.a) + '</h4><div class="meta">' +
+      (a.role ? '<span>You are: ' + esc(a.role.toLowerCase()) + '</span>' : '') +
+      a.g.map(function(g){ return '<span class="grip">' + esc(g) + '</span>'; }).join("") + '</div>' +
+      (a.card ? '<button class="treelink" type="button" data-card="' + a.card + '">Steps for ' + esc(NAMES[a.card] || "") + '</button>' : '') +
+      a.b.map(function(b){
+        return '<div class="br' + (b.m ? " mistake" : "") + '"><div class="if"><small>' + (b.m ? "Their mistake" : "If they") +
+          (BELT[b.s] ? '<i class="belt-dot" style="background:' + BELT[b.s] + '" title="' + b.s + ' belt level"></i>' : '') + '</small>' + esc(b.r) + '</div><div class="ar">&rarr;</div><div class="you"><small>You</small>' +
+          (b.t ? '<button type="button" data-act="' + b.t + '">' + esc(b.f) + '</button>' : '<b>' + esc(b.f) + '</b>') +
+          (b.k ? '<span class="kd">' + esc(b.k) + '</span>' : '') +
+          (b.np != null ? '<button type="button" class="next" data-pos="' + b.np + '">Continues in ' + esc(MAP[b.np].n) + '</button>' : '') +
+          '</div></div>';
+      }).join("") + '</article>';
+  });
+  mapBody.innerHTML = '<div class="maphead"><h2>' + esc(pos.n) + '</h2><span>' + pos.acts.length + ' attacks, ' + nb + ' reactions</span></div><div class="acts">' + h + '</div>';
+  mapChips.querySelectorAll(".chip").forEach(function(c, k){ c.classList.toggle("full", k === pi); });
+}
+function showView(v, quiet){
+  var m = v === "map";
+  main.hidden = m; mapEl.hidden = !m; chips.hidden = m; mapChips.hidden = !m; hideBtn.hidden = m;
+  tabC.setAttribute("aria-pressed", m ? "false" : "true"); tabM.setAttribute("aria-pressed", m ? "true" : "false");
+  if (!quiet) { try { if (location.hash !== (m ? "#map" : "#checklist")) location.hash = m ? "map" : "checklist"; } catch (e) {} }
+}
+function flash(el){ if (!el) return; el.scrollIntoView({block:"center"}); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+if (MAP) {
+  MAP.forEach(function(pos, pi){
+    var c = document.createElement("button");
+    c.type = "button"; c.className = "chip";
+    c.innerHTML = esc(pos.n) + '<span>' + pos.acts.length + '</span>';
+    c.addEventListener("click", function(){ renderPos(pi); window.scrollTo(0, mapEl.offsetTop - 60); });
+    mapChips.appendChild(c);
+  });
+  var startPos = 0; MAP.forEach(function(p, i){ if (p.n === "Closed guard") startPos = i; });
+  renderPos(startPos);
+}
+tabC.addEventListener("click", function(){ showView("checklist"); });
+tabM.addEventListener("click", function(){ showView("map"); });
+document.addEventListener("click", function(e){
+  var a = e.target.closest("[data-act]"), c = e.target.closest("[data-card]"), p = e.target.closest("[data-pos]");
+  if (a) { var id = a.dataset.act.split("-"); showView("map"); renderPos(+id[0]); flash(document.getElementById("act-" + a.dataset.act)); }
+  else if (c) { document.body.classList.remove("hide-done"); hideBtn.setAttribute("aria-pressed", "false"); showView("checklist"); flash(document.querySelector('.card[data-id="' + c.dataset.card + '"]')); }
+  else if (p) { showView("map"); renderPos(+p.dataset.pos); window.scrollTo(0, mapEl.offsetTop - 60); }
+});
+window.addEventListener("hashchange", function(){ if (location.hash === "#map") showView("map", true); else if (location.hash === "#checklist") showView("checklist", true); });
+showView(location.hash === "#map" ? "map" : "checklist", true);
+
+v3wire();
+refresh();
+</script>
+</body>
+</html>

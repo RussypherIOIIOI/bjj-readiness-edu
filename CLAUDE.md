@@ -1,0 +1,67 @@
+# Purple Belt Readiness
+
+Personal study page for a Gracie Barra purple belt re-evaluation. It covers every line of the school's checklist (10 sections, 107 technique cards), each in short numbered steps, plus a Decision map built from the Flow State attack-map data. The user is a visual learner: the goal is a clear image at every step showing exactly where the body, hands and legs go.
+
+## Rules from the user
+
+- Use the Gracie Barra (Carlos Gracie Jr.) system and naming everywhere: GB1 Fundamentals titles where they exist ("Side mount", "Straight armbar", "Sit-up sweep", "Pendulum sweep", "Technical lift", "Straight footlock", Japanese names in brackets for takedowns).
+- Images must show exactly what the step text says. No generic search links, no stick figures, no abstract dot maps (all three were rejected).
+- An image that is only approximately right is worse than no image. Leave a card text-only until its frames are correct.
+- Don't stop to offer options. Do the work and report what is done.
+
+## Layout
+
+```
+site/index.html        The page. Single self-contained HTML; loads three.js r128 from cdnjs. Opens directly in a browser.
+poses/
+  pose3d.js            Posing engine: two-body solver (pure JS, runs in Node) + three.js renderer.
+  viewer.js            In-page 3D viewer: play, step sync, drag to rotate.
+  lib.js               Position library (stand, kneel, supine, mount, side mount, knee on belly, generic closed guard).
+  data.js              Closed guard presets and draft poses for 4.1, 4.2, 7.1 (NOT published yet).
+  s1.js                Section 1 Fundamentals: text + poses. Verified, published.
+  s3.js                Section 3 Defenses: text + draft poses. NOT published (side mount and knee on belly unclear).
+  gb.js                Applies Gracie Barra names/versions to G.json -> G.gb.json; exports poses.json for cards with v3:true.
+  integrate.py         Rebuilds site/index.html from G.gb.json, poses.json, pose3d.js, viewer.js.
+  warn.js              Automated checks: reach errors, limbs below the mat, the two bodies passing through each other.
+  sheet.html, shot.sh  Contact-sheet renderer: every frame of chosen techniques in one PNG, for visual review.
+decision-map/          Flow State repo export (repo.json) and the scripts that built the Decision map view.
+```
+
+Card ids are `<code>-<index>`, e.g. `7.1-2` is the third card under 7.1 (Triangle choke from closed guard). A pose set's step count must equal the card's step count.
+
+## Workflow
+
+```bash
+cd poses && npm install                      # three@0.128.0 for the local renderer
+node warn.js 1.1-0,1.2-0 s1.js s3.js         # checks (list ids, then the section files to load)
+./shot.sh 3.2-0,3.2-1 out.png 1300 "small"   # render frames; needs Chrome (CHROME=path to override). Linux/macOS/WSL/Git Bash.
+node gb.js && python3 integrate.py           # rebuild site/index.html
+```
+
+`sheet.html` loads `lib.js, data.js, s1.js, s3.js`. Add new section files there and to the `gb.js` source list. A card gets the 3D viewer only when its entry in the section file has poses and `gb.js` marks it `v3: true` (currently done for every Section 1 card).
+
+## Pose format (poses/*.js)
+
+Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (white gi).
+
+- Figure: `at` pelvis position, `up` pelvis-to-chest direction, `fwd` belly direction, optional `chest: {up, fwd}`, `head`.
+- Limbs `rh lh rf lf`: `to` (hand or ankle target), optional `knee`/`elbow` hint, `pole`, `toe`. A knee hint at y <= 12 places the knee exactly on the mat.
+- Targets can be absolute `[x,y,z]` or landmarks on either body: `'P.collarR'`, `['P.pelvis', [right, up, fwd], 'P']` (offset in that body's pelvis frame) or `'L'` (chest frame). Landmarks are listed in `solveFigure` in pose3d.js.
+- Steps are deltas merged onto the previous step. `reset: 1` replaces a whole figure. `hl` sets the highlighted limbs, `cam` the camera (`norot: true` stops auto-rotation).
+
+## Lessons learned (read before posing)
+
+- Anchor knees and feet on the mat to world coordinates. Anchoring them to the other body made them swing through the floor when that body moved.
+- Only hands and hooks should reference the other body.
+- My hand-placed two-body poses (closed guard, side mount, armbar, triangle, omoplata) came out too approximate to study from. The planned fix is a constraint solver: state contacts ("right hand deep in their right collar", "ankles crossed behind their back", "knees on the mat") and let an optimizer adjust both bodies' roots and limbs, with penalties for interpenetration, floor penetration, unmet contacts and drift from the authored guess. Bake the solved keypoints into poses.json.
+- Fixed high camera angles that show "you" usually read better than auto-rotation in two-body scenes. The close-up inset only helps when it is not blocked by the partner's body.
+
+## Status
+
+- Done: Gracie Barra names and versions on all cards; 3D frames for the 8 Fundamentals cards; Decision map (Flow State data, gi, white to purple; still uses the repo's own names).
+- Next: constraint solver for two-body poses, then closed guard (4.1, 4.2, 7.1), mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections. Rename the Decision map entries to GB terms.
+- Real photos are not an option here: the cloud workspace could not reach Wikimedia or the Internet Archive, and Gracie Barra's curriculum photos and videos are copyrighted.
+
+## Licences
+
+Decision map data comes from Flow State, BJJ Attack Decision Map, PolyForm Noncommercial License 1.0.0: personal, noncommercial use only. Keep the credit in the page footer.
