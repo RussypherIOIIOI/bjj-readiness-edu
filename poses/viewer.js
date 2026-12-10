@@ -37,7 +37,7 @@ function v3draw(card) {
   if (!w || !h) return;
   if (c.width !== w) c.width = w; if (c.height !== h) c.height = h;
   // the close-up inset only where a step asks for it (cam.inset)
-  R.render(c.getContext('2d'), w, h, fd, cam, { scale: dpr, inset: !!((t > 0.5 ? b : a).cam && (t > 0.5 ? b : a).cam.inset) });
+  R.render(c.getContext('2d'), w, h, fd, cam, { scale: dpr, inset: !!((t > 0.5 ? b : a).cam && (t > 0.5 ? b : a).cam.inset), insetLeft: !!((t > 0.5 ? b : a).cam && (t > 0.5 ? b : a).cam.insetLeft) });
 }
 function v3go(card, k) {
   var f = card.querySelector('.v3d'), s = f._s || (f._s = { k: 0, t: 0, az: 0, el: 0 });

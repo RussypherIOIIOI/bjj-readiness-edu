@@ -332,7 +332,11 @@ function contacts(sol, touch) {
       var sc = dot(norm(v), dir), need = c.cos == null ? 0.3 : c.cos;
       if (sc < need) { err += (need - sc) * 20; msg = (msg ? msg + '; ' : 'contact ' + contactName(c) + ': ') + 'wrong side (' + sc.toFixed(2) + ' < ' + need + ')'; }
     }
-    return { c: c, gap: gap, err: err, msg: msg, at: lerp(cl.p, cl.q, 0.5), A: A, B: B };
+    // ring point: where they meet; when pressed together, the point of a nearest the middle of b
+    var at = lerp(cl.p, cl.q, 0.5);
+    if (gap < 0 && B.r > 0) { var bm = lerp(B.a, B.b, 0.5); at = segClosest(A.a, A.b, bm, bm).p; }
+    if (c.ring != null) at = lerp(A.a, A.b, c.ring); // ring: fraction along a, for "the middle of the shin
+    return { c: c, gap: gap, err: err, msg: msg, at: at, A: A, B: B };
   });
 }
 // Arms may grip arms, but a forearm or upper arm must not pass through the other person's arm.
@@ -564,7 +568,7 @@ function stepViews(built) {
     var cam = x.cam;
     if (shared && cam && cam.auto === 'card') cam = Object.assign({}, cam, { az: shared.az, el: shared.el, auto: false, norot: true, vis: shared.v });
     var c = autoCam(fds[i], cam, prev); prev = c;
-    return { fd: fds[i], cam: Object.assign({}, c, { inset: x.inset }) }; // the inset belongs to its own step only
+    return { fd: fds[i], cam: Object.assign({}, c, { inset: x.inset, insetLeft: !!(x.inset && x.spec.cam && x.spec.cam.insetLeft) }) }; // the inset belongs to its own step only
   });
 }
 var API = { S: S, R: R, contacts: contacts, SEGS: SEGS, build: build, stepViews: stepViews, relax: relax, visScore: visScore, bestView: bestView, relaxStep: relaxStep, penalty: penalty, clearView: clearView, autoCam: autoCam, camPos: camPos, solveStep: solveStep, check: check, LIMBS: LIMBS, add: add, sub: sub, lerp: lerp, len: len, norm: norm };
@@ -648,7 +652,8 @@ API.Renderer = function (THREE) {
   function draw(w, K, frames, active) {
     var f = fig(w), p = PAL[w], i = 0, hi = 0;
     var act = function () { return p.gi; };
-    var C = function (a, b, r, m) { setCap(f.caps[i++], K[a], K[b], r, m); };
+    var nk = function (n) { return n.replace(/^_w/, 'hd'); }; // the drawn forearm ends at the wrist; contacts name the hand
+    var C = function (a, b, r, m) { f.caps[i].userData.key = w + ':' + nk(a) + '-' + nk(b); setCap(f.caps[i++], K[a], K[b], r, m); };
     var mid2 = function (a, b, t) { return lerp(K[a], K[b], t); };
     C('hipL', 'hipR', R.hipBar, p.gi); C('pelvis', 'mid', R.ab, p.gi); C('mid', 'nb', R.ch, p.gi);
     K._cl = mid2('mid', 'shL', 0.55); K._cr = mid2('mid', 'shR', 0.55);
@@ -689,6 +694,23 @@ API.Renderer = function (THREE) {
     tmp.set(pf.up[0], pf.up[1], pf.up[2]);
     f.belt.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tmp); f.belt.visible = true;
   }
+  // Contact close-ups: the partner's parts that make the contact stay solid; the rest of them turns see-through.
+  var GHOST = {};
+  function ghost(m) { var id = m.uuid; if (!GHOST[id]) { GHOST[id] = m.clone(); GHOST[id].transparent = true; GHOST[id].opacity = 0.28; GHOST[id].depthWrite = false; } return GHOST[id]; }
+  function xray(on, ex) {
+    var f = figs.P; if (!f) return false;
+    f.caps.forEach(function (g) {
+      if (!g.visible) return;
+      var u = g.userData, keep = !on || (ex || []).indexOf(u.key) >= 0 || (ex || []).indexOf((u.key || '').replace(/^P:(\w+)-(\w+)$/, 'P:$2-$1')) >= 0;
+      if (!u.m0) u.m0 = u.c.material;
+      var m = keep ? u.m0 : ghost(u.m0);
+      [u.c, u.a, u.b].forEach(function (x) { x.material = m; x.castShadow = keep; });
+      if (u.oc) { u.oa.visible = u.ob.visible = keep; u.oc.visible = keep && u.c.visible; }
+      if (!on) u.m0 = null;
+    });
+    [f.belt, f.hair, f.nose].forEach(function (x) { x.material = on ? ghost(x.userData.m0 || (x.userData.m0 = x.material)) : (x.userData.m0 || x.material); });
+    return true;
+  }
   function hide(w) { if (figs[w]) { figs[w].caps.concat(figs[w].halos).forEach(function (c) { c.visible = false; }); figs[w].belt.visible = false; figs[w].hair.visible = false; figs[w].nose.visible = false; figs[w].eyes.forEach(function (m) { m.visible = false; }); } }
 
   // Render one frame (solved keypoints) into a 2D canvas, with placement badges.
@@ -714,12 +736,17 @@ API.Renderer = function (THREE) {
     var cf = frameData.focus && frameData.Y && frameData.Y.K[frameData.focus.j] ? frameData.focus : null;
     if (opt.inset !== false && (cf || (focus && frameData.Y && frameData.Y.K[KEY[focus]]))) {
       var E = cf ? add(frameData.Y.K[cf.j], cf.off) : frameData.Y.K[KEY[focus]], cp = [camera.position.x, camera.position.y, camera.position.z];
-      var near = (cf && cf.dist) || opt.insetDist || (cf ? 125 : 95), c2 = cf ? contactView(E, frameData, norm(sub(cp, E)), near) : clearView(E, frameData, [focus], norm(sub(cp, E)), near);
-      var iw = Math.round(w * (cf ? 0.4 : 0.34)), ih = Math.round(h * (cf ? 0.44 : 0.4)), ix = w - iw - Math.round(6 * sc), iy = Math.round(6 * sc);
+      var Ec = cf && cf.cj && frameData.Y.K[cf.cj] ? add(frameData.Y.K[cf.cj], cf.coff) : E; // look at the middle of the two parts
+      var near = (cf && cf.dist) || opt.insetDist || (cf ? 125 : 95), c2 = cf ? add(Ec, sub(contactView(E, frameData, norm(sub(cp, E)), near), E)) : clearView(E, frameData, [focus], norm(sub(cp, E)), near);
+      var iw = Math.round(w * (cf ? 0.4 : 0.34)), ih = Math.round(h * (cf ? 0.44 : 0.4)), ix = opt.insetLeft ? Math.round(6 * sc) : w - iw - Math.round(6 * sc), iy = Math.round(6 * sc);
       renderer.setSize(iw, ih, false);
       camera.aspect = iw / ih; camera.updateProjectionMatrix();
-      camera.position.set(c2[0], c2[1], c2[2]); camera.lookAt(E[0], E[1], E[2]);
+      camera.position.set(c2[0], c2[1], c2[2]); camera.lookAt(Ec[0], Ec[1], Ec[2]);
+      // contact close-ups see through the partner (x-ray), so a shin across their belly or a calf
+      // behind their knee shows even when their body is in front of it
+      var xr = cf && figs.P ? xray(true, cf.ex) : null;
       renderer.render(scene, camera);
+      if (xr) xray(false);
       ctx2d.save();
       ctx2d.fillStyle = '#ffffff'; ctx2d.fillRect(ix - 2 * sc, iy - 2 * sc, iw + 4 * sc, ih + 4 * sc);
       ctx2d.drawImage(renderer.domElement, ix, iy, iw, ih);
@@ -788,7 +815,13 @@ API.frameOf = function (st) {
         all.forEach(function (q) { if (q.key.indexOf(f.who + ':') !== 0) return;
           var own = f.r > 0 ? (q.a === f.a && q.b === f.b) : segDist(f.a, f.a, q.a, q.b) < q.r + 2;
           if (own && exk.indexOf(q.key) < 0) exk.push(q.key); }); });
-      o.focus = { j: bj, off: sub(r.at, KY[bj]), say: show.say || contactName(show), skip: skip.filter(Boolean), ex: exk, dist: show.dist };
+      all.forEach(function (q) { if (segDist(r.at, r.at, q.a, q.b) < q.r + 4 && exk.indexOf(q.key) < 0) exk.push(q.key); }); // and whatever is right at the contact
+      // frame both touching parts: centre between them, distance to fit their extent
+      var pts = [r.A.a, r.A.b, r.B.a, r.B.b, r.at], cen = mul(pts.reduce(add, [0, 0, 0]), 1 / pts.length), ext = 0;
+      pts.forEach(function (q) { ext = Math.max(ext, len(sub(q, cen))); });
+      ext += Math.max(r.A.r, r.B.r);
+      var cj = null, cd = 1e9; Object.keys(KY).forEach(function (n) { var dd = len(sub(KY[n], cen)); if (dd < cd) { cd = dd; cj = n; } });
+      o.focus = { j: bj, off: sub(r.at, KY[bj]), cj: cj, coff: sub(cen, KY[cj]), say: show.say || contactName(show), skip: skip.filter(Boolean), ex: exk, dist: show.dist || Math.max(105, ext * 3.4) };
     }
   }
   if (st.via) o.via = API.frameOf({ sol: st.via.sol, hl: st.hl });
