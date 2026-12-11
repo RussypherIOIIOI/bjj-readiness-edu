@@ -7,6 +7,7 @@ Personal study page for a Gracie Barra purple belt re-evaluation. It covers ever
 - Use the Gracie Barra (Carlos Gracie Jr.) system and naming everywhere: GB1 Fundamentals titles where they exist ("Side mount", "Straight armbar", "Sit-up sweep", "Pendulum sweep", "Technical lift", "Straight footlock", Japanese names in brackets for takedowns).
 - Images must show exactly what the step text says. No generic search links, no stick figures, no abstract dot maps (all three were rejected).
 - An image that is only approximately right is worse than no image. Leave a card text-only until its frames are correct.
+- Per-step exception (decided 2026-12-10): a card may publish when every frame but one passes review and that one step cannot be drawn clearly. Mark it `textOnly: 'reason'`; the page shows a "follow the words" panel for it and Play cuts in and out of it without blending. At most one such step per card (the gate enforces it).
 - Don't stop to offer options. Do the work and report what is done.
 
 ## Layout
@@ -38,6 +39,7 @@ node warn.js 1.1-0,1.2-0 s1.js s3.js         # checks (list ids, then the sectio
 ./shot.sh 3.2-0,3.2-1 out.png 1300 "small"   # render frames; needs Chrome (CHROME=path to override). Linux/macOS/WSL/Git Bash.
 node gb.js && python3 integrate.py           # rebuild site/index.html (gb.js lists cards held back as text only)
 node ../docs/animation-audit/tween-check.js "$(pwd)"   # in-between frames: bone length, floor, end jumps
+node contacts.js 4.2-0,7.1-1                 # each stated contact, authored vs solved: gap, side, pass/fail
 ```
 
 `sheet.html` loads `lib.js, data.js, s1.js, s3.js`. Add new section files there and to the `gb.js` source list. A card gets the 3D viewer only when its entry in the section file has poses, every frame passes the engine checks, and it has no `hold: 'reason'` field (set `hold` after a failed visual review).
@@ -52,7 +54,22 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 - Steps are deltas merged onto the previous step. `reset: 1` replaces a whole figure. `hl` sets the highlighted limbs, `cam` the camera (`norot: true` stops auto-rotation; `fixed: true` keeps `at`/`dist` exactly, otherwise the camera re-frames the body each step). A step's `cam` carries to later steps until changed.
 - `head` is where the head points; `face` (optional) is where the face looks, for "head turned" or "look over your shoulder".
 - Play blends steps by rotating joints (pose3d.js `mix`), so bones keep their length; a hand or foot that stays put or slides on the mat is held there by IK.
+- Two-person cards: `relax: true` on the technique runs the two-body solver (pose3d.js `relax`). Per step it nudges both bodies' position and orientation, and the targets of limbs touching the partner, to remove overlaps, floor penetration and unmet grips, with a penalty for drifting from the authored pose. `gb.js` bakes the result (`adj` per step) into poses.json. Per-step `relax: { lock: ['P'], wD, wR, wL }` tunes it.
+- `cam.auto: true` picks each step's camera by how much of "you" (moving limbs weighted) is visible past the partner, searching ±`span` (75°) around the authored az and preferring to stay near the previous step's view.
+- Cards outside Section 1 publish only with `publish: true` on the technique (plus the same gate).
+- A step can carry `touch: [...]`, the contacts its text names, which the engine measures. Example: `{ a: 'Y:shinL', b: 'P.kneeR', gap: 3, side: ['P', ['right', 'back']], say: 'your left calf behind their right knee', show: true }`.
+  - `a`, `b`: a body segment (`'Y:shinR'`, measured to its surface; names in `SEGS` in pose3d.js), a landmark (`'P.kneeR'`, or with an offset like a target), or `b: 'mat'` (`flat: true` checks the segment's higher end).
+  - `gap`: largest surface gap in cm (default 3). `pen`: deepest allowed press-in for body on body (default 5).
+  - `side: [frame, dir]`: direction from b to a; `cos` sets how strictly (default 0.3). `align: [frame, dir, cos]`: the a segment lies along a direction. Frames: `'P'`/`'Y'` pelvis, `'PL'`/`'YL'` chest, `'W'` world.
+  - Unmet contacts are engine warnings, so they block publishing. The relax solver treats them as goals.
+  - `show: true` puts that step's close-up on the contact: ringed in red, labelled with `say` under the inset, camera chosen so nothing but the touching parts is in the way. `cam.auto` also weights that contact when picking the view. `view: [az, el]` on the contact sets the close-up's camera direction exactly (default: searched from the main camera's side for the least blocked view); `dist` its distance in cm; `thru: ['Y:hipR-knR', ...]` draws those parts see-through in the close-up (part keys as in `partsAll`). `xray: 'all'` is for a contact sandwiched between the bodies: the whole partner goes see-through (the named part half), and so do your arms.
+- Arms may grip arms, but `check` flags a forearm (minus wrist and hand) or upper arm passing through the other person's arm.
+- `exact: true` on a limb puts its knee (or elbow) on the `knee`/`elbow` pin, as near as the upper bone allows, and points the lower bone at `to`. It warns "knee off its mark" when the pin is out of reach. Without it, a pin off the mat only sets the bend direction.
+- `textOnly: 'reason'` on a step (not merged into later steps) shows that step as words only on the page; its pose still goes through the engine checks. Use only after review shows the figures cannot carry it.
 - A step can carry `via: { Y: {...} }`, a pose (merged onto the previous step) that Play passes through on the way into that step. Use it for rotations of 180° or more, such as a roll, where a direct blend takes a shortcut. Via poses go through the same engine checks.
+- `cut: 'reason'` on a step (not merged) makes Play cut into it instead of blending, for a transition where no blend or `via` avoids the bodies passing through each other. Prefer a `via` first.
+- `thumb: dir` on an arm (e.g. `rh: { thumb: '+y' }`) draws a thumb stub on the hand pointing that way, with landmark `P.thumbR`/`Y.thumbL`, for steps like "thumb up".
+- `solid: [part keys]` on a shown contact keeps those partner parts solid in the close-up (e.g. their whole arm: `['P:shR-elR', 'P:elR-hdR', 'P:hdR-hdR']`); a thumb stays solid with its hand. One close-up per step.
 
 ## Lessons learned (read before posing)
 
@@ -68,7 +85,15 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 ## Status
 
 - Done: Gracie Barra names and versions on all cards; 3D frames for all 8 Fundamentals cards (re-posed and independently reviewed 2026-12-03, see docs/animation-audit.md); Decision map (Flow State data, gi, white to purple; still uses the repo's own names).
-- Next: constraint solver for two-body poses, then closed guard (4.1, 4.2, 7.1), mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections. Rename the Decision map entries to GB terms.
+- Closed guard (2026-12-04): two-body solver and visibility cameras built. 4.1-0 Pulling to the closed guard is published after independent review. The other 8 closed guard cards carry a `hold` reason in data.js. The choke, triangle, kimura and omoplata need rebuilds.
+- Named contacts (2026-12-04): `touch`, contact close-ups, arm pass-through check and `exact` knees are in the engine. The scissor sweep, sit-up sweep and armbar state their contacts. As authored, the contacts were badly off (the elbow was 50 cm from the shoulder, the leg was 10 cm off the knee, the leg over the head was on the wrong side). After solving, every contact passes, but the frames still don't read well enough to publish (reasons in each `hold`).
+- Readability pass (2026-12-10): contact close-ups now show the partner see-through except the parts at the contact, which stay solid; `ring` (fraction along a) places the ring; `cam.insetLeft` moves a close-up to the left. Mount (`mountY` in data.js) re-posed lower and leaning forward, knees on the mat by their ribs. Scissor sweep split into 6 steps (separate Mount step, text in gb.js). After 4 independent review rounds the scissor and sit-up sweeps still hold: a few frames pass, but static capsule figures hide the hip and shin contacts in steps that need them (reasons in each `hold`).
+- Sit-up sweep (2026-12-10): published after 4 independent review rounds (cameras from your left shoulder and their left side, trapped arm posed in the bump, mount knees visible). Scissor sweep still held after 7 rounds: the shin across the belly is sandwiched between the two torsos, which still close-ups cannot show clearly.
+- Pendulum sweep and armbar (2026-12-10): pendulum re-staged with contacts; 4 of 5 frames pass after 6 review rounds, but the knee lift in step 4 can't be shown, so it stays held. Armbar checked from 8 angles: the finish pose itself is wrong (right foot points up, their head beside yours), so it needs a re-pose of the folded finish, not a camera change.
+- Per-step publishing (2026-12-10): the pendulum sweep is published with step 4 (Kick) in words only; 11 cards animated. The scissor sweep still has three failing steps, so it stays held.
+- Armbar (2026-12-11): folded finish re-posed (you perpendicular, head by their left knee, hips outside their right shoulder, right shin across the shoulder blades, left leg over the head, knees pinched around the straight arm). Published after 6 review rounds: steps 1-4 pass; step 5 is words only because the hip raise cannot share the frame with the arm-and-thumb close-up. Play cuts into the pivot (step 3); `via` poses route the feet in steps 2 and 4. 12 cards animated. Evidence: docs/animation-audit/closed-guard/7.1-1-round6.png.
+- Known gap (2026-12-11): docs/animation-audit/tween-check.js checks bone length, floor and end jumps but not the two bodies overlapping mid-blend. A probe found mid-blend overlaps in the published 4.1-0, 4.2-1 and 4.2-2 (e.g. the sit-up sweep's hips passing through theirs in the 4->5 blend). Add an overlap check there and fix with `via` or `cut`.
+- Next: add the mid-blend overlap check and fix the flagged blends; re-pose the held scissor sweep for readability, now that contacts are verified (camera and partner motion, not contact accuracy, are what fail); add `touch` to the pendulum sweep, choke, kimura and omoplata; rebuild the triangle with `exact` knees; then mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections. Rename the Decision map entries to GB terms.
 - Real photos are not an option here: the cloud workspace could not reach Wikimedia or the Internet Archive, and Gracie Barra's curriculum photos and videos are copyrighted.
 
 ## Licences

@@ -13,13 +13,13 @@ var R=Pose3D.Renderer(THREE), W=(location.search.indexOf('small')>=0?290:380), H
 ids.forEach(function(id){
   var t=TECH[id]; if(!t) return;
   var d=document.createElement('div'); d.innerHTML='<div class="t">'+id+' '+t.n+'</div><div class="row"></div>'; out.appendChild(d);
-  var row=d.querySelector('.row'), steps=Pose3D.build(t);
+  var row=d.querySelector('.row'), steps=Pose3D.build(t), views=Pose3D.stepViews(steps);
   steps.forEach(function(st,i){
     var f=document.createElement('figure'), c=document.createElement('canvas'); c.width=W*2; c.height=H*2; c.style.width=W+'px'; c.style.height=H+'px';
     f.appendChild(c); var cap=document.createElement('figcaption'); cap.textContent=(i+1)+'. '+(t.s&&String(t.s[i]).split(':')[0]||''); f.appendChild(cap);
     var w=Pose3D.check(st.sol); if(w.length){var e=document.createElement('div');e.className='w';e.textContent=w.slice(0,4).join(' | ');f.appendChild(e);}
     row.appendChild(f);
-    var fd=Pose3D.frameOf(st); var cm=Object.assign({},st.cam); var q=new URLSearchParams(location.search); if(q.get('az')){cm.az=+q.get('az');cm.el=+q.get('el');cm.norot=true;} R.render(c.getContext('2d'), W*2, H*2, fd, Pose3D.autoCam(fd, cm), {scale:2, inset: q.get('inset')!=='0'});
+    var fd=views[i].fd, q=new URLSearchParams(location.search), cm=views[i].cam; if(q.get('az')){cm=Object.assign({},st.cam,{az:+q.get('az'),el:+q.get('el'),dist:+(q.get('dist')||st.cam.dist||300),norot:true,auto:false});cm=Pose3D.autoCam(fd,cm);} R.render(c.getContext('2d'), W*2, H*2, fd, cm, {scale:2, inset: q.get('inset')==='1' || (q.get('inset')!=='0' && !!cm.inset), insetLeft: !!views[i].cam.insetLeft});
   });
 });
 document.title='done';
