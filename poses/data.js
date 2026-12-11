@@ -121,22 +121,38 @@ TECH['7.1-0'] = { relax: true, hold: 'four fingers inside and the forearm blades
       Y: { rh: { to: ['P.nb', [10, 6, -3], 'L'], elbow: ['Y.ribsR', [0, 6, 6]] }, lh: { to: ['P.nb', [-10, 6, -3], 'L'], elbow: ['Y.ribsL', [0, 6, 6]] } }, hl: ['rh', 'lh'], cam: { az: 22, el: 24, dist: 300, at: [10, 40, 0], norot: true, inset: true } }
   ] };
 
-TECH['7.1-1'] = { relax: true, hold: 'contacts met after solving, but the pose is wrong (2026-12-10 check from 8 angles): in steps 4-5 your right foot points straight up instead of lying across their back, and their head sits beside your head instead of by your hips under your left leg; needs a re-pose of the folded finish (hips at their right shoulder, knees to your chest, shins hooked down over their head and back)', n: 'Straight armbar from closed guard', cam: { az: 30, el: 30, dist: 300, at: [10, 40, -4], norot: true },
+TECH['7.1-1'] = { relax: true, publish: true, n: 'Straight armbar from closed guard', cam: { az: 205, el: 28, dist: 270, at: [10, 38, -4], norot: true },
   s: ['Control', 'Foot on the hip', 'Pivot', 'Leg over the head', 'Finish'],
   steps: [
     { Y: guardY({ rh: { to: 'P.wristR' }, lh: { to: 'P.elbowR' } }), P: guardP({ rh: { to: ['Y.chest', [0, 4, 0]] } }), hl: ['rh', 'lh'],
       touch: [{ a: 'Y.handR', b: 'P.wristR', gap: 6, say: 'your right hand on their wrist' }, { a: 'Y.handL', b: 'P.elbowR', gap: 6, say: 'your left hand on their elbow' },
-        { a: 'P:forearmR', b: 'Y:chest', gap: 4, say: 'their arm pinned to your chest', show: true }] },
-    { Y: { at: [16, 34, 0], lf: { to: ['P.hipR', [0, 0, -2]], pole: ['fwd', 'out'], toe: 'out' } }, hl: ['lf'],
-      touch: [{ a: 'Y:footL', b: 'P:hips', gap: 4, say: 'your left foot on their right hip', show: true }] },
-    { Y: { at: [18, 30, -14], up: [-0.5, -0.25, 0.85], chest: { up: [-0.45, 0.1, 0.9] },
-        rf: { knee: ['P.armpitL', [0, 12, 0]], to: ['P.backHi', [-6, -6, -16], 'L'] } }, hl: ['rf'],
-      touch: [{ a: 'Y:shinR', b: 'P:chest', gap: 4, side: ['PL', 'back'], say: 'your right leg high across their back', show: true }] },
-    { Y: { lf: { knee: ['P.head', [-4, 14, 2]], to: ['P.head', [-4, -20, 28]], toe: 'fwd' } }, P: { at: [40, 34, -4], up: [-1, 0.38, 0] }, hl: ['lf'],
-      touch: [{ a: 'Y:thighL', b: 'P:neck', gap: 6, side: ['PL', ['up', 'fwd']], say: 'your left leg over their head', show: true }], cam: { az: -50, el: 40, dist: 300, at: [14, 40, -6], norot: true } },
-    { Y: { at: [20, 40, -14], lh: { to: ['P.wristR', [0, 5, 0]] } }, P: { up: [-1, 0.42, 0], rh: { to: ['Y.chest', [0, 10, 0]] } }, hl: ['rh', 'lh'],
-      touch: [{ a: 'Y:thighL', b: 'P:upperarmR', gap: 3, say: 'your left knee pinches their arm' }, { a: 'Y:thighR', b: 'P:upperarmR', gap: 3, say: 'your right knee pinches their arm', show: true },
-        { a: 'P.elbowR', b: 'Y:hips', gap: 10, say: 'their elbow at your hips' }] }
+        { a: 'P:forearmR', b: 'Y:chest', gap: 4, say: 'their arm pinned to your chest' }] },
+    { via: { Y: { lf: { to: ['P.hipR', [-4, 6, -26]], pole: ['fwd', 'out'], toe: 'out' } } },
+      Y: { at: [16, 38, 0], up: [-0.82, -0.57, 0], chest: { up: [-0.88, -0.47, 0] }, lf: { to: ['P.hipR', [0, 0, -2]], pole: ['fwd', 'out'], toe: 'out' } }, hl: ['lf'],
+      touch: [{ a: 'Y:footL', b: 'P:hips', gap: 4, say: 'your left foot on their right hip' },
+        { a: 'Y:hips', b: 'mat', gap: 40, say: 'your hips lifted off the mat', show: true, xray: 'all', view: [200, 2], dist: 170 }], cam: { az: 205, el: 6, dist: 270, at: [10, 34, -4], norot: true } },
+    // Pivot: hips swing under their right shoulder, head toward their left knee (+z), right leg high across their back
+    { cut: 'the hips pass under them while the wrapped right leg crosses their body; no blend avoids passing through them',
+      Y: { reset: 1, at: [-2, 28, -24], up: [-0.05, -0.12, 0.99], fwd: [0, 0.99, 0.12], head: ['up', 'fwd'],
+        rh: { to: 'P.wristR', pole: 'down' }, lh: { to: 'P.elbowR', pole: 'out' },
+        rf: { knee: [12, 72, -6], to: [14, 48, 32], toe: '+z', exact: true },
+        lf: { knee: [22, 40, -36], to: ['P.hipR', [0, 0, -4]], toe: 'out' } },
+      P: { at: [48, 36, 0], up: [-1, 0.25, 0], rf: { knee: [28, 8, -20], to: [66, 6, -14], toe: '+x' }, lf: { knee: [30, 8, 24], to: [66, 6, 14], toe: '+x' }, rh: { to: [4, 30, 28], pole: '+y' }, lh: { to: [38, 6, 32], pole: ['out', 'back'] } }, hl: ['rf'], relax: { lock: ['Y', 'P'] }, cam: { az: 345, el: 35, dist: 240, at: [4, 36, 0], norot: true },
+      touch: [{ a: 'Y:shinR', b: 'P:chest', gap: 6, side: ['PL', 'back'], say: 'your right leg high across their back' }, { a: 'Y:footL', b: 'P:hips', gap: 5, say: 'your left foot still on their hip' }], },
+    // Leg over the head: left knee over their head, shin down in front of the face, heel to the mat
+    { via: { Y: { lf: { knee: [-16, 72, -12], to: [-24, 92, 24], toe: '+z', exact: true } } },
+      Y: { lf: { knee: [-28, 69, -9], to: [-49, 36, 15], toe: '+z', exact: true } }, P: { at: [48, 36, 0], up: [-1, 0.3, 0], rh: { to: [2, 31, 28], pole: '+y' } }, hl: ['lf'], relax: { lock: ['Y', 'P'] }, cam: { az: 345, el: 18, dist: 230, at: [0, 34, 0], norot: true },
+      touch: [{ a: 'Y:shinL', b: 'P:head', gap: 8, side: ['PL', 'up'], say: 'your left leg over their head' }, { a: 'Y:shinR', b: 'P:chest', gap: 6, side: ['PL', 'back'], say: 'your right leg across their back' }] },
+    // Finish: knees pinched around their arm, hips up into their shoulder, their thumb up
+    { textOnly: 'review round 6 (2026-12-11): the arm straight between pinched knees and the thumb up read in the close-up, but the hips raised off the mat cannot be shown in the same frame (one close-up per step; every main view hides the gap under the pelvis)',
+      Y: { reset: 1, at: [0, 35, -32], up: [-0.12, -0.3, 0.95], fwd: [0, 0.95, 0.3], head: ['up', 'fwd'],
+        rh: { to: ['P.wristR', [0, 0, 0]], pole: ['down', '-y'] }, lh: { to: ['P.wristR', [0, 5, 0]], pole: 'out' },
+        rf: { knee: [14, 78, -15], to: [10, 60, 27], toe: '+z', exact: true }, lf: { knee: [-10, 78, -17], to: [-21, 65, 25], toe: '+z', exact: true } },
+      P: { at: [48, 36, 0], up: [-1, 0.12, 0], head: ['up', 'up', '+y'], rh: { to: [0, 26, 30], pole: '+y', thumb: '+y' } }, hl: [], relax: { lock: ['Y', 'P'] },
+      cam: { az: 270, el: 8, dist: 240, at: [0, 34, 0], norot: true },
+      touch: [{ a: 'Y:thighL', b: 'P:upperarmR', gap: 4, say: 'your left knee pinches their arm' }, { a: 'Y:thighR', b: 'P:upperarmR', gap: 4, say: 'their arm straight between your knees, thumb up', show: true, view: [330, 50], dist: 170,
+          solid: ['P:shR-elR', 'P:elR-hdR', 'P:hdR-hdR'], thru: ['Y:shR-elR', 'Y:elR-hdR', 'Y:hdR-hdR', 'Y:shL-elL', 'Y:elL-hdL', 'Y:hdL-hdL'] },
+        { a: 'Y.handR', b: 'P.wristR', gap: 6, say: 'both hands on their wrist' }, { a: 'Y:shinL', b: 'P:head', gap: 8, say: 'your left leg over their head' }] }
   ] };
 
 TECH['7.1-2'] = { relax: true, hold: 'needs a rebuild: partner must be pulled down to your chest, and the engine cannot yet place a knee exactly over your own ankle for the lock', n: 'Triangle choke from closed guard', cam: { az: 58, el: 28, dist: 300, at: [10, 42, 0], auto: true },

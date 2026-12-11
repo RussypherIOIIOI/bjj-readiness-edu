@@ -71,7 +71,8 @@ function v3play(card) {
     if (f._tok !== tok) return;
     if (s.k >= n - 1) { f._playing = false; btn.textContent = 'Replay'; return; }
     var start = null, S = v3steps(card.dataset.id);
-    if (reduce || S[s.k].textOnly || S[s.k + 1].textOnly) { // no motion into or out of a words-only step
+    // no motion into or out of a words-only step, nor into a step marked cut (no blend avoids the bodies passing through each other)
+    if (reduce || S[s.k].textOnly || S[s.k + 1].textOnly || S[s.k + 1].cut) {
       s.k++; s.t = 0; v3mark(card, s.k); v3draw(card); setTimeout(next, S[s.k].textOnly ? 2600 : 1700); return; }
     // The text, badges and body all switch to the next step as the motion starts.
     v3mark(card, s.k + 1);

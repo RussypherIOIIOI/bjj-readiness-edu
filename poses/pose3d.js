@@ -161,6 +161,8 @@ function solveFigure(who, spec, ctx) {
       lm['elbow' + s] = res.M; lm['hand' + s] = res.E; lm['wrist' + s] = lerp(res.M, res.E, 0.86);
       lm['sleeve' + s] = lerp(res.M, res.E, 0.74); lm['forearm' + s] = lerp(res.M, res.E, 0.5);
       lm['bicep' + s] = lerp(A, res.M, 0.55); lm['tricep' + s] = lerp(A, res.M, 0.65);
+      // thumb: optional direction the thumb points (e.g. 'thumb up' in an armbar); drawn as a short stub off the hand
+      if (ls.thumb) { K['tb' + s] = add(res.E, mul(D(ls.thumb, Fr, side), R.hand + 9)); lm['thumb' + s] = K['tb' + s]; }
     } else {
       var shin = norm(sub(res.E, res.M));
       var td = ls.toe ? D(ls.toe, pf, side) : sub(pf.fwd, mul(shin, dot(pf.fwd, shin)));
@@ -229,7 +231,7 @@ function build(tech) {
     // such as a roll). It is merged onto the previous step, used only by the tween, and checked like a frame.
     var via = null;
     if (delta.via && prev) via = { sol: solveStep(mergeStep(prev, delta.via)) };
-    out.push({ spec: spec, sol: sol, hl: hl, cam: spec.cam || tech.cam, say: spec.say || {}, via: via, touch: spec.touch || null, textOnly: (delta && delta.textOnly) || null,
+    out.push({ spec: spec, sol: sol, hl: hl, cam: spec.cam || tech.cam, say: spec.say || {}, via: via, touch: spec.touch || null, textOnly: (delta && delta.textOnly) || null, cut: (delta && delta.cut) || null,
       inset: !!(delta.cam && delta.cam.inset) || !!(spec.touch && spec.touch.some(function (c) { return c.show; })) });
     prev = spec;
   });
@@ -568,7 +570,7 @@ function stepViews(built) {
     var cam = x.cam;
     if (shared && cam && cam.auto === 'card') cam = Object.assign({}, cam, { az: shared.az, el: shared.el, auto: false, norot: true, vis: shared.v });
     var c = autoCam(fds[i], cam, prev); prev = c;
-    return { fd: fds[i], textOnly: x.textOnly || null, cam: Object.assign({}, c, { inset: x.inset, insetLeft: !!(x.inset && x.spec.cam && x.spec.cam.insetLeft) }) }; // the inset belongs to its own step only
+    return { fd: fds[i], textOnly: x.textOnly || null, cut: x.cut || null, cam: Object.assign({}, c, { inset: x.inset, insetLeft: !!(x.inset && x.spec.cam && x.spec.cam.insetLeft) }) }; // the inset belongs to its own step only
   });
 }
 var API = { S: S, R: R, contacts: contacts, SEGS: SEGS, build: build, stepViews: stepViews, relax: relax, visScore: visScore, bestView: bestView, relaxStep: relaxStep, penalty: penalty, clearView: clearView, autoCam: autoCam, camPos: camPos, solveStep: solveStep, check: check, LIMBS: LIMBS, add: add, sub: sub, lerp: lerp, len: len, norm: norm };
@@ -642,7 +644,7 @@ API.Renderer = function (THREE) {
   function fig(w) {
     if (figs[w]) return figs[w];
     var f = { caps: [], halos: [], belt: new THREE.Mesh(torus, PAL[w].belt), hair: new THREE.Mesh(sph, PAL[w].hair), nose: new THREE.Mesh(sph, PAL[w].skin), eyes: [new THREE.Mesh(sph, EYE), new THREE.Mesh(sph, EYE)] };
-    for (var i = 0; i < 26; i++) f.caps.push(Cap(PAL[w].gi));
+    for (var i = 0; i < 28; i++) f.caps.push(Cap(PAL[w].gi));
     for (var j = 0; j < 4; j++) { var hg = Cap(HALO, true); hg.userData.c.castShadow = hg.userData.a.castShadow = hg.userData.b.castShadow = false; f.halos.push(hg); }
     [f.hair, f.nose].forEach(function (m) { m.castShadow = true; scene.add(m); });
     f.eyes.forEach(function (m) { scene.add(m); });
@@ -679,6 +681,7 @@ API.Renderer = function (THREE) {
       var la = (s === 'R' ? 'r' : 'l') + 'h', ll = (s === 'R' ? 'r' : 'l') + 'f';
       K['_w' + s] = mid2('el' + s, 'hd' + s, 0.8);
       C('sh' + s, 'el' + s, R.ua, act(la)); C('el' + s, '_w' + s, R.fa, act(la)); C('hd' + s, 'hd' + s, R.hand, p.hand);
+      if (K['tb' + s]) C('hd' + s, 'tb' + s, 3.2, p.hand);
       C('hip' + s, 'kn' + s, R.th, act(ll)); C('kn' + s, 'an' + s, R.sh, act(ll)); C('an' + s, 'to' + s, R.ft, p.foot);
     });
     while (i < f.caps.length) f.caps[i++].visible = false;
@@ -706,10 +709,10 @@ API.Renderer = function (THREE) {
       var f = figs[w]; if (!f) return;
       f.caps.forEach(function (g) {
         if (!g.visible) return;
-        var u = g.userData, op = 0;
-        if (on && w === 'P') op = has(cf.keep, u.key) ? 0 : has(cf.half, u.key) ? 0.35 : 0.1;
-        if (on && w === 'Y') op = (cf.xall && /^Y:(sh|el|hd)[RL]-/.test(u.key || '') && !has(cf.keep, u.key)) || has(cf.thru, u.key) ? 0.25 : 0;
-        if (on && w === 'P' && has(cf.thru, u.key)) op = 0.2;
+        var u = g.userData, op = 0, key = (u.key || '').replace(/^(\w:hd[RL])-tb([RL])$/, '$1-hd$2'); // a thumb goes with its hand
+        if (on && w === 'P') op = has(cf.keep, key) ? 0 : has(cf.half, key) ? 0.35 : 0.1;
+        if (on && w === 'Y') op = (cf.xall && /^Y:(sh|el|hd)[RL]-/.test(key) && !has(cf.keep, key)) || has(cf.thru, key) ? 0.25 : 0;
+        if (on && w === 'P' && has(cf.thru, key)) op = 0.2;
         if (!u.m0) u.m0 = u.c.material;
         var m = op ? ghost(u.m0, op) : u.m0;
         [u.c, u.a, u.b].forEach(function (x) { x.material = m; x.castShadow = !op; });
@@ -836,7 +839,7 @@ API.frameOf = function (st) {
       var xall = show.xray === 'all', camEx = exk.slice(), gY = [];
       if (xall) all.forEach(function (q) { if ((q.key.indexOf('P:') === 0 || /^Y:(sh|el|hd)[RL]-/.test(q.key)) && camEx.indexOf(q.key) < 0) camEx.push(q.key); });
       o.focus = { j: bj, off: sub(r.at, KY[bj]), cj: cj, coff: sub(cen, KY[cj]), say: show.say || contactName(show), skip: skip.filter(Boolean), ex: camEx,
-        keep: xall ? exk.filter(function (k) { return k.indexOf('Y:') === 0; }) : exk, half: xall ? exk.filter(function (k) { return k.indexOf('P:') === 0; }) : [], xall: xall,
+        keep: (xall ? exk.filter(function (k) { return k.indexOf('Y:') === 0; }) : exk).concat(show.solid || []), half: xall ? exk.filter(function (k) { return k.indexOf('P:') === 0; }) : [], xall: xall,
         dist: show.dist || Math.max(105, ext * 3.4), view: show.view || null, thru: show.thru || [] };
     }
   }
@@ -923,7 +926,10 @@ function tweenFigure(A, B, t) {
       K['to' + s] = add(E, mul(td, S.ft));
     }
   });
-  Object.keys(Ka).forEach(function (n) { if (!K[n] && Kb[n]) K[n] = lerp(Ka[n], Kb[n], t); });
+  ['R', 'L'].forEach(function (s) { // a thumb rides on its hand; it shows in a tween only when both key poses have it
+    if (Ka['tb' + s] && Kb['tb' + s] && K['hd' + s]) K['tb' + s] = add(K['hd' + s], lerp(sub(Ka['tb' + s], Ka['hd' + s]), sub(Kb['tb' + s], Kb['hd' + s]), t));
+  });
+  Object.keys(Ka).forEach(function (n) { if (!K[n] && Kb[n] && !/^tb/.test(n)) K[n] = lerp(Ka[n], Kb[n], t); });
   var lift = floorPen(K) - ((1 - t) * floorPen(Ka) + t * floorPen(Kb));
   if (lift > 0) Object.keys(K).forEach(function (n) { K[n] = [K[n][0], K[n][1] + lift, K[n][2]]; });
   return { K: K, frames: { pelvis: { up: pf.up, fwd: pf.fwd, right: pf.right }, chest: { up: cf.up, fwd: cf.fwd, right: cf.right } } };
