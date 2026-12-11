@@ -90,7 +90,7 @@ TECH['4.2-1'] = { relax: true, publish: true, n: 'Sit-up sweep', cam: { az: 300,
     { P: sweptP(1, { rh: { to: [44, 8, 108], pole: 'out' }, lh: { to: [8, 8, 108], pole: 'out' } }), Y: mountY(1), cam: { az: 270, el: 35, dist: 300, at: [26, 24, 50], norot: true }, hl: [] }
   ] };
 
-TECH['4.2-2'] = { relax: true, hold: 'review round 6 (2026-12-10): steps 1, 2, 3 and 5 pass; step 4 shows the kick into the armpit and the hand under the knee, but not the knee lifting off the mat (about 22 cm of lift is hidden by the legs around it from every angle tried, close-ups included)', n: 'Pendulum sweep', cam: { az: 20, el: 30, dist: 300, at: [10, 30, 0], norot: true },
+TECH['4.2-2'] = { relax: true, publish: true, n: 'Pendulum sweep', cam: { az: 20, el: 30, dist: 300, at: [10, 30, 0], norot: true },
   s: ['Grips', 'Open', 'Swing', 'Kick', 'Mount'],
   steps: [
     { Y: guardY({ lh: { to: 'P.wristR' }, rh: { to: ['P.kneeL', [6, 10, 6]], pole: ['down', 'out'] } }), P: guardP(), hl: ['rh', 'lh'],
@@ -100,7 +100,8 @@ TECH['4.2-2'] = { relax: true, hold: 'review round 6 (2026-12-10): steps 1, 2, 3
       cam: { az: 20, el: 55, dist: 320, at: [14, 26, 0], norot: true } },
     { Y: { lf: { to: [38, 7, -76], pole: ['fwd', 'out'], toe: 'fwd' } }, hl: ['lf'], cam: { az: 240, el: 15, dist: 330, at: [14, 24, -24], norot: true },
       touch: [{ a: 'Y:footL', b: 'mat', gap: 4, say: 'your left leg swings wide to the mat' }] },
-    { Y: { rh: { to: ['P.kneeL', [0, -9, -2]], pole: ['down', 'out'] }, rf: { to: ['P.armpitL', [0, 4, 4]], pole: ['fwd', 'out'] }, lf: { to: [38, 7, -76], pole: ['fwd', 'out'], toe: 'fwd' } },
+    { textOnly: 'review round 6 (2026-12-10): the kick and the hand under the knee read, but the knee lifting off the mat (about 22 cm) is hidden by the legs around it from every angle tried',
+      Y: { rh: { to: ['P.kneeL', [0, -9, -2]], pole: ['down', 'out'] }, rf: { to: ['P.armpitL', [0, 4, 4]], pole: ['fwd', 'out'] }, lf: { to: [38, 7, -76], pole: ['fwd', 'out'], toe: 'fwd' } },
       P: { at: [40, 48, -6], up: [-0.1, 1, -0.5], lf: { knee: [1, 22, 24], to: [44, 7, 26], toe: '+x', exact: true } }, hl: ['rf', 'rh'], cam: { az: 30, el: 8, dist: 340, at: [18, 36, 0], norot: true },
       touch: [{ a: 'Y:footR', b: 'P.armpitL', gap: 6, say: 'your right foot drives into their left armpit' }, { a: 'Y:handR', b: 'P:thighL', gap: 4, say: 'your hand lifts their knee off the mat' }] },
     { P: sweptP(-1, { rh: { to: [-8, 8, -78], pole: 'out' }, lh: { to: [44, 8, -108], pole: 'out' } }), Y: mountY(-1, { lh: { to: 'P.wristR', pole: ['out', 'down'] } }), hl: ['lh'], cam: { az: 235, el: 40, dist: 300, at: [20, 22, -62], norot: true },

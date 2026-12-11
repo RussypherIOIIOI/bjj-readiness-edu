@@ -29,6 +29,7 @@ function v3draw(card) {
   if (!R) { c.hidden = true; f.querySelector('.v3msg').hidden = false; return; }
   var S = v3steps(card.dataset.id), s = f._s || (f._s = { k: 0, t: 0, az: 0, el: 0 });
   var a = S[s.k], b = S[Math.min(s.k + 1, S.length - 1)], t = s.t;
+  if (a.textOnly || (t > 0 && b.textOnly)) return v3words(f, c, (a.textOnly ? s.k : s.k + 1) + 1);
   var fd = t > 0 ? Pose3D.mix(a.fd, b.fd, t) : a.fd;
   var L = function (x, y) { return x + (y - x) * t; };
   var cam = { az: L(a.cam.az, b.cam.az) + s.az, el: Math.max(4, Math.min(86, L(a.cam.el, b.cam.el) + s.el)), dist: L(a.cam.dist, b.cam.dist),
@@ -38,6 +39,16 @@ function v3draw(card) {
   if (c.width !== w) c.width = w; if (c.height !== h) c.height = h;
   // the close-up inset only where a step asks for it (cam.inset)
   R.render(c.getContext('2d'), w, h, fd, cam, { scale: dpr, inset: !!((t > 0.5 ? b : a).cam && (t > 0.5 ? b : a).cam.inset), insetLeft: !!((t > 0.5 ? b : a).cam && (t > 0.5 ? b : a).cam.insetLeft) });
+}
+// A step the figures cannot show clearly (textOnly) gets a plain panel instead of an approximate picture.
+function v3words(f, c, n) {
+  var dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+  if (!w || !h) return;
+  if (c.width !== w) c.width = w; if (c.height !== h) c.height = h;
+  var x = c.getContext('2d'), col = getComputedStyle(f).color || '#222';
+  x.clearRect(0, 0, w, h); x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '700 ' + Math.round(20 * dpr) + 'px system-ui, sans-serif'; x.fillText('Step ' + n + ': follow the words', w / 2, h / 2 - 16 * dpr);
+  x.font = Math.round(15 * dpr) + 'px system-ui, sans-serif'; x.fillText('The 3D figures cannot show this step clearly.', w / 2, h / 2 + 14 * dpr);
 }
 function v3go(card, k) {
   var f = card.querySelector('.v3d'), s = f._s || (f._s = { k: 0, t: 0, az: 0, el: 0 });
@@ -59,8 +70,9 @@ function v3play(card) {
   function next() {
     if (f._tok !== tok) return;
     if (s.k >= n - 1) { f._playing = false; btn.textContent = 'Replay'; return; }
-    var start = null;
-    if (reduce) { s.k++; s.t = 0; v3mark(card, s.k); v3draw(card); setTimeout(next, 1700); return; }
+    var start = null, S = v3steps(card.dataset.id);
+    if (reduce || S[s.k].textOnly || S[s.k + 1].textOnly) { // no motion into or out of a words-only step
+      s.k++; s.t = 0; v3mark(card, s.k); v3draw(card); setTimeout(next, S[s.k].textOnly ? 2600 : 1700); return; }
     // The text, badges and body all switch to the next step as the motion starts.
     v3mark(card, s.k + 1);
     (function frame(ts) {

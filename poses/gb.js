@@ -15,6 +15,9 @@ const gate = (id, t) => {
   if (t.hold) return 'on hold: ' + t.hold;
   if (!TECH[id]) return 'no poses';
   if (t.s && TECH[id].steps.length !== t.s.length) return 'step count ' + TECH[id].steps.length + ' != text ' + t.s.length;
+  // one step may be words only (textOnly) when the figures cannot show it; every other frame must pass review
+  const words = TECH[id].steps.filter(d => d.textOnly).length;
+  if (words > 1) return words + ' text-only steps (at most 1)';
   const bad = [];
   Pose3D.build(TECH[id]).forEach((st, i) => {
     [[st.sol, '', st.touch], [st.via && st.via.sol, ' (via)']].forEach(([sol, tag, tc]) => {

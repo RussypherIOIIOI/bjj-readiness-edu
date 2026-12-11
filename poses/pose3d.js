@@ -229,7 +229,7 @@ function build(tech) {
     // such as a roll). It is merged onto the previous step, used only by the tween, and checked like a frame.
     var via = null;
     if (delta.via && prev) via = { sol: solveStep(mergeStep(prev, delta.via)) };
-    out.push({ spec: spec, sol: sol, hl: hl, cam: spec.cam || tech.cam, say: spec.say || {}, via: via, touch: spec.touch || null,
+    out.push({ spec: spec, sol: sol, hl: hl, cam: spec.cam || tech.cam, say: spec.say || {}, via: via, touch: spec.touch || null, textOnly: (delta && delta.textOnly) || null,
       inset: !!(delta.cam && delta.cam.inset) || !!(spec.touch && spec.touch.some(function (c) { return c.show; })) });
     prev = spec;
   });
@@ -568,7 +568,7 @@ function stepViews(built) {
     var cam = x.cam;
     if (shared && cam && cam.auto === 'card') cam = Object.assign({}, cam, { az: shared.az, el: shared.el, auto: false, norot: true, vis: shared.v });
     var c = autoCam(fds[i], cam, prev); prev = c;
-    return { fd: fds[i], cam: Object.assign({}, c, { inset: x.inset, insetLeft: !!(x.inset && x.spec.cam && x.spec.cam.insetLeft) }) }; // the inset belongs to its own step only
+    return { fd: fds[i], textOnly: x.textOnly || null, cam: Object.assign({}, c, { inset: x.inset, insetLeft: !!(x.inset && x.spec.cam && x.spec.cam.insetLeft) }) }; // the inset belongs to its own step only
   });
 }
 var API = { S: S, R: R, contacts: contacts, SEGS: SEGS, build: build, stepViews: stepViews, relax: relax, visScore: visScore, bestView: bestView, relaxStep: relaxStep, penalty: penalty, clearView: clearView, autoCam: autoCam, camPos: camPos, solveStep: solveStep, check: check, LIMBS: LIMBS, add: add, sub: sub, lerp: lerp, len: len, norm: norm };
