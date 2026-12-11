@@ -1085,7 +1085,8 @@ API.Renderer = function (THREE) {
         if (!g.visible) return;
         var u = g.userData, op = 0;
         if (on && w === 'P') op = has(cf.keep, u.key) ? 0 : has(cf.half, u.key) ? 0.35 : 0.1;
-        if (on && w === 'Y') op = cf.xall && /^Y:(sh|el|hd)[RL]-/.test(u.key || '') && !has(cf.keep, u.key) ? 0.25 : 0;
+        if (on && w === 'Y') op = (cf.xall && /^Y:(sh|el|hd)[RL]-/.test(u.key || '') && !has(cf.keep, u.key)) || has(cf.thru, u.key) ? 0.25 : 0;
+        if (on && w === 'P' && has(cf.thru, u.key)) op = 0.2;
         if (!u.m0) u.m0 = u.c.material;
         var m = op ? ghost(u.m0, op) : u.m0;
         [u.c, u.a, u.b].forEach(function (x) { x.material = m; x.castShadow = !op; });
@@ -1123,7 +1124,7 @@ API.Renderer = function (THREE) {
     if (opt.inset !== false && (cf || (focus && frameData.Y && frameData.Y.K[KEY[focus]]))) {
       var E = cf ? add(frameData.Y.K[cf.j], cf.off) : frameData.Y.K[KEY[focus]], cp = [camera.position.x, camera.position.y, camera.position.z];
       var Ec = cf && cf.cj && frameData.Y.K[cf.cj] ? add(frameData.Y.K[cf.cj], cf.coff) : E; // look at the middle of the two parts
-      var near = (cf && cf.dist) || opt.insetDist || (cf ? 125 : 95), vw = cf && cf.view, c2 = cf ? add(Ec, sub(contactView(E, frameData, vw ? [Math.sin(vw[0] * Math.PI / 180), 0, Math.cos(vw[0] * Math.PI / 180)] : norm(sub(cp, E)), near, vw ? vw[1] * Math.PI / 180 : null), E)) : clearView(E, frameData, [focus], norm(sub(cp, E)), near);
+      var near = (cf && cf.dist) || opt.insetDist || (cf ? 125 : 95), vw = cf && cf.view, va = vw ? vw[0] * Math.PI / 180 : 0, ve = vw ? vw[1] * Math.PI / 180 : 0, c2 = cf ? (vw ? add(Ec, mul([Math.sin(va) * Math.cos(ve), Math.sin(ve), Math.cos(va) * Math.cos(ve)], near)) : add(Ec, sub(contactView(E, frameData, norm(sub(cp, E)), near), E))) : clearView(E, frameData, [focus], norm(sub(cp, E)), near);
       var iw = Math.round(w * (cf ? 0.4 : 0.34)), ih = Math.round(h * (cf ? 0.44 : 0.4)), ix = opt.insetLeft ? Math.round(6 * sc) : w - iw - Math.round(6 * sc), iy = Math.round(6 * sc);
       renderer.setSize(iw, ih, false);
       camera.aspect = iw / ih; camera.updateProjectionMatrix();
@@ -1213,7 +1214,7 @@ API.frameOf = function (st) {
       if (xall) all.forEach(function (q) { if ((q.key.indexOf('P:') === 0 || /^Y:(sh|el|hd)[RL]-/.test(q.key)) && camEx.indexOf(q.key) < 0) camEx.push(q.key); });
       o.focus = { j: bj, off: sub(r.at, KY[bj]), cj: cj, coff: sub(cen, KY[cj]), say: show.say || contactName(show), skip: skip.filter(Boolean), ex: camEx,
         keep: xall ? exk.filter(function (k) { return k.indexOf('Y:') === 0; }) : exk, half: xall ? exk.filter(function (k) { return k.indexOf('P:') === 0; }) : [], xall: xall,
-        dist: show.dist || Math.max(105, ext * 3.4), view: show.view || null };
+        dist: show.dist || Math.max(105, ext * 3.4), view: show.view || null, thru: show.thru || [] };
     }
   }
   if (st.via) o.via = API.frameOf({ sol: st.via.sol, hl: st.hl });

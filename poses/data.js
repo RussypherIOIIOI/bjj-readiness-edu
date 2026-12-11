@@ -90,16 +90,21 @@ TECH['4.2-1'] = { relax: true, publish: true, n: 'Sit-up sweep', cam: { az: 300,
     { P: sweptP(1, { rh: { to: [44, 8, 108], pole: 'out' }, lh: { to: [8, 8, 108], pole: 'out' } }), Y: mountY(1), cam: { az: 270, el: 35, dist: 300, at: [26, 24, 50], norot: true }, hl: [] }
   ] };
 
-TECH['4.2-2'] = { relax: true, hold: 'right hand under the knee hidden or too high (steps 1, 4); step 2 head pivot hidden by the camera', n: 'Pendulum sweep', cam: { az: 140, el: 45, dist: 300, at: [10, 40, 0], norot: true },
+TECH['4.2-2'] = { relax: true, hold: 'review round 6 (2026-12-10): steps 1, 2, 3 and 5 pass; step 4 shows the kick into the armpit and the hand under the knee, but not the knee lifting off the mat (about 22 cm of lift is hidden by the legs around it from every angle tried, close-ups included)', n: 'Pendulum sweep', cam: { az: 20, el: 30, dist: 300, at: [10, 30, 0], norot: true },
   s: ['Grips', 'Open', 'Swing', 'Kick', 'Mount'],
   steps: [
-    { Y: guardY({ lh: { to: 'P.wristR' }, rh: { to: ['P.kneeL', [6, 10, 6]], pole: ['down', 'out'] } }), P: guardP(), hl: ['rh', 'lh'] },
+    { Y: guardY({ lh: { to: 'P.wristR' }, rh: { to: ['P.kneeL', [6, 10, 6]], pole: ['down', 'out'] } }), P: guardP(), hl: ['rh', 'lh'],
+      touch: [{ a: 'Y.handL', b: 'P:forearmR', gap: 4, say: 'your left hand on their right sleeve' }, { a: 'Y:handR', b: 'P:thighL', gap: 3, ring: 0.5, say: 'your right hand under their left knee', show: true }] },
     { Y: { at: [14, 22, -6], up: [-0.75, -0.1, 0.65], chest: { up: [-0.7, 0.25, 0.65] }, head: ['up', 'fwd'],
-        lf: { to: [44, 34, -40], pole: ['fwd', 'out'] }, rf: { knee: ['P.ribsL', [0, 4, 10]], to: ['P.hipL', [0, 0, 6]] } }, hl: [] },
-    { Y: { lf: { to: [38, 9, -76], pole: ['fwd', 'out'], toe: 'fwd' } }, hl: ['lf'] },
-    { Y: { rf: { to: ['P.armpitL', [0, 4, 4]], pole: ['fwd', 'out'] } },
-      P: { at: [40, 46, -6], up: [-0.1, 1, -0.5], lf: { knee: [22, 22, 20], to: [52, 14, 22], toe: '+x' } }, hl: ['rf', 'rh'] },
-    { P: sweptP(-1), Y: mountY(-1), cam: MT(-1), hl: ['rf', 'lf'] }
+        lf: { to: [44, 34, -40], pole: ['fwd', 'out'] }, rf: { knee: ['P.ribsL', [0, 4, 10]], to: ['P.hipL', [0, 0, 6]] } }, hl: ['rh'],
+      cam: { az: 20, el: 55, dist: 320, at: [14, 26, 0], norot: true } },
+    { Y: { lf: { to: [38, 7, -76], pole: ['fwd', 'out'], toe: 'fwd' } }, hl: ['lf'], cam: { az: 240, el: 15, dist: 330, at: [14, 24, -24], norot: true },
+      touch: [{ a: 'Y:footL', b: 'mat', gap: 4, say: 'your left leg swings wide to the mat' }] },
+    { Y: { rh: { to: ['P.kneeL', [0, -9, -2]], pole: ['down', 'out'] }, rf: { to: ['P.armpitL', [0, 4, 4]], pole: ['fwd', 'out'] }, lf: { to: [38, 7, -76], pole: ['fwd', 'out'], toe: 'fwd' } },
+      P: { at: [40, 48, -6], up: [-0.1, 1, -0.5], lf: { knee: [1, 22, 24], to: [44, 7, 26], toe: '+x', exact: true } }, hl: ['rf', 'rh'], cam: { az: 30, el: 8, dist: 340, at: [18, 36, 0], norot: true },
+      touch: [{ a: 'Y:footR', b: 'P.armpitL', gap: 6, say: 'your right foot drives into their left armpit' }, { a: 'Y:handR', b: 'P:thighL', gap: 4, say: 'your hand lifts their knee off the mat' }] },
+    { P: sweptP(-1, { rh: { to: [-8, 8, -78], pole: 'out' }, lh: { to: [44, 8, -108], pole: 'out' } }), Y: mountY(-1, { lh: { to: 'P.wristR', pole: ['out', 'down'] } }), hl: ['lh'], cam: { az: 235, el: 40, dist: 300, at: [20, 22, -62], norot: true },
+      touch: [{ a: 'Y.handL', b: 'P:forearmR', gap: 4, say: 'your left hand still pins their right sleeve' }] }
   ] };
 
 // ---------- 7.1 Closed guard submissions ----------
@@ -115,7 +120,7 @@ TECH['7.1-0'] = { relax: true, hold: 'four fingers inside and the forearm blades
       Y: { rh: { to: ['P.nb', [10, 6, -3], 'L'], elbow: ['Y.ribsR', [0, 6, 6]] }, lh: { to: ['P.nb', [-10, 6, -3], 'L'], elbow: ['Y.ribsL', [0, 6, 6]] } }, hl: ['rh', 'lh'], cam: { az: 22, el: 24, dist: 300, at: [10, 40, 0], norot: true, inset: true } }
   ] };
 
-TECH['7.1-1'] = { relax: true, hold: 'contacts met after solving (leg over the head was on the wrong side as authored); step 4 still does not read from the main camera and the step 4-5 close-ups are crowded', n: 'Straight armbar from closed guard', cam: { az: 30, el: 30, dist: 300, at: [10, 40, -4], norot: true },
+TECH['7.1-1'] = { relax: true, hold: 'contacts met after solving, but the pose is wrong (2026-12-10 check from 8 angles): in steps 4-5 your right foot points straight up instead of lying across their back, and their head sits beside your head instead of by your hips under your left leg; needs a re-pose of the folded finish (hips at their right shoulder, knees to your chest, shins hooked down over their head and back)', n: 'Straight armbar from closed guard', cam: { az: 30, el: 30, dist: 300, at: [10, 40, -4], norot: true },
   s: ['Control', 'Foot on the hip', 'Pivot', 'Leg over the head', 'Finish'],
   steps: [
     { Y: guardY({ rh: { to: 'P.wristR' }, lh: { to: 'P.elbowR' } }), P: guardP({ rh: { to: ['Y.chest', [0, 4, 0]] } }), hl: ['rh', 'lh'],
