@@ -52,29 +52,29 @@ TECH['4.1-0'] = { relax: true, publish: true, n: 'Pulling to the closed guard us
   ] };
 
 // ---------- 4.2 Closed guard sweeps ----------
-TECH['4.2-0'] = { relax: true, hold: 'review round 4 (2026-12-10): step 3 and the step 5 close-up pass; step 1 sleeve grip hidden behind your forearm, step 2 hip-out and shin hidden by the partner, step 4 forward lean and posted hand do not read, step 5 bottom leg hidden in the main view', n: 'Scissor sweep', cam: { az: 205, el: 24, dist: 300, at: [12, 36, 0], norot: true },
+TECH['4.2-0'] = { relax: true, hold: 'review round 7 (2026-12-10): steps 1, 3, 6 and the step 5 close-up pass; step 2 shin reads as running up their chest and the hip-out does not show; step 4 shin is sandwiched between the two torsos (x-ray close-up added, untested by review, still murky); step 5 main view hides the top leg behind them', n: 'Scissor sweep', cam: { az: 205, el: 24, dist: 300, at: [12, 36, 0], norot: true },
   s: ['Grips', 'Angle', 'Leg', 'Load', 'Scissor', 'Mount'],
   steps: [
     { Y: guardY({ lh: { to: 'P.wristR' } }), P: guardP({ rh: { to: ['Y.hipL', [0, 4, 0]], pole: ['down', 'out'] } }), hl: ['rh', 'lh'], cam: { az: 215, el: 42, dist: 300, at: [12, 36, 0], norot: true },
       touch: [{ a: 'Y.handR', b: 'P.collarR', gap: 6, say: 'your right hand in their collar' }, { a: 'Y.handL', b: 'P:forearmR', gap: 4, say: 'your left hand on their right sleeve' }] },
-    { Y: { at: [0, 16, 14], up: [-1, 0, 0.22], fwd: [0, 0.45, -0.9], chest: { up: [-1, 0.35, 0.1], fwd: [0, 0.55, -0.85] }, head: ['up', 'fwd'],
+    { Y: { at: [0, 16, 16], up: [-1, 0, 0.75], fwd: [0.3, 0.45, -0.85], chest: { up: [-1, 0.35, 0.6], fwd: [0.3, 0.55, -0.8] }, head: ['up', 'fwd'],
         rf: { knee: ['P.ribsL', [0, 0, 8]], to: ['P.hipFrontR', [0, 0, -6]] },
         lf: { to: [24, 7, -40], pole: ['fwd', 'out'] } },
       P: { at: [44, 44, 0], up: [-0.55, 1, 0], rh: { to: ['Y.ribsL', [0, 10, 0]], pole: ['down', 'out'] }, lh: { to: ['Y.ribsR', [0, 10, 0]], pole: ['down', 'out'] } }, hl: ['rf'],
-      cam: { az: 228, el: 14, dist: 290, at: [16, 32, 0], norot: true },
-      touch: [{ a: 'Y:shinR', b: 'P:belly', gap: 3, side: ['P', 'fwd'], align: ['P', 'right', 0.7], say: 'your right shin across their belly', show: true }] },
+      cam: { az: 300, el: 50, dist: 300, at: [10, 30, 4], norot: true, insetLeft: true },
+      touch: [{ a: 'Y:shinR', b: 'P:belly', gap: 3, side: ['P', 'fwd'], align: ['P', 'right', 0.7], say: 'your right shin across their belly', show: true, xray: 'all', view: [90, 35] }] },
     { Y: { lf: { knee: [10, 8, -30], to: [40, 7, -32], pole: 'fwd', toe: '+x' } }, hl: ['lf'], cam: { az: 135, el: 24, dist: 290, at: [16, 30, -10], norot: true },
       touch: [{ a: 'Y:shinL', b: 'mat', flat: true, gap: 4, say: 'your left leg flat on the mat' }, { a: 'Y:shinL', b: 'P.kneeR', gap: 4, say: 'your left leg against their right knee', show: true }] },
-    { P: { at: [33, 42, 4], up: [-1.35, 1, 0.12], lh: { to: [-16, 6, 30], pole: ['down', 'out'] } }, hl: ['rh', 'lh'], cam: { az: 170, el: 16, dist: 290, at: [12, 34, 0], norot: true, insetLeft: true },
-      touch: [{ a: 'Y:shinR', b: 'P:belly', gap: 2, side: ['P', 'fwd'], ring: 0.5, say: 'their weight on your right shin', show: true }] },
+    { Y: { at: [0, 16, 14], up: [-1, 0, 0.22], fwd: [0, 0.45, -0.9], chest: { up: [-1, 0.35, 0.1], fwd: [0, 0.55, -0.85] } }, P: { at: [33, 42, 4], up: [-1.35, 1, 0.12], lh: { to: [-16, 6, 30], pole: ['down', 'out'] } }, hl: ['rh', 'lh'], cam: { az: 0, el: 30, dist: 290, at: [16, 34, 0], norot: true },
+      touch: [{ a: 'Y:shinR', b: 'P:belly', gap: 2, side: ['P', 'fwd'], ring: 0.5, say: 'their weight on your right shin', show: true, xray: 'all', view: [90, 35] }] },
     { P: { at: [28, 32, -22], up: [-0.5, 0.75, -1.0], rf: { knee: [12, 18, -42], to: [44, 10, -40], toe: '+x' }, lf: { knee: [26, 8, 4], to: [58, 6, 10], toe: '+x' }, lh: { to: ['Y.chest', [0, 8, 0]], pole: ['down', 'out'] } },
       Y: { at: [4, 16, 8], rf: { knee: ['P.ribsL', [0, 10, 8]], to: ['P.belly', [0, 0, -4]] }, lf: { knee: [-6, 8, -44], to: [26, 9, -52], pole: 'fwd', toe: '+x' } }, hl: ['rf', 'lf'],
       touch: [{ a: 'Y:shinL', b: 'P.kneeR', gap: 3, side: ['P', ['right', 'back']], cos: 0.2, say: 'your left calf behind their right knee', show: true }, { a: 'Y:shinR', b: 'P:torso', gap: 4, say: 'your right shin on their body' }],
-      cam: { az: 90, el: 52, dist: 330, at: [18, 26, -16], fixed: true } },
-    { P: sweptP(-1), Y: mountY(-1), hl: ['rf', 'lf'], cam: { az: 90, el: 30, dist: 320, at: [22, 26, -34], fixed: true } }
+      cam: { az: 150, el: 40, dist: 330, at: [18, 26, -16], fixed: true, insetLeft: true } },
+    { P: sweptP(-1, { rh: { to: [8, 8, -108], pole: 'out' }, lh: { to: [44, 8, -108], pole: 'out' } }), Y: mountY(-1), hl: [], cam: { az: 270, el: 35, dist: 300, at: [26, 24, -50], fixed: true } }
   ] };
 
-TECH['4.2-1'] = { relax: true, hold: 'review (2026-12-10): steps 1-2 pass; step 3 clamp does not read as a wrap above the elbow, step 4 trapped arm and hips hidden; step 5 mount re-posed since review (lower, leaning forward), needs a new review', n: 'Sit-up sweep', cam: { az: 300, el: 30, dist: 300, at: [10, 40, 0], norot: true },
+TECH['4.2-1'] = { relax: true, publish: true, n: 'Sit-up sweep', cam: { az: 300, el: 30, dist: 300, at: [10, 40, 0], norot: true },
   s: ['Trigger', 'Sit up', 'Reach', 'Bump', 'Mount'],
   steps: [
     { Y: guardY({ rh: { to: 'P.sleeveL' }, lh: { to: 'P.sleeveR' } }), P: postureP(), hl: [] },
@@ -82,12 +82,12 @@ TECH['4.2-1'] = { relax: true, hold: 'review (2026-12-10): steps 1-2 pass; step 
         rf: { to: [26, 7, 34], pole: ['fwd', 'out'] }, lf: { to: [24, 7, -24], pole: ['fwd', 'out'] },
         lh: { to: [-34, 6, -26], pole: ['back', 'out'] } },
       touch: [{ a: 'Y:handL', b: 'mat', gap: 2, say: 'your left hand posted on the mat' }] },
-    { Y: { rh: { to: ['P.tricepL', [0, -4, -12], 'L'], elbow: ['P.shoulderL', [0, 14, -4], 'L'] } }, hl: ['rh'], cam: { az: 300, el: 30, dist: 300, at: [10, 40, 0], norot: true, insetLeft: true },
+    { Y: { rh: { to: ['P.tricepL', [0, -4, -12], 'L'], elbow: ['P.shoulderL', [0, 14, -4], 'L'] } }, hl: ['rh'], cam: { az: 10, el: 12, dist: 260, at: [22, 52, 12], norot: true },
       touch: [{ a: 'Y.elbowR', b: 'P.shoulderL', gap: 8, side: ['W', '+y'], cos: 0.4, say: 'your right elbow over their left shoulder' },
-        { a: 'Y:forearmR', b: 'P:upperarmL', gap: 3, say: 'your right arm clamps their arm above the elbow', show: true }] },
-    { Y: { at: [16, 40, 8], up: [-0.1, 1, -0.35] }, P: { at: [52, 40, 22], up: [0.6, 1, 0.9] }, hl: ['rf', 'lf'], cam: { az: 25, el: 24, dist: 300, at: [24, 40, 10], norot: true, insetLeft: true },
-      touch: [{ a: 'Y:hips', b: 'P:hips', gap: 3, say: 'your hips drive into theirs', show: true }] },
-    { P: sweptP(1), Y: mountY(1), cam: { az: 300, el: 32, dist: 300, at: [26, 30, 34], norot: true }, hl: ['rf', 'lf'] }
+        { a: 'Y:forearmR', b: 'P:upperarmL', gap: 3, say: 'your right arm clamps their arm above the elbow' }] },
+    { Y: { at: [24, 46, 10], up: [0.15, 1, 0.1], lh: { to: [-2, 6, -28], pole: ['back', 'out'] }, rf: { to: [26, 9, 34], pole: ['fwd', 'out'], toe: '+y' }, lf: { to: [24, 9, -24], pole: ['fwd', 'out'], toe: '+y' } }, P: { at: [54, 42, 24], up: [0.6, 1, 0.9], lh: { to: ['Y.ribsR', [8, 2, -8]], pole: ['down', 'out'] } }, hl: [], cam: { az: 300, el: 24, dist: 300, at: [28, 40, 10], norot: true },
+      touch: [{ a: 'Y:hips', b: 'P:hips', gap: 3, say: 'your hips drive into theirs' }, { a: 'Y:forearmR', b: 'P:upperarmL', gap: 3, say: 'their left arm still clamped under your right arm' }, { a: 'P:forearmL', b: 'Y:torso', gap: 4, say: 'their left arm pinned to your side' }] },
+    { P: sweptP(1, { rh: { to: [44, 8, 108], pole: 'out' }, lh: { to: [8, 8, 108], pole: 'out' } }), Y: mountY(1), cam: { az: 270, el: 35, dist: 300, at: [26, 24, 50], norot: true }, hl: [] }
   ] };
 
 TECH['4.2-2'] = { relax: true, hold: 'right hand under the knee hidden or too high (steps 1, 4); step 2 head pivot hidden by the camera', n: 'Pendulum sweep', cam: { az: 140, el: 45, dist: 300, at: [10, 40, 0], norot: true },

@@ -400,7 +400,7 @@ function clearView(E, fd, skip, pref, dist) {
   return best.c;
 }
 // Camera position for a close-up of contact point E: no body part between, except the parts touching E.
-function contactView(E, fd, pref, dist) {
+function contactView(E, fd, pref, dist, el0) {
   var ex = (fd.focus && fd.focus.ex) || [], ps = partsAll(fd).filter(function (q) { return ex.indexOf(q.key) < 0; }), best = null;
   var az0 = Math.atan2(pref[0], pref[2]);
   for (var ia = -6; ia <= 6; ia++) for (var el = 0.25; el <= 1.45; el += 0.3) {
@@ -408,7 +408,7 @@ function contactView(E, fd, pref, dist) {
     var C = add(E, mul(d, dist)), blocked = 0;
     ps.forEach(function (q) { var m = segDist(E, C, q.a, q.b); if (m < q.r + 2) blocked += 1 + (q.r + 2 - m) / 4; });
     if (C[1] < 10) blocked += 5;
-    var sc = blocked + Math.abs(ia) * 0.12;
+    var sc = blocked + Math.abs(ia) * 0.12 + (el0 != null ? Math.abs(el - el0) * 0.6 : 0);
     if (!best || sc < best.s) best = { s: sc, c: C };
   }
   return best.c;
@@ -696,18 +696,27 @@ API.Renderer = function (THREE) {
   }
   // Contact close-ups: the partner's parts that make the contact stay solid; the rest of them turns see-through.
   var GHOST = {};
-  function ghost(m) { var id = m.uuid; if (!GHOST[id]) { GHOST[id] = m.clone(); GHOST[id].transparent = true; GHOST[id].opacity = 0.28; GHOST[id].depthWrite = false; } return GHOST[id]; }
-  function xray(on, ex) {
-    var f = figs.P; if (!f) return false;
-    f.caps.forEach(function (g) {
-      if (!g.visible) return;
-      var u = g.userData, keep = !on || (ex || []).indexOf(u.key) >= 0 || (ex || []).indexOf((u.key || '').replace(/^P:(\w+)-(\w+)$/, 'P:$2-$1')) >= 0;
-      if (!u.m0) u.m0 = u.c.material;
-      var m = keep ? u.m0 : ghost(u.m0);
-      [u.c, u.a, u.b].forEach(function (x) { x.material = m; x.castShadow = keep; });
-      if (u.oc) { u.oa.visible = u.ob.visible = keep; u.oc.visible = keep && u.c.visible; }
-      if (!on) u.m0 = null;
+  function ghost(m, op) { var id = m.uuid + ':' + (op || 0.28); if (!GHOST[id]) { GHOST[id] = m.clone(); GHOST[id].transparent = true; GHOST[id].opacity = op || 0.28; GHOST[id].depthWrite = false; } return GHOST[id]; }
+  // cf: the close-up focus. Partner parts in cf.keep stay solid, cf.half are half see-through (the named part when
+  // xray is 'all'), the rest see-through; your arms (cf.gY) also go see-through when xray is 'all'.
+  function xray(on, cf) {
+    if (!figs.P) return false;
+    var has = function (list, key) { return (list || []).indexOf(key) >= 0 || (list || []).indexOf((key || '').replace(/^(\w):(\w+)-(\w+)$/, '$1:$3-$2')) >= 0; };
+    ['P', 'Y'].forEach(function (w) {
+      var f = figs[w]; if (!f) return;
+      f.caps.forEach(function (g) {
+        if (!g.visible) return;
+        var u = g.userData, op = 0;
+        if (on && w === 'P') op = has(cf.keep, u.key) ? 0 : has(cf.half, u.key) ? 0.35 : 0.1;
+        if (on && w === 'Y') op = cf.xall && /^Y:(sh|el|hd)[RL]-/.test(u.key || '') && !has(cf.keep, u.key) ? 0.25 : 0;
+        if (!u.m0) u.m0 = u.c.material;
+        var m = op ? ghost(u.m0, op) : u.m0;
+        [u.c, u.a, u.b].forEach(function (x) { x.material = m; x.castShadow = !op; });
+        if (u.oc) { u.oa.visible = u.ob.visible = !op; u.oc.visible = !op && u.c.visible; }
+        if (!on) u.m0 = null;
+      });
     });
+    var f = figs.P;
     [f.belt, f.hair, f.nose].forEach(function (x) { x.material = on ? ghost(x.userData.m0 || (x.userData.m0 = x.material)) : (x.userData.m0 || x.material); });
     return true;
   }
@@ -737,14 +746,14 @@ API.Renderer = function (THREE) {
     if (opt.inset !== false && (cf || (focus && frameData.Y && frameData.Y.K[KEY[focus]]))) {
       var E = cf ? add(frameData.Y.K[cf.j], cf.off) : frameData.Y.K[KEY[focus]], cp = [camera.position.x, camera.position.y, camera.position.z];
       var Ec = cf && cf.cj && frameData.Y.K[cf.cj] ? add(frameData.Y.K[cf.cj], cf.coff) : E; // look at the middle of the two parts
-      var near = (cf && cf.dist) || opt.insetDist || (cf ? 125 : 95), c2 = cf ? add(Ec, sub(contactView(E, frameData, norm(sub(cp, E)), near), E)) : clearView(E, frameData, [focus], norm(sub(cp, E)), near);
+      var near = (cf && cf.dist) || opt.insetDist || (cf ? 125 : 95), vw = cf && cf.view, c2 = cf ? add(Ec, sub(contactView(E, frameData, vw ? [Math.sin(vw[0] * Math.PI / 180), 0, Math.cos(vw[0] * Math.PI / 180)] : norm(sub(cp, E)), near, vw ? vw[1] * Math.PI / 180 : null), E)) : clearView(E, frameData, [focus], norm(sub(cp, E)), near);
       var iw = Math.round(w * (cf ? 0.4 : 0.34)), ih = Math.round(h * (cf ? 0.44 : 0.4)), ix = opt.insetLeft ? Math.round(6 * sc) : w - iw - Math.round(6 * sc), iy = Math.round(6 * sc);
       renderer.setSize(iw, ih, false);
       camera.aspect = iw / ih; camera.updateProjectionMatrix();
       camera.position.set(c2[0], c2[1], c2[2]); camera.lookAt(Ec[0], Ec[1], Ec[2]);
       // contact close-ups see through the partner (x-ray), so a shin across their belly or a calf
       // behind their knee shows even when their body is in front of it
-      var xr = cf && figs.P ? xray(true, cf.ex) : null;
+      var xr = cf && figs.P ? xray(true, cf) : null;
       renderer.render(scene, camera);
       if (xr) xray(false);
       ctx2d.save();
@@ -821,7 +830,13 @@ API.frameOf = function (st) {
       pts.forEach(function (q) { ext = Math.max(ext, len(sub(q, cen))); });
       ext += Math.max(r.A.r, r.B.r);
       var cj = null, cd = 1e9; Object.keys(KY).forEach(function (n) { var dd = len(sub(KY[n], cen)); if (dd < cd) { cd = dd; cj = n; } });
-      o.focus = { j: bj, off: sub(r.at, KY[bj]), cj: cj, coff: sub(cen, KY[cj]), say: show.say || contactName(show), skip: skip.filter(Boolean), ex: exk, dist: show.dist || Math.max(105, ext * 3.4) };
+      // xray 'all': for a contact sandwiched between the bodies, the partner (the named part half see-through) and your arms
+      // go see-through, so the camera may look through them
+      var xall = show.xray === 'all', camEx = exk.slice(), gY = [];
+      if (xall) all.forEach(function (q) { if ((q.key.indexOf('P:') === 0 || /^Y:(sh|el|hd)[RL]-/.test(q.key)) && camEx.indexOf(q.key) < 0) camEx.push(q.key); });
+      o.focus = { j: bj, off: sub(r.at, KY[bj]), cj: cj, coff: sub(cen, KY[cj]), say: show.say || contactName(show), skip: skip.filter(Boolean), ex: camEx,
+        keep: xall ? exk.filter(function (k) { return k.indexOf('Y:') === 0; }) : exk, half: xall ? exk.filter(function (k) { return k.indexOf('P:') === 0; }) : [], xall: xall,
+        dist: show.dist || Math.max(105, ext * 3.4), view: show.view || null };
     }
   }
   if (st.via) o.via = API.frameOf({ sol: st.via.sol, hl: st.hl });
