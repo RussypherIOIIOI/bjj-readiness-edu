@@ -193,6 +193,7 @@ function mergeStep(prev, delta) {
   next.hl = delta && delta.hl;
   next.say = delta && delta.say;
   next.touch = delta && delta.touch; // contacts belong to their own step
+  next.lift = (delta && delta.lift) || null; // so does permission to be off the mat
   return next;
 }
 
@@ -203,7 +204,7 @@ function solveStep(spec) {
     ctx.final = pass === 2;
     order.forEach(function (w) { if (spec[w]) res[w] = solveFigure(w, spec[w], ctx); });
   }
-  res.lm = ctx.lm; res.warn = ctx.warn;
+  res.lm = ctx.lm; res.warn = ctx.warn; res.lift = spec.lift || null;
   return res;
 }
 
@@ -231,7 +232,7 @@ function build(tech) {
     // such as a roll). It is merged onto the previous step, used only by the tween, and checked like a frame.
     // A list of vias is passed through in order, each merged onto the one before.
     var via = null, vp = prev;
-    if (delta.via && prev) via = [].concat(delta.via).map(function (v) { vp = mergeStep(vp, v); return { sol: solveStep(vp) }; });
+    if (delta.via && prev) via = [].concat(delta.via).map(function (v) { vp = mergeStep(vp, v); vp.lift = v.lift || { Y: 'all', P: 'all' }; return { sol: solveStep(vp) }; }); // mid-move: blendFloat judges these
     out.push({ spec: spec, sol: sol, hl: hl, cam: spec.cam || tech.cam, say: spec.say || {}, via: via, touch: spec.touch || null, textOnly: (delta && delta.textOnly) || null, cut: (delta && delta.cut) || null,
       inset: !!(delta.cam && delta.cam.inset) || !!(spec.touch && spec.touch.some(function (c) { return c.show; })) });
     prev = spec;
@@ -354,6 +355,23 @@ function armThrough(KY, KP) {
   return out;
 }
 
+// A body lying on its back rests on the mat: shoulders within 4 cm of it, hips within 6 cm.
+// A step where the body really is off the mat (a bridge, hips raised for an armbar, a fall) says so:
+//   lift: { Y: 'hips' } allows raised hips, lift: { Y: 'all' } allows everything.
+function floats(sol) {
+  var out = [];
+  ['Y', 'P'].forEach(function (w) {
+    var o = sol[w]; if (!o) return;
+    var K = o.K, c = o.frames.chest, ok = sol.lift && sol.lift[w];
+    if (ok === 'all' || c.fwd[1] < 0.7 || Math.abs(c.up[1]) > 0.45) return;
+    var sh = Math.min(K.nb[1] - R.ch, K.shR[1] - R.shBar, K.shL[1] - R.shBar);
+    var hp = Math.min(K.pelvis[1] - R.ab, K.hipR[1] - R.hipBar, K.hipL[1] - R.hipBar);
+    if (sh > 0) out.push({ w: w, n: 'shoulders', v: sh, over: sh, bad: sh > 4 }); // the solver aims lower than the check
+    if (hp > 1.5 && ok !== 'hips') out.push({ w: w, n: 'hips', v: hp, over: hp - 1.5, bad: hp > 6 });
+  });
+  return out;
+}
+
 function check(sol, touch) {
   var w = sol.warn.slice();
   ['Y', 'P'].forEach(function (k) {
@@ -372,6 +390,7 @@ function check(sol, touch) {
     armThrough(sol.Y.K, sol.P.K).forEach(function (o) { w.push(o.n); });
   }
   contacts(sol, touch).forEach(function (r) { if (r.msg) w.push(r.msg); });
+  floats(sol).forEach(function (o) { if (o.bad) w.push(o.w + ' ' + o.n + ' float ' + o.v.toFixed(0) + ' cm above the mat'); });
   return w;
 }
 
@@ -501,6 +520,7 @@ function penalty(sol, touch) {
     armThrough(sol.Y.K, sol.P.K).forEach(function (o) { p += 2 * (o.v + 2) * (o.v + 2); });
   }
   contacts(sol, touch).forEach(function (r) { if (r.err > 0) p += 3 * (r.err + 1) * (r.err + 1); });
+  floats(sol).forEach(function (o) { p += 3 * o.over * o.over; });
   return p;
 }
 // Find per-step body adjustments {Y: {d, r}, P: {d, r}} (cm, radians) that remove overlaps, floor
@@ -574,7 +594,7 @@ function stepViews(built) {
     return { fd: fds[i], textOnly: x.textOnly || null, cut: x.cut || null, cam: Object.assign({}, c, { inset: x.inset, insetLeft: !!(x.inset && x.spec.cam && x.spec.cam.insetLeft) }) }; // the inset belongs to its own step only
   });
 }
-var API = { S: S, R: R, contacts: contacts, SEGS: SEGS, build: build, stepViews: stepViews, relax: relax, visScore: visScore, bestView: bestView, relaxStep: relaxStep, penalty: penalty, clearView: clearView, autoCam: autoCam, camPos: camPos, solveStep: solveStep, check: check, LIMBS: LIMBS, add: add, sub: sub, lerp: lerp, len: len, norm: norm };
+var API = { floats: floats, S: S, R: R, contacts: contacts, SEGS: SEGS, build: build, stepViews: stepViews, relax: relax, visScore: visScore, bestView: bestView, relaxStep: relaxStep, penalty: penalty, clearView: clearView, autoCam: autoCam, camPos: camPos, solveStep: solveStep, check: check, LIMBS: LIMBS, add: add, sub: sub, lerp: lerp, len: len, norm: norm };
 
 // ---------------- Renderer (browser, three.js r128) ----------------
 API.Renderer = function (THREE) {
@@ -951,14 +971,43 @@ API.mix = function (a, b, t) {
 // The two bodies passing through each other while Play blends step a into step b (both from build()).
 // Same limits as check() on a still frame, plus BLEND_SLACK cm, because a brief brush in motion does not read as a fault.
 // Steps that Play cuts into or out of (cut, textOnly) have no blend. Returns the worst moment of each pair of parts.
-function withFeet(K) { return parts(K).concat([{ a: K.anR, b: K.toR, r: R.ft, n: 'R foot' }, { a: K.anL, b: K.toL, r: R.ft, n: 'L foot' }]); }
+function withFeet(K) { return parts(K).concat([{ a: K.shL, b: K.shR, r: R.shBar, n: 'shoulders' }, { a: K.anR, b: K.toR, r: R.ft, n: 'R foot' }, { a: K.anL, b: K.toL, r: R.ft, n: 'L foot' }]); }
 var BLEND_SLACK = 2, BLEND_STEPS = 60; // a limb can brush past within 1/30 of a blend, so sample finely
+// Which side of each other two crossing arms are on: +1 or -1 while the bones cross, 0 while they don't.
+// A change of sign between two samples means one arm went through the other. The last 7% (the palm) is left out: a grip sits there.
+var ARMS = [['shR', 'elR', 'R upper arm', 1], ['elR', 'hdR', 'R forearm', 0.93], ['shL', 'elL', 'L upper arm', 1], ['elL', 'hdL', 'L forearm', 0.93]];
+function armSides(fd) {
+  var out = [];
+  ARMS.forEach(function (x) { ARMS.forEach(function (y) {
+    var KY = fd.Y.K, KP = fd.P.K, p = KY[x[0]], q = KP[y[0]], u = sub(KY[x[1]], p), v = sub(KP[y[1]], q), r = sub(q, p);
+    var n = cross(u, v), nn = dot(n, n), s = nn > 1 ? dot(cross(r, v), n) / nn : -1, t = nn > 1 ? dot(cross(r, u), n) / nn : -1, d = nn > 1 ? dot(r, n) / Math.sqrt(nn) : 0;
+    var on = s > 0.02 && s < x[3] && t > 0.02 && t < y[3] && Math.abs(d) < 12;
+    out.push({ n: 'your ' + x[2] + ' goes through their ' + y[2], side: on ? (d > 0 ? 1 : -1) : 0 });
+  }); });
+  return out;
+}
+function armPress(fd) {
+  var out = [];
+  [['Y', 'P', 'your ', 'their '], ['P', 'Y', 'their ', 'your ']].forEach(function (q) {
+    var T = withFeet(fd[q[1]].K).filter(function (p) { return /^(belly|chest|shoulders|head)$/.test(p.n); });
+    parts(fd[q[0]].K).filter(function (p) { return /arm$/.test(p.n); }).forEach(function (x) {
+      T.forEach(function (y) { out.push({ n: q[2] + x.n + ' / ' + q[3] + y.n, v: x.r + y.r - segDist(x.a, x.b, y.a, y.b) }); });
+    });
+  });
+  return out;
+}
 API.blendCheck = function (a, b) {
   if (b.cut || a.textOnly || b.textOnly || !a.sol.Y || !a.sol.P || !b.sol.Y || !b.sol.P) return [];
   var A = API.frameOf(a), B = API.frameOf(b), worst = {};
   var note = function (n, over, t) { if (over > BLEND_SLACK && (!worst[n] || over > worst[n].over)) worst[n] = { n: n, over: over, t: t }; };
+  // An arm that clamps or pushes may press into the other body, but no deeper part-way than 5 cm or than in either step.
+  var pa = armPress(A), pb = armPress(B), sides = armSides(A);
   for (var i = 1; i < BLEND_STEPS; i++) {
     var t = i / BLEND_STEPS, m = API.mix(A, B, t), ps = withFeet(m.P.K);
+    var sd = armSides(m);
+    sd.forEach(function (o, j) { if (o.side * sides[j].side < 0) note(o.n, 6, t); });
+    sides = sd;
+    armPress(m).forEach(function (o, j) { note(o.n + ' (pressed in)', o.v - Math.max(5, pa[j].v, pb[j].v), t); });
     withFeet(m.Y.K).forEach(function (x) { ps.forEach(function (y) {
       if (/arm/.test(x.n) && /arm/.test(y.n)) return; // arms may grip arms; armThrough covers the rest
       note('your ' + x.n + ' / their ' + y.n, (x.r + y.r) * 0.5 - segDist(x.a, x.b, y.a, y.b), t);
@@ -990,16 +1039,31 @@ function torsoSink(K) {
   return [['pelvis', R.ab], ['mid', R.ab], ['nb', R.ch], ['shR', R.shBar], ['shL', R.shBar], ['hipR', R.hipBar], ['hipL', R.hipBar], ['head', S.headR]]
     .reduce(function (m, q) { return Math.max(m, q[1] - K[q[0]][1]); }, 0);
 }
+// A body that lies on its back on the mat in both steps stays down while Play moves between them.
+function rests(sol, w) {
+  return sol[w] && sol[w].frames.chest.fwd[1] > 0.7 && Math.abs(sol[w].frames.chest.up[1]) < 0.45 && !floats({ Y: w === 'Y' && sol.Y, P: w === 'P' && sol.P }).some(function (o) { return o.bad; });
+}
+// How far the lowest point of the torso is above the mat: sitting, lying or rolling, the body weight rests there.
+function torsoGap(K) {
+  return [['pelvis', R.ab], ['mid', R.ab], ['nb', R.ch], ['shR', R.shBar], ['shL', R.shBar], ['hipR', R.hipBar], ['hipL', R.hipBar]]
+    .reduce(function (m, q) { return Math.min(m, K[q[0]][1] - q[1]); }, 1e9);
+}
 API.ownCheck = function (a, b) {
   if (b.cut || a.textOnly || b.textOnly) return [];
   var A = API.frameOf(a), B = API.frameOf(b), worst = {};
-  var who = ['Y', 'P'].filter(function (w) { return A[w] && B[w]; }), ends = {};
-  who.forEach(function (w) { var p = ownOver(A[w].K), q = ownOver(B[w].K); ends[w] = p.map(function (v, i) { return Math.max(0, v, q[i]); }); ends[w].sink = Math.max(torsoSink(A[w].K), torsoSink(B[w].K)); });
+  var who = ['Y', 'P'].filter(function (w) { return A[w] && B[w]; }), ends = {}, down = {}, sat = {};
+  who.forEach(function (w) { down[w] = rests(a.sol, w) && rests(b.sol, w); sat[w] = Math.max(torsoGap(A[w].K), torsoGap(B[w].K)) <= 5; var p = ownOver(A[w].K), q = ownOver(B[w].K); ends[w] = p.map(function (v, i) { return Math.max(0, v, q[i]); }); ends[w].sink = Math.max(torsoSink(A[w].K), torsoSink(B[w].K)); });
   for (var i = 1; i < BLEND_STEPS; i++) {
     var t = i / BLEND_STEPS, m = API.mix(A, B, t);
     who.forEach(function (w) {
       var sk = torsoSink(m[w].K) - ends[w].sink, sn = (w === 'Y' ? 'your' : 'their') + ' torso / the mat';
       if (sk > BLEND_SLACK && (!worst[sn] || sk > worst[sn].over)) worst[sn] = { n: sn, over: sk, t: t };
+      var tg = torsoGap(m[w].K) - 5, tn = (w === 'Y' ? 'your' : 'their') + ' whole torso lifts off the mat';
+      if (sat[w] && tg > BLEND_SLACK && (!worst[tn] || tg > worst[tn].over)) worst[tn] = { n: tn, over: tg, t: t };
+      if (down[w]) floats(m).forEach(function (o) {
+        var fn = (w === 'Y' ? 'your ' : 'their ') + o.n + ' lift off the mat', ov = o.v - (o.n === 'hips' ? 6 : 4);
+        if (o.w === w && ov > BLEND_SLACK && (!worst[fn] || ov > worst[fn].over)) worst[fn] = { n: fn, over: ov, t: t };
+      });
       ownOver(m[w].K).forEach(function (v, j) {
       var over = v - ends[w][j], n = (w === 'Y' ? 'your ' : 'their ') + OWN[j][0] + ' / own ' + OWN[j][1];
       if (over > BLEND_SLACK && (!worst[n] || over > worst[n].over)) worst[n] = { n: n, over: over, t: t };

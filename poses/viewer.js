@@ -32,7 +32,7 @@ function v3draw(card) {
   if (a.textOnly || (t > 0 && b.textOnly)) return v3words(f, c, (a.textOnly ? s.k : s.k + 1) + 1);
   var fd = t > 0 ? Pose3D.mix(a.fd, b.fd, t) : a.fd;
   var L = function (x, y) { return x + (y - x) * t; };
-  var cam = { az: L(a.cam.az, b.cam.az) + s.az, el: Math.max(4, Math.min(86, L(a.cam.el, b.cam.el) + s.el)), dist: L(a.cam.dist, b.cam.dist),
+  var cam = { az: L(a.cam.az, a.cam.az + ((b.cam.az - a.cam.az) % 360 + 540) % 360 - 180) + s.az, el: Math.max(4, Math.min(86, L(a.cam.el, b.cam.el) + s.el)), dist: L(a.cam.dist, b.cam.dist),
     at: [L(a.cam.at[0], b.cam.at[0]), L(a.cam.at[1], b.cam.at[1]), L(a.cam.at[2], b.cam.at[2])] };
   var dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
   if (!w || !h) return;
