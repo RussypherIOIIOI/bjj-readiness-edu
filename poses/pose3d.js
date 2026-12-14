@@ -229,8 +229,9 @@ function build(tech) {
     }
     // Optional `via`: a pose the motion passes through on its way into this step (for big rotations
     // such as a roll). It is merged onto the previous step, used only by the tween, and checked like a frame.
-    var via = null;
-    if (delta.via && prev) via = { sol: solveStep(mergeStep(prev, delta.via)) };
+    // A list of vias is passed through in order, each merged onto the one before.
+    var via = null, vp = prev;
+    if (delta.via && prev) via = [].concat(delta.via).map(function (v) { vp = mergeStep(vp, v); return { sol: solveStep(vp) }; });
     out.push({ spec: spec, sol: sol, hl: hl, cam: spec.cam || tech.cam, say: spec.say || {}, via: via, touch: spec.touch || null, textOnly: (delta && delta.textOnly) || null, cut: (delta && delta.cut) || null,
       inset: !!(delta.cam && delta.cam.inset) || !!(spec.touch && spec.touch.some(function (c) { return c.show; })) });
     prev = spec;
@@ -843,7 +844,7 @@ API.frameOf = function (st) {
         dist: show.dist || Math.max(105, ext * 3.4), view: show.view || null, thru: show.thru || [] };
     }
   }
-  if (st.via) o.via = API.frameOf({ sol: st.via.sol, hl: st.hl });
+  if (st.via) o.via = st.via.map(function (v) { return API.frameOf({ sol: v.sol, hl: st.hl }); });
   ['Y', 'P'].forEach(function (k) {
     if (!st.sol[k]) return;
     o[k] = { K: st.sol[k].K, frames: framesOf(st.sol, k) };
@@ -935,8 +936,8 @@ function tweenFigure(A, B, t) {
   return { K: K, frames: { pelvis: { up: pf.up, fwd: pf.fwd, right: pf.right }, chest: { up: cf.up, fwd: cf.fwd, right: cf.right } } };
 }
 API.mix = function (a, b, t) {
-  if (b.via && t > 0 && t < 1) { // two legs: a -> via -> b, meeting exactly at the via pose
-    var v = b.via, bb = Object.assign({}, b, { via: null }), m = t < 0.5 ? API.mix(a, v, t * 2) : API.mix(v, bb, t * 2 - 1);
+  if (b.via && t > 0 && t < 1) { // equal legs a -> via(s) -> b, meeting exactly at each via pose
+    var ch = [a].concat(b.via, Object.assign({}, b, { via: null })), u = t * (ch.length - 1), i = Math.min(ch.length - 2, Math.floor(u)), m = API.mix(ch[i], ch[i + 1], u - i);
     m.hl = b.hl; m.focus = (t > 0.5 ? b : a).focus; return m;
   }
   var o = { hl: t > 0 ? b.hl : a.hl, focus: (t > 0.5 ? b : a).focus };
@@ -945,6 +946,26 @@ API.mix = function (a, b, t) {
     o[k] = t <= 0 ? a[k] : t >= 1 ? b[k] : tweenFigure(a[k], b[k], t);
   });
   return o;
+};
+
+// The two bodies passing through each other while Play blends step a into step b (both from build()).
+// Same limits as check() on a still frame, plus BLEND_SLACK cm, because a brief brush in motion does not read as a fault.
+// Steps that Play cuts into or out of (cut, textOnly) have no blend. Returns the worst moment of each pair of parts.
+var BLEND_SLACK = 2, BLEND_STEPS = 60; // a limb can brush past within 1/30 of a blend, so sample finely
+API.blendCheck = function (a, b) {
+  if (b.cut || a.textOnly || b.textOnly || !a.sol.Y || !a.sol.P || !b.sol.Y || !b.sol.P) return [];
+  var A = API.frameOf(a), B = API.frameOf(b), worst = {};
+  var feet = function (K) { return parts(K).concat([{ a: K.anR, b: K.toR, r: R.ft, n: 'R foot' }, { a: K.anL, b: K.toL, r: R.ft, n: 'L foot' }]); };
+  var note = function (n, over, t) { if (over > BLEND_SLACK && (!worst[n] || over > worst[n].over)) worst[n] = { n: n, over: over, t: t }; };
+  for (var i = 1; i < BLEND_STEPS; i++) {
+    var t = i / BLEND_STEPS, m = API.mix(A, B, t), ps = feet(m.P.K);
+    feet(m.Y.K).forEach(function (x) { ps.forEach(function (y) {
+      if (/arm/.test(x.n) && /arm/.test(y.n)) return; // arms may grip arms; armThrough covers the rest
+      note('your ' + x.n + ' / their ' + y.n, (x.r + y.r) * 0.5 - segDist(x.a, x.b, y.a, y.b), t);
+    }); });
+    armThrough(m.Y.K, m.P.K).forEach(function (o) { note(o.n.replace(/^arm through arm: | \([^)]*\)$/g, ''), o.v, t); });
+  }
+  return Object.keys(worst).map(function (k) { return worst[k]; }).sort(function (p, q) { return q.over - p.over; });
 };
 
 root.Pose3D = API;

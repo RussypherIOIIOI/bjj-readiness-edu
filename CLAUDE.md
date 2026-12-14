@@ -23,6 +23,7 @@ poses/
   s3.js                Section 3 Defenses: text + draft poses. NOT published (side mount and knee on belly unclear).
   gb.js                Applies Gracie Barra names/versions to G.json -> G.gb.json; exports poses.json for cards with v3:true.
                        Publish gate: a card gets v3 only if warn-style checks are clean on every frame and it has no `hold`.
+                       The same gate runs `Pose3D.blendCheck` on every blend between steps (60 samples, feet included, 2 cm slack).
   integrate.py         Rebuilds site/index.html from G.gb.json, poses.json, pose3d.js, viewer.js.
   warn.js              Automated checks: reach errors, limbs below the mat, the two bodies passing through each other.
   sheet.html, shot.sh  Contact-sheet renderer: every frame of chosen techniques in one PNG, for visual review.
@@ -38,7 +39,8 @@ cd poses && npm install                      # three@0.128.0 for the local rende
 node warn.js 1.1-0,1.2-0 s1.js s3.js         # checks (list ids, then the section files to load)
 ./shot.sh 3.2-0,3.2-1 out.png 1300 "small"   # render frames; needs Chrome (CHROME=path to override). Linux/macOS/WSL/Git Bash.
 node gb.js && python3 integrate.py           # rebuild site/index.html (gb.js lists cards held back as text only)
-node ../docs/animation-audit/tween-check.js "$(pwd)"   # in-between frames: bone length, floor, end jumps
+node ../docs/animation-audit/tween-check.js "$(pwd)"   # in-between frames: bone length, floor, end jumps, the two bodies passing through each other (second arg: id regex)
+node ../docs/animation-audit/via-search.js "$(pwd)" 4.2-1 5 2   # find via poses for a blend that fails (id, step, stages)
 node contacts.js 4.2-0,7.1-1                 # each stated contact, authored vs solved: gap, side, pass/fail
 ```
 
@@ -66,8 +68,8 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 - Arms may grip arms, but `check` flags a forearm (minus wrist and hand) or upper arm passing through the other person's arm.
 - `exact: true` on a limb puts its knee (or elbow) on the `knee`/`elbow` pin, as near as the upper bone allows, and points the lower bone at `to`. It warns "knee off its mark" when the pin is out of reach. Without it, a pin off the mat only sets the bend direction.
 - `textOnly: 'reason'` on a step (not merged into later steps) shows that step as words only on the page; its pose still goes through the engine checks. Use only after review shows the figures cannot carry it.
-- A step can carry `via: { Y: {...} }`, a pose (merged onto the previous step) that Play passes through on the way into that step. Use it for rotations of 180° or more, such as a roll, where a direct blend takes a shortcut. Via poses go through the same engine checks.
-- `cut: 'reason'` on a step (not merged) makes Play cut into it instead of blending, for a transition where no blend or `via` avoids the bodies passing through each other. Prefer a `via` first.
+- A step can carry `via: { Y: {...} }`, a pose (merged onto the previous step) that Play passes through on the way into that step. Use it for rotations of 180° or more, such as a roll, where a direct blend takes a shortcut. Via poses go through the same engine checks. `via` can be a list: Play passes through each in order (a leg that must come off the hip, swing wide, then wrap needs two). Each via adds 0.4 s to the blend.
+- `cut: 'reason'` on a step (not merged) makes Play cut into it instead of blending, for a transition where no blend or `via` avoids the bodies passing through each other. Prefer a `via` first. Try `via-search.js` with two stages before settling for a cut.
 - `thumb: dir` on an arm (e.g. `rh: { thumb: '+y' }`) draws a thumb stub on the hand pointing that way, with landmark `P.thumbR`/`Y.thumbL`, for steps like "thumb up".
 - `solid: [part keys]` on a shown contact keeps those partner parts solid in the close-up (e.g. their whole arm: `['P:shR-elR', 'P:elR-hdR', 'P:hdR-hdR']`); a thumb stays solid with its hand. One close-up per step.
 
@@ -92,8 +94,9 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 - Pendulum sweep and armbar (2026-12-10): pendulum re-staged with contacts; 4 of 5 frames pass after 6 review rounds, but the knee lift in step 4 can't be shown, so it stays held. Armbar checked from 8 angles: the finish pose itself is wrong (right foot points up, their head beside yours), so it needs a re-pose of the folded finish, not a camera change.
 - Per-step publishing (2026-12-10): the pendulum sweep is published with step 4 (Kick) in words only; 11 cards animated. The scissor sweep still has three failing steps, so it stays held.
 - Armbar (2026-12-11): folded finish re-posed (you perpendicular, head by their left knee, hips outside their right shoulder, right shin across the shoulder blades, left leg over the head, knees pinched around the straight arm). Published after 6 review rounds: steps 1-4 pass; step 5 is words only because the hip raise cannot share the frame with the arm-and-thumb close-up. Play cuts into the pivot (step 3); `via` poses route the feet in steps 2 and 4. 12 cards animated. Evidence: docs/animation-audit/closed-guard/7.1-1-round6.png.
-- Known gap (2026-12-11): docs/animation-audit/tween-check.js checks bone length, floor and end jumps but not the two bodies overlapping mid-blend. A probe found mid-blend overlaps in the published 4.1-0, 4.2-1 and 4.2-2 (e.g. the sit-up sweep's hips passing through theirs in the 4->5 blend). Add an overlap check there and fix with `via` or `cut`.
-- Next: add the mid-blend overlap check and fix the flagged blends; re-pose the held scissor sweep for readability, now that contacts are verified (camera and partner motion, not contact accuracy, are what fail); add `touch` to the pendulum sweep, choke, kimura and omoplata; rebuild the triangle with `exact` knees; then mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections. Rename the Decision map entries to GB terms.
+- Blend check (2026-12-13): the two bodies overlapping mid-blend now fails `tween-check.js` and blocks publishing. Six blends on 4.1-0, 4.2-1 and 4.2-2 failed and were fixed with `via` poses found by `via-search.js` (block at the end of data.js); evidence: docs/animation-audit/closed-guard/blends-2026-12-13.png. Re-run the search if one of those steps is re-posed. 16 blends on held cards still fail.
+- Known gap (2026-12-13): a limb passing through its *own* body mid-blend is only reported ("note, own body"), not blocked. Largest: the forward roll 1.1-3 3->4 (shin through head, 8 cm), the back break fall 1.1-0 3->4 (forearms through chest, 9 cm), 1.4-1 3->4, 7.1-1 and 4.2-1 1->2 (left forearm through left thigh, 7 cm). `via-search.js` only handles two-person cards.
+- Next: fix the own-body notes above, then make them block too; re-pose the held scissor sweep for readability, now that contacts are verified (camera and partner motion, not contact accuracy, are what fail); add `touch` to the pendulum sweep, choke, kimura and omoplata; rebuild the triangle with `exact` knees; then mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections. Rename the Decision map entries to GB terms.
 - Real photos are not an option here: the cloud workspace could not reach Wikimedia or the Internet Archive, and Gracie Barra's curriculum photos and videos are copyrighted.
 
 ## Licences

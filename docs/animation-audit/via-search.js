@@ -1,0 +1,38 @@
+// Search in-between ("via") poses so that Play moves neither body through the other, or a limb through its own body.
+// usage (from poses/): node ../docs/animation-audit/via-search.js "$(pwd)" <id> <step, 1-based> [stages=1] [evals=14000] [keep] [seed=1] [start]
+//   keep:  hands and feet that stay on the partner, e.g. '[["Y","lf","P.hipFrontR"]]'
+//   start: a first guess for your limbs per stage, e.g. '[{"lf":{"knee":[-14,62,-22],"to":[-18,95,-35]}},{}]'
+// Prints the result and the `via` value to paste into the step. Try several seeds, then LOOK at the blend: clean numbers can still be an unnatural move.
+const path=require('path');process.chdir(process.argv[2]);global.window=undefined;const P3=require(path.join(process.argv[2],'pose3d.js'));const fs=require('fs');
+let src=['lib.js','data.js','s1.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n').replace('var TECH','global.TECH').replace('var LIB','global.LIB').replace(/function as\(/,'global.as=function as(').replace('var SECS = [];','global.SECS=[];').replace('function SEC(o)','global.SEC=function SEC(o)');eval(src);
+const id=process.argv[3],k=+process.argv[4]-1,stages=+(process.argv[5]||1),N=+(process.argv[6]||14000),keep=JSON.parse(process.argv[7]||'[]');
+let seed=+(process.argv[8]||1);const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};const g=()=>{let s=0;for(let i=0;i<6;i++)s+=rnd();return (s-3)/0.7};
+const b=P3.build(TECH[id]),a=b[k-1],c=Object.assign({},b[k],{via:null});
+const sub=(x,y)=>x.map((v,i)=>v-y[i]),len=x=>Math.hypot(...x),nrm=x=>{const l=len(x)||1;return x.map(v=>v/l)};
+
+const fig=(M)=>{const base={};for(const w of ['Y','P']){const K=M[w].K,F=M[w].frames;base[w]={reset:1,at:K.pelvis,up:F.pelvis.up,fwd:F.pelvis.fwd,chest:{up:F.chest.up,fwd:F.chest.fwd},head:nrm(sub(K.head,K.nb))};
+ for(const s of ['R','L']){const q=s.toLowerCase();base[w][q+'h']={to:K['hd'+s],elbow:K['el'+s]};base[w][q+'f']={to:K['an'+s],knee:K['kn'+s],toe:nrm(sub(K['to'+s],K['an'+s]))};}}return base;};
+const T=Array.from({length:stages},(_,i)=>(i+1)/(stages+1)),base=T.map(t=>fig(P3.mix(P3.frameOf(a),P3.frameOf(c),t)));
+const SEED=JSON.parse(process.argv[9]||'[]'); // [{limb:{knee,to}},{...}] for Y
+SEED.forEach((o,i)=>{for(const l in o)Object.assign(base[i].Y[l],o[l]);});
+const vars=[];T.forEach((_,q)=>{for(const w of ['Y','P']){for(const p of ['at','up','fwd'])for(let i=0;i<3;i++)vars.push([w,p,null,i,q]);for(const l of ['rh','lh','rf','lf'])for(const p of ['to',l[1]=='h'?'elbow':'knee'])for(let i=0;i<3;i++)vars.push([w,l,p,i,q]);for(const l of ['rf','lf'])for(let i=0;i<3;i++)vars.push([w,l,'toe',i,q]);}});
+const rd=v=>JSON.parse(JSON.stringify(v,function(kk,y){if(typeof y!=='number')return y;const m=Math.abs(y)<=1.6?100:10;return Math.round(y*m)/m;}));
+const mk=x=>{const v=JSON.parse(JSON.stringify(base));vars.forEach(([w,p,q,i,n],j)=>{const d=x[j],f=v[n];if(q==='toe')f[w][p].toe[i]+=d/15;else if(q)f[w][p][q][i]+=d;else if(p==='at')f[w].at[i]+=d;else{f[w][p][i]+=d/40;f[w].chest[p][i]+=d/40;}});return rd(v);};
+const SELF=require(path.join(__dirname,'self-overlap.js'));
+const pl=[],mat=[];for(const w of ['Y','P'])for(const n of ['hdR','hdL','anR','anL','knR','knL']){const p=a.sol[w].K[n],q=c.sol[w].K[n];if(len(sub(p,q))<3)pl.push({w,n,p});else if(p[1]<12&&q[1]<12)mat.push({w,n,y:(p[1]+q[1])/2});}
+const FL={pelvis:9,head:10,knR:8,knL:8,anR:6,anL:6,hdR:5,hdL:5,elR:5,elL:5};
+function evalx(x,full){const v=mk(x);let sols;try{sols=v.map(u=>P3.solveStep({Y:u.Y,P:u.P}));}catch(e){return 1e9}
+ let f=0,w=[],bl=[],se=[];
+ sols.forEach((sol,i)=>{for(const q of P3.check(sol).filter(q=>!/(forearm|upper arm) \/ their . (forearm|upper arm)/.test(q))){w.push((i+1)+' '+q);f+=6;const m=/\((-?\d+) < (\d+)\)/.exec(q);if(m)f+=(m[2]-m[1])**2*0.5;}
+  for(const k of ['Y','P']){const K=sol[k].K;for(const n in FL)f+=Math.max(0,FL[n]-K[n][1])**2*0.5;const F=sol[k].frames.pelvis;for(const s of ['R','L']){const th=nrm(sub(K['kn'+s],K['hip'+s])),d=th.reduce((z,u,i)=>z+u*F.fwd[i],0);f+=Math.max(0,-0.05-d)**2*400;}}
+  for(const [who,l,lm] of keep){const K=sol[who].K[(l[1]=='h'?'hd':'an')+l[0].toUpperCase()],o=lm.split('.');f+=0.15*Math.max(0,len(sub(K,sol.lm[o[0]][o[1]]))-3)**2;}
+  for(const q of pl)f+=0.3*len(sub(sol[q.w].K[q.n],q.p))**2;for(const q of mat)f+=0.3*(sol[q.w].K[q.n][1]-q.y)**2;});
+ const st=Object.assign({},c,{via:sols.map(sol=>({sol}))}); // scored as Play runs it, against the two real steps
+ for(const o of P3.blendCheck(a,st)){bl.push(o);f+=4+o.over**2;}for(const o of SELF(P3,a,st)){se.push(o);f+=4+o.over**2;}
+ f+=x.reduce((s,d,j)=>s+d*d*(vars[j][0]==='P'?0.06:0.005),0);
+ return full?{f,w,bl,se,v}:f;}
+let x=vars.map(()=>0),best=evalx(x);const f0=best;let step=10;
+for(let n=0;n<N;n++){const y=x.slice();const m=1+Math.floor(rnd()*5);for(let i=0;i<m;i++){const j=Math.floor(rnd()*vars.length);if(rnd()<0.4){const j0=j-vars[j][3];for(let h=0;h<3;h++)y[j0+h]+=g()*step;}else y[j]+=g()*step*1.5;}
+ const f=evalx(y);if(f<best){best=f;x=y;step=Math.min(16,step*1.15);}else step=Math.max(0.6,step*0.998);}
+const r=evalx(x,true);console.log(id,k+1,'cost',f0.toFixed(0),'->',r.f.toFixed(1),'| via:',r.w.join('; ')||'clean','| blend:',r.bl.map(o=>o.n+' '+o.over.toFixed(1)).join('; ')||'clean','| self:',r.se.map(o=>o.n+' '+o.over.toFixed(1)).join('; ')||'clean');
+console.log(JSON.stringify(stages===1?r.v[0]:r.v).replace(/"([A-Za-z]+)":/g,'$1: '));

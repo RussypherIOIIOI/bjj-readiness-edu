@@ -10,7 +10,7 @@ eval(src);
 
 // Publish gate: a card gets its 3D view only when the engine's checks are clean on every frame
 // (no hand or foot short of its target, nothing below the mat, no two bodies passing through
-// each other) and it is not on hold after a visual review. Otherwise it stays text only.
+// each other, on the steps or in the blends between them) and it is not on hold after a visual review. Otherwise it stays text only.
 const gate = (id, t) => {
   if (t.hold) return 'on hold: ' + t.hold;
   if (!TECH[id]) return 'no poses';
@@ -19,12 +19,18 @@ const gate = (id, t) => {
   const words = TECH[id].steps.filter(d => d.textOnly).length;
   if (words > 1) return words + ' text-only steps (at most 1)';
   const bad = [];
-  Pose3D.build(TECH[id]).forEach((st, i) => {
-    [[st.sol, '', st.touch], [st.via && st.via.sol, ' (via)']].forEach(([sol, tag, tc]) => {
+  const built = Pose3D.build(TECH[id]);
+  built.forEach((st, i) => {
+    [[st.sol, '', st.touch]].concat((st.via || []).map(v => [v.sol, ' (via)'])).forEach(([sol, tag, tc]) => {
       if (!sol) return;
       const w = Pose3D.check(sol, tc).filter(x => !/(forearm|upper arm) \/ their . (forearm|upper arm)/.test(x));
       if (w.length) bad.push('step ' + (i + 1) + tag + ': ' + w.join(' | '));
     });
+  });
+  // Play must not move one body through the other between steps
+  built.slice(1).forEach((st, i) => {
+    const w = Pose3D.blendCheck(built[i], st);
+    if (w.length) bad.push('blend ' + (i + 1) + '->' + (i + 2) + ': ' + w.map(o => o.n + ' ' + o.over.toFixed(0) + ' cm too deep').join(' | '));
   });
   return bad.length ? bad.join('; ') : null;
 };

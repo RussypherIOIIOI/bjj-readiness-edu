@@ -76,10 +76,11 @@ function v3play(card) {
       s.k++; s.t = 0; v3mark(card, s.k); v3draw(card); setTimeout(next, S[s.k].textOnly ? 2600 : 1700); return; }
     // The text, badges and body all switch to the next step as the motion starts.
     v3mark(card, s.k + 1);
+    var dur = 950 + 400 * (S[s.k + 1].fd.via || []).length; // a staged move covers more ground
     (function frame(ts) {
       if (f._tok !== tok) return;
       if (start === null) start = ts;
-      var u = Math.min(1, (ts - start) / 950);
+      var u = Math.min(1, (ts - start) / dur);
       s.t = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
       if (u < 1) { v3draw(card); requestAnimationFrame(frame); }
       else { s.k++; s.t = 0; v3draw(card); setTimeout(next, 1500); }
