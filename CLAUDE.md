@@ -23,7 +23,7 @@ poses/
   s3.js                Section 3 Defenses: text + draft poses. NOT published (side mount and knee on belly unclear).
   gb.js                Applies Gracie Barra names/versions to G.json -> G.gb.json; exports poses.json for cards with v3:true.
                        Publish gate: a card gets v3 only if warn-style checks are clean on every frame and it has no `hold`.
-                       The same gate runs `Pose3D.blendCheck` on every blend between steps (60 samples, feet included, 2 cm slack).
+                       The same gate runs `Pose3D.blendCheck` (body through body) and `Pose3D.ownCheck` (limb through own body, torso into the mat) on every blend between steps (60 samples, feet included, 2 cm slack).
   integrate.py         Rebuilds site/index.html from G.gb.json, poses.json, pose3d.js, viewer.js.
   warn.js              Automated checks: reach errors, limbs below the mat, the two bodies passing through each other.
   sheet.html, shot.sh  Contact-sheet renderer: every frame of chosen techniques in one PNG, for visual review.
@@ -39,7 +39,7 @@ cd poses && npm install                      # three@0.128.0 for the local rende
 node warn.js 1.1-0,1.2-0 s1.js s3.js         # checks (list ids, then the section files to load)
 ./shot.sh 3.2-0,3.2-1 out.png 1300 "small"   # render frames; needs Chrome (CHROME=path to override). Linux/macOS/WSL/Git Bash.
 node gb.js && python3 integrate.py           # rebuild site/index.html (gb.js lists cards held back as text only)
-node ../docs/animation-audit/tween-check.js "$(pwd)"   # in-between frames: bone length, floor, end jumps, the two bodies passing through each other (second arg: id regex)
+node ../docs/animation-audit/tween-check.js "$(pwd)"   # in-between frames: bone length, floor, end jumps, bodies passing through each other, themselves or the mat (second arg: id regex)
 node ../docs/animation-audit/via-search.js "$(pwd)" 4.2-1 5 2   # find via poses for a blend that fails (id, step, stages)
 node contacts.js 4.2-0,7.1-1                 # each stated contact, authored vs solved: gap, side, pass/fail
 ```
@@ -81,6 +81,9 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 - Fixed high camera angles that show "you" usually read better than auto-rotation in two-body scenes. The close-up inset only helps when it is not blocked by the partner's body.
 - Moves that travel (hip escapes, rolls) need `fixed: true` cameras; a re-framing camera hides the travel.
 - Feet given relative to your own pelvis (`LIB.feetFlat`, `supine` defaults) float when the hips lift. Use world coordinates for planted feet.
+- The pane's page does not animate while the session window is hidden, and headless Chrome's virtual time starves `requestAnimationFrame`. Test Play in headless Chrome in real time (remote debugging port).
+- A break fall must be safe as drawn, not just overlap-free: `via-search.js` takes `goals` (head clear of the mat, feet uncrossed, no floating, arm in front of the back, no sinking, diagonal shoulder-to-hip contact). The forward roll 1.1-3 3->4 uses `{"head":10,"feet":8,"ground":1,"front":6,"side":26,"sink":2,"diag":12}`; each goal is there because a version without it taught something unsafe. Also check by measurement that elbows stay in front of the back.
+- Before re-posing a limb a reviewer calls bent or short, measure it: a straight arm pointing at the camera looks bent. Move the camera instead.
 - Direction tokens like `up`/`out` are in the figure's own frame. On your side or upside down, `pole: 'up'` points into the mat; use world tokens (`'+y'`) for elbows and knees there.
 - Pick a camera per step that shows the contact the step talks about; render a contact sheet at 2x (`--force-device-scale-factor=2`) and check every frame against its text before publishing.
 
@@ -95,8 +98,9 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 - Per-step publishing (2026-12-10): the pendulum sweep is published with step 4 (Kick) in words only; 11 cards animated. The scissor sweep still has three failing steps, so it stays held.
 - Armbar (2026-12-11): folded finish re-posed (you perpendicular, head by their left knee, hips outside their right shoulder, right shin across the shoulder blades, left leg over the head, knees pinched around the straight arm). Published after 6 review rounds: steps 1-4 pass; step 5 is words only because the hip raise cannot share the frame with the arm-and-thumb close-up. Play cuts into the pivot (step 3); `via` poses route the feet in steps 2 and 4. 12 cards animated. Evidence: docs/animation-audit/closed-guard/7.1-1-round6.png.
 - Blend check (2026-12-13): the two bodies overlapping mid-blend now fails `tween-check.js` and blocks publishing. Six blends on 4.1-0, 4.2-1 and 4.2-2 failed and were fixed with `via` poses found by `via-search.js` (block at the end of data.js); evidence: docs/animation-audit/closed-guard/blends-2026-12-13.png. Re-run the search if one of those steps is re-posed. 16 blends on held cards still fail.
-- Known gap (2026-12-13): a limb passing through its *own* body mid-blend is only reported ("note, own body"), not blocked. Largest: the forward roll 1.1-3 3->4 (shin through head, 8 cm), the back break fall 1.1-0 3->4 (forearms through chest, 9 cm), 1.4-1 3->4, 7.1-1 and 4.2-1 1->2 (left forearm through left thigh, 7 cm). `via-search.js` only handles two-person cards.
-- Next: fix the own-body notes above, then make them block too; re-pose the held scissor sweep for readability, now that contacts are verified (camera and partner motion, not contact accuracy, are what fail); add `touch` to the pendulum sweep, choke, kimura and omoplata; rebuild the triangle with `exact` knees; then mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections. Rename the Decision map entries to GB terms.
+- Own-body check (2026-12-13): a limb (feet included) passing through its own body, or the torso sinking into the mat, mid-blend now blocks publishing too; `tween-check.js` also fails when a head turns 60° further than needed. Fixed with searched `via` poses on 1.1-0, 1.1-1, 1.1-3, 1.2-0, 1.4-0, 1.4-1, 4.1-0, 4.2-1, 4.2-2 and 7.1-1 (blocks at the end of s1.js and data.js). Re-posed stills, independently reviewed: 1.1-1 steps 3-4 (left foot behind the right leg, slap arm flat on the mat) and 1.1-3 steps 3-4 (right arm curved under the chest instead of 24 cm behind the back, chin to the left shoulder, shoulder close-up, one steady camera).
+- Known gaps in still frames (2026-12-13): blends only count depth beyond the two key poses, so overlaps inside a still are not caught; `Pose3D.ownStill(sol)` lists them (largest: 4.2-1 step 4 right forearm in right thigh, about 7 cm). In the closed guard cards you float: shoulders 17-22 cm and hips 9-17 cm above the mat in 4.1-0 steps 4-5, 4.2-1 step 1, 4.2-2 steps 1-3 and 7.1-1 step 1 (from `guardY`). On 1.4-0 and 1.4-1 the bottom shoulder sits 12 cm into the mat.
+- Next: lower `guardY` so your shoulders rest on the mat (affects every closed guard card: re-check contacts, vias and review); fix the hip-escape shoulder and the `ownStill` list; re-pose the held scissor sweep for readability, now that contacts are verified (camera and partner motion, not contact accuracy, are what fail); add `touch` to the pendulum sweep, choke, kimura and omoplata; rebuild the triangle with `exact` knees; then mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections. Rename the Decision map entries to GB terms.
 - Real photos are not an option here: the cloud workspace could not reach Wikimedia or the Internet Archive, and Gracie Barra's curriculum photos and videos are copyrighted.
 
 ## Licences

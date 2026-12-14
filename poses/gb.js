@@ -27,9 +27,9 @@ const gate = (id, t) => {
       if (w.length) bad.push('step ' + (i + 1) + tag + ': ' + w.join(' | '));
     });
   });
-  // Play must not move one body through the other between steps
+  // Play must not move one body through the other, or a limb through its own body, between steps
   built.slice(1).forEach((st, i) => {
-    const w = Pose3D.blendCheck(built[i], st);
+    const w = Pose3D.blendCheck(built[i], st).concat(Pose3D.ownCheck(built[i], st));
     if (w.length) bad.push('blend ' + (i + 1) + '->' + (i + 2) + ': ' + w.map(o => o.n + ' ' + o.over.toFixed(0) + ' cm too deep').join(' | '));
   });
   return bad.length ? bad.join('; ') : null;

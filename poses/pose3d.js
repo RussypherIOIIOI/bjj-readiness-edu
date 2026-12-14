@@ -951,21 +951,65 @@ API.mix = function (a, b, t) {
 // The two bodies passing through each other while Play blends step a into step b (both from build()).
 // Same limits as check() on a still frame, plus BLEND_SLACK cm, because a brief brush in motion does not read as a fault.
 // Steps that Play cuts into or out of (cut, textOnly) have no blend. Returns the worst moment of each pair of parts.
+function withFeet(K) { return parts(K).concat([{ a: K.anR, b: K.toR, r: R.ft, n: 'R foot' }, { a: K.anL, b: K.toL, r: R.ft, n: 'L foot' }]); }
 var BLEND_SLACK = 2, BLEND_STEPS = 60; // a limb can brush past within 1/30 of a blend, so sample finely
 API.blendCheck = function (a, b) {
   if (b.cut || a.textOnly || b.textOnly || !a.sol.Y || !a.sol.P || !b.sol.Y || !b.sol.P) return [];
   var A = API.frameOf(a), B = API.frameOf(b), worst = {};
-  var feet = function (K) { return parts(K).concat([{ a: K.anR, b: K.toR, r: R.ft, n: 'R foot' }, { a: K.anL, b: K.toL, r: R.ft, n: 'L foot' }]); };
   var note = function (n, over, t) { if (over > BLEND_SLACK && (!worst[n] || over > worst[n].over)) worst[n] = { n: n, over: over, t: t }; };
   for (var i = 1; i < BLEND_STEPS; i++) {
-    var t = i / BLEND_STEPS, m = API.mix(A, B, t), ps = feet(m.P.K);
-    feet(m.Y.K).forEach(function (x) { ps.forEach(function (y) {
+    var t = i / BLEND_STEPS, m = API.mix(A, B, t), ps = withFeet(m.P.K);
+    withFeet(m.Y.K).forEach(function (x) { ps.forEach(function (y) {
       if (/arm/.test(x.n) && /arm/.test(y.n)) return; // arms may grip arms; armThrough covers the rest
       note('your ' + x.n + ' / their ' + y.n, (x.r + y.r) * 0.5 - segDist(x.a, x.b, y.a, y.b), t);
     }); });
     armThrough(m.Y.K, m.P.K).forEach(function (o) { note(o.n.replace(/^arm through arm: | \([^)]*\)$/g, ''), o.v, t); });
   }
   return Object.keys(worst).map(function (k) { return worst[k]; }).sort(function (p, q) { return q.over - p.over; });
+};
+
+// A limb passing through its own body, or the torso sinking into the mat, while Play blends step a into step b. Neighbouring parts (which always touch) are left out.
+// A key pose may hold a limb against the body on purpose, so only what goes deeper than both key poses counts.
+var OWN = (function () {
+  var out = [];
+  ['R', 'L'].forEach(function (s) {
+    var o = s === 'R' ? 'L' : 'R', add2 = function (limb, list) { list.forEach(function (b) { out.push([s + ' ' + limb, b]); }); };
+    add2('shin', ['hips', 'belly', 'chest', 'head', o + ' thigh']);
+    add2('forearm', ['hips', 'belly', 'chest', 'head', 'R thigh', 'L thigh', 'R shin', 'L shin']);
+    add2('upper arm', ['hips', 'R thigh', 'L thigh', 'R shin', 'L shin']);
+  });
+  ['R', 'L'].forEach(function (s) { var o = s === 'R' ? 'L' : 'R'; ['foot', 'shin', 'thigh'].forEach(function (b) { if (s === 'R' || b !== 'foot') out.push([s + ' foot', o + ' ' + b]); }); });
+  out.push(['R shin', 'L shin']); return out;
+})();
+function ownOver(K) {
+  var by = {}; withFeet(K).forEach(function (p) { by[p.n] = p; });
+  return OWN.map(function (q) { var x = by[q[0]], y = by[q[1]]; return (x.r + y.r) * 0.5 - segDist(x.a, x.b, y.a, y.b); });
+}
+// How far the torso's surface sits in the mat. The joint floor limits in check() leave out the spine and shoulders.
+function torsoSink(K) {
+  return [['pelvis', R.ab], ['mid', R.ab], ['nb', R.ch], ['shR', R.shBar], ['shL', R.shBar], ['hipR', R.hipBar], ['hipL', R.hipBar], ['head', S.headR]]
+    .reduce(function (m, q) { return Math.max(m, q[1] - K[q[0]][1]); }, 0);
+}
+API.ownCheck = function (a, b) {
+  if (b.cut || a.textOnly || b.textOnly) return [];
+  var A = API.frameOf(a), B = API.frameOf(b), worst = {};
+  var who = ['Y', 'P'].filter(function (w) { return A[w] && B[w]; }), ends = {};
+  who.forEach(function (w) { var p = ownOver(A[w].K), q = ownOver(B[w].K); ends[w] = p.map(function (v, i) { return Math.max(0, v, q[i]); }); ends[w].sink = Math.max(torsoSink(A[w].K), torsoSink(B[w].K)); });
+  for (var i = 1; i < BLEND_STEPS; i++) {
+    var t = i / BLEND_STEPS, m = API.mix(A, B, t);
+    who.forEach(function (w) {
+      var sk = torsoSink(m[w].K) - ends[w].sink, sn = (w === 'Y' ? 'your' : 'their') + ' torso / the mat';
+      if (sk > BLEND_SLACK && (!worst[sn] || sk > worst[sn].over)) worst[sn] = { n: sn, over: sk, t: t };
+      ownOver(m[w].K).forEach(function (v, j) {
+      var over = v - ends[w][j], n = (w === 'Y' ? 'your ' : 'their ') + OWN[j][0] + ' / own ' + OWN[j][1];
+      if (over > BLEND_SLACK && (!worst[n] || over > worst[n].over)) worst[n] = { n: n, over: over, t: t };
+    }); });
+  }
+  return Object.keys(worst).map(function (k) { return worst[k]; }).sort(function (p, q) { return q.over - p.over; });
+};
+API.ownStill = function (sol) { // how deep limbs sit in their own body in a key pose, for review
+  var out = []; ['Y', 'P'].forEach(function (w) { if (sol[w]) ownOver(sol[w].K).forEach(function (v, j) { if (v > 0) out.push({ n: w + ' ' + OWN[j].join(' / '), over: v }); }); });
+  return out.sort(function (p, q) { return q.over - p.over; });
 };
 
 root.Pose3D = API;
