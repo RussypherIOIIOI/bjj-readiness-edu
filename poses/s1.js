@@ -88,28 +88,29 @@ SEC({ id: '1', title: 'Fundamentals', items: [
     ] }
  ] },
  { code: '1.4', req: 'Hip escape forward and backwards', need: 2, t: [
-  { n: 'Hip escape', a: 'fuga de quadril, shrimp', cam: { az: 180, el: 58, dist: 340, at: [-6, 15, 14], fixed: true },
+  { n: 'Hip escape', a: 'fuga de quadril, shrimp', cam: { az: 130, el: 48, dist: 310, at: [10, 8, 6], fixed: true },
     s: ['Turn: onto your left side, right foot planted near your glutes', 'Frame: both hands up as if pushing a hip away', 'Push: drive off the right foot and shoot your hips back', 'Fold: finish bent in an L shape, hands near your knees', 'Reset: lie flat, switch sides, repeat'],
     k: 'Your shoulders stay where they are. Only the hips travel.',
     steps: [
-      { Y: { reset: 1, at: [0, 15, 0], up: '-x', fwd: [0, 0.2, -1], head: ['up', 'fwd'], rf: { to: [34, 6, -8], pole: 'fwd', toe: '+x' }, lf: { to: [58, 9, -2], pole: 'fwd' },
-          rh: { to: ['Y.nb', [6, -14, 26], 'L'] }, lh: { to: ['Y.nb', [-6, -18, 24], 'L'], pole: ['fwd', 'up', 'right'] } }, hl: ['rf'] },
-      { Y: { rh: { to: ['Y.nb', [4, -18, 46], 'L'] }, lh: { to: ['Y.nb', [-4, -26, 44], 'L'], pole: ['fwd', 'up', 'right'] } }, hl: ['rh', 'lh'] },
-      { Y: { at: [4, 15, 30], up: [-1, 0, -0.45], rf: { to: [40, 7, 8], pole: 'fwd', toe: '+x' }, lf: { to: [60, 9, 14], pole: 'fwd' } }, hl: ['rf'] },
-      { Y: { at: [2, 15, 36], up: [-1, 0, -0.6], rf: { to: [54, 9, -6], pole: 'fwd' }, lf: { to: [62, 9, -18], pole: 'fwd' },
-          rh: { to: ['Y.kneeR', [-4, 4, -8]] }, lh: { to: ['Y.kneeL', [-4, 4, -8]] } }, hl: ['rh', 'lh'] },
-      { Y: as('Y', LIB.supine(0, 36, '-x')), hl: [] }
+      // On your side the spine sits higher than on your back: the bottom shoulder and hip rest on the mat, the spine is above them.
+      { Y: { reset: 1, at: [0, 21, 0], up: [-1, 0.09, 0], fwd: [0, 0.3, -1], head: [-1, -0.2, -0.3], face: [-0.1, 0.2, -1], rf: { to: [35, 6, 0], pole: ['+y', '+y', '-z'], toe: '+x' }, lf: { to: [78, 8, -14], pole: '-z', toe: [0.6, 0.1, -1] },
+          rh: { to: ['Y.nb', [8, -24, 21], 'L'], pole: ['down', 'right'] }, lh: { to: ['Y.nb', [-8, -20, 24], 'L'], pole: 'down' } }, hl: ['rf'] },
+      { Y: { rh: { to: ['Y.nb', [8, -24, 50], 'L'], pole: ['down', 'right'] }, lh: { to: ['Y.nb', [-10, -24, 50], 'L'], pole: 'down' } }, hl: ['rh', 'lh'] },
+      { touch: [{ a: 'Y:footR', b: 'mat', gap: 2, say: 'your right foot still planted' }, { a: 'Y:shoulders', b: 'mat', gap: 2, say: 'your left shoulder on the mat' }], Y: { at: [-22, 21, 40], up: [-0.35, 0.09, -0.93], chest: { up: [-0.75, 0.09, -0.65], fwd: [0.65, 0.3, -0.75] }, fwd: [0.93, 0.3, -0.35], lf: { to: [42, 8, -24], pole: '-z', toe: [0.6, 0.1, -1] } }, hl: ['rf'] },
+      { touch: [{ a: 'Y:handR', b: 'Y:thighR', gap: 6, pen: 9, say: 'your right hand near your knee' }, { a: 'Y:handL', b: 'Y:thighL', gap: 8, pen: 9, say: 'your left hand near your knee' }], Y: { at: [-22, 21, 41], up: [-0.3, 0.09, -0.95], fwd: [0.95, 0.3, -0.3], rf: { to: [42, 21, -8], pole: '-z', toe: [0.3, 0.2, -1] }, lf: { to: [42, 8, -16], pole: '-z', toe: [0.3, 0.2, -1] },
+          rh: { to: ['Y.kneeR', [-8, 6, -10]] }, lh: { to: ['Y.kneeL', [-12, 4, -8]], pole: '-z' } }, hl: ['rh', 'lh'] },
+      { Y: as('Y', LIB.supine(-16, 38, '-x', { rf: { to: [67, 8, 50], pole: 'fwd', toe: [0.5, 1, 0.3] }, lf: { to: [67, 8, 26], pole: 'fwd', toe: [0.5, 1, -0.3] } })), hl: [] }
     ] },
-  { n: 'Reverse hip escape', a: 'forward shrimp', cam: { az: 180, el: 58, dist: 340, at: [14, 15, 0], fixed: true },
+  { n: 'Reverse hip escape', a: 'forward shrimp', cam: { az: 105, el: 45, dist: 285, at: [12, 12, 0], fixed: true, insetLeft: true },
     s: ['Side: lie on your left side with your knees pulled toward your chest', 'Dig: plant both heels and your bottom shoulder into the mat', 'Pull: drag your hips down toward your heels', 'Switch: roll to the other side and repeat down the mat'],
     k: 'Your heels pull you. You should travel feet-first.',
     steps: [
-      { Y: { reset: 1, at: [0, 15, 0], up: '-x', fwd: [0, 0.2, -1], head: ['up', 'fwd'], rf: { to: [24, 16, -24], pole: 'fwd' }, lf: { to: [20, 9, -36], pole: 'fwd' },
-          rh: { to: ['Y.nb', [6, -16, 26], 'L'] }, lh: { to: ['Y.nb', [-8, -18, 22], 'L'], pole: ['fwd', 'up', 'right'] } }, hl: ['rf', 'lf'] },
-      { Y: { rf: { to: [62, 7, -8], pole: 'fwd', toe: '+x' }, lf: { to: [66, 7, -20], pole: 'fwd', toe: '+x' } }, hl: ['rf', 'lf'] },
-      { Y: { at: [30, 15, -4], up: [-1, 0, 0.1] }, hl: ['rf', 'lf'] },
-      { Y: { at: [34, 15, 0], fwd: [0, 0.2, 1], rf: { to: [60, 7, 22], pole: 'fwd' }, lf: { to: [66, 9, 32], pole: 'fwd' },
-          rh: { to: ['Y.nb', [6, -18, 22], 'L'], pole: ['fwd', 'up', 'left'] }, lh: { to: ['Y.nb', [-6, -16, 26], 'L'] } }, hl: ['rf', 'lf'] }
+      { Y: { reset: 1, at: [0, 21, 0], up: [-1, 0.09, 0], fwd: [0, 0.3, -1], head: [-1, -0.2, -0.3], face: [-0.1, 0.2, -1], rf: { to: [17, 24, -22], pole: ['-x', '-x', '-z'], toe: [1, 0, -0.4] }, lf: { to: [17, 8, -30], pole: ['-x', '-x', '-z'], toe: [1, 0, -0.4] },
+          rh: { to: ['Y.nb', [8, -14, 27], 'L'], pole: ['down', 'right'] }, lh: { to: ['Y.nb', [-8, -14, 27], 'L'], pole: 'down' } }, hl: ['rf', 'lf'] },
+      { touch: [{ a: 'Y:shoulders', b: 'mat', gap: 2, ring: 0, say: 'your left shoulder on the mat', show: true, view: [165, 14], dist: 120 }, { a: 'Y.heelR', b: 'mat', gap: 6, say: 'your right heel on the mat' }, { a: 'Y.heelL', b: 'mat', gap: 6, say: 'your left heel on the mat' }], Y: { rf: { to: [62, 7, 2], pole: ['-z', '+y'], toe: [0.6, 1, 0] }, lf: { to: [66, 7, -16], pole: '-z', toe: [0.6, 1, -0.4] } }, hl: ['rf', 'lf'] },
+      { Y: { at: [30, 21, 0] }, hl: ['rf', 'lf'] },
+      { Y: { at: [34, 21, 0], fwd: [0, 0.3, 1], head: [-1, -0.2, 0.3], face: [-0.1, 0.2, 1], rf: { to: [66, 7, 16], pole: '+z', toe: [0.6, 1, 0.4] }, lf: { to: [62, 7, -2], pole: ['+z', '+y'], toe: [0.6, 1, 0] },
+          rh: { to: ['Y.nb', [8, -14, 27], 'L'], pole: 'down' }, lh: { to: ['Y.nb', [-8, -14, 27], 'L'], pole: ['down', 'left'] } }, hl: ['rf', 'lf'], cam: { az: 78, el: 45, dist: 285, at: [12, 12, 0], fixed: true } }
     ] }
  ] }
 ] });
@@ -123,5 +124,4 @@ TECH['1.1-3'].steps[3].via = [{Y: {reset: 1, at: [81.2, 59.1, 14.1], up: [-0.4, 
 TECH['1.2-0'].steps[2].lift = { Y: 'all' }; // the hips leave the mat: that is the lift
 TECH['1.2-0'].steps[1].via = {Y: {reset: 1, at: [0.17, 11, 2.9], up: [-0.52, 0.85, -0.01], fwd: [0.85, 0.52, -0.04], chest: {up: [-0.52, 0.85, -0.01], fwd: [0.85, 0.52, -0.04]}, head: [-0.46, 0.88, 0.09], rh: {to: [10.8, 62, 14.7], elbow: [-0.64, 41.3, 36.1]}, rf: {to: [36, 6, 14], knee: [24, 49.3, 10.9], toe: [1.01, 0, -0.01]}, lh: {to: [-0.36, 12.7, -16.4], elbow: [-23.4, 26.2, -33.8]}, lf: {to: [82, 8, -10], knee: [41.7, 28, -7.6], toe: [0.55, 0.84, 0.07]}}}; // your left hand goes around the thigh to post behind you
 TECH['1.2-0'].steps[4].via = {Y: {reset: 1, at: [-2.6, 60, -4.2], up: [-0.5, 0.53, -0.51], fwd: [0.91, 0.31, -0.31], chest: {up: [-0.5, 0.53, -0.51], fwd: [0.91, 0.31, -0.31]}, head: [-0.19, 0.96, -0.22], rh: {to: [6, 131.4, -7.4], elbow: [4.4, 114.1, 18.6]}, rf: {to: [30.2, 6, 14.9], knee: [40.4, 49.9, 8.9], toe: [0.99, 0, -0.04]}, lh: {to: [-9.9, 84.2, -25.7], elbow: [-20.3, 85.3, -55.9]}, lf: {to: [-36.8, 6, -19.8], knee: [-16.2, 32.7, -45], toe: [0.99, -0.01, -0.08]}}}; // your posted hand leaves the mat inside your left leg
-TECH['1.4-0'].steps[3].via = {Y: {reset: 1, at: [4, 14.4, 32.7], up: [-0.89, 0, -0.46], fwd: [0.45, 0.22, -0.86], chest: {up: [-0.89, 0, -0.46], fwd: [0.45, 0.22, -0.86]}, head: [-0.31, 0.16, -0.94], rh: {to: [5.3, 35.3, -19.7], elbow: [-13.5, 39.6, 6.1]}, rf: {to: [47, 8, 4.1], knee: [16.2, 40.6, -4.3], toe: [0.8, -0.11, -0.1]}, lh: {to: [9.3, 23.6, -19.2], elbow: [-20.3, 13.7, -9.5]}, lf: {to: [60.8, 9, -4.3], knee: [17.6, 18.6, -10], toe: [0.25, 0.38, -0.92]}}}; // your top foot lifts over the bottom leg as you fold
-TECH['1.4-1'].steps[3].via = {Y: {reset: 1, at: [31.1, 14.8, -2.1], up: [-0.99, 0.01, 0.1], fwd: [0.01, 1, 0], chest: {up: [-0.99, 0.01, 0.1], fwd: [0.01, 1, 0]}, head: [-0.7, 0.71, 0.07], rh: {to: [8.9, 64.5, -7.7], elbow: [-2.8, 39.3, 8]}, rf: {to: [61, 7, 7], knee: [59, 51.7, 3], toe: [0.88, 0.49, -0.04]}, lh: {to: [11.4, 64.8, 5.9], elbow: [-4.3, 39.6, -5.4]}, lf: {to: [66.8, 8.1, 2.9], knee: [55.2, 51.7, -4.3], toe: [0.8, 0.57, 0.05]}}}; // both knees swing over together
+TECH['1.4-1'].steps[3].via = {Y: {reset: 1, at: [32, 19.8, -0.03], up: [-1, 0.09, 0], fwd: [0.09, 1, 0], chest: {up: [-1, 0.09, 0], fwd: [0.09, 1, 0]}, head: [-0.96, 0.29, 0], face: [0.29, 0.96, 0], rh: {to: [-2.7, 52.5, 7.6], elbow: [12.9, 31.1, 25.6]}, rf: {to: [64, 7, 9], knee: [64.5, 51.3, 16.7], toe: [0.77, 0.62, 0.12]}, lh: {to: [-2.7, 52.5, -7.5], elbow: [12.9, 31.1, -25.6]}, lf: {to: [64, 7, -9.1], knee: [64.6, 51.5, -15.9], toe: [0.78, 0.62, -0.12]}}}; // both knees swing over together

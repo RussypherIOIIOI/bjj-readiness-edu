@@ -372,6 +372,14 @@ function floats(sol) {
   return out;
 }
 
+// The torso surfaces that rest on the mat, with the height of each surface above it (negative: sunk in).
+// On your side the spine sits about 26 cm up, not 14 as on your back, because the bottom shoulder is under it.
+var SINK_MAX = 4; // a soft body presses in a little
+function torsoHeights(K) {
+  return [['hips', 'pelvis', R.ab], ['waist', 'mid', R.ab], ['upper back', 'nb', R.ch], ['right shoulder', 'shR', R.shBar], ['left shoulder', 'shL', R.shBar], ['right hip', 'hipR', R.hipBar], ['left hip', 'hipL', R.hipBar], ['head', 'head', S.headR]]
+    .map(function (q) { return { n: q[0], v: K[q[1]][1] - q[2] }; });
+}
+
 function check(sol, touch) {
   var w = sol.warn.slice();
   ['Y', 'P'].forEach(function (k) {
@@ -380,6 +388,9 @@ function check(sol, touch) {
     [['pelvis', 8], ['head', 9], ['knR', 5], ['knL', 5], ['anR', 3.5], ['anL', 3.5], ['hdR', 4], ['hdL', 4], ['elR', 4], ['elL', 4], ['toR', 2], ['toL', 2]].forEach(function (q) {
       if (K[q[0]] && K[q[0]][1] < q[1] - 2.5) w.push(k + '.' + q[0] + ' below mat (' + K[q[0]][1].toFixed(0) + ')');
     });
+  });
+  ['Y', 'P'].forEach(function (k) {
+    if (sol[k]) torsoHeights(sol[k].K).forEach(function (h) { if (h.v < -SINK_MAX) w.push(k + ' ' + h.n + ' sinks ' + (-h.v).toFixed(0) + ' cm into the mat'); });
   });
   if (sol.Y && sol.P) {
     var A = parts(sol.Y.K), B = parts(sol.P.K);
@@ -591,7 +602,7 @@ function stepViews(built) {
     var cam = x.cam;
     if (shared && cam && cam.auto === 'card') cam = Object.assign({}, cam, { az: shared.az, el: shared.el, auto: false, norot: true, vis: shared.v });
     var c = autoCam(fds[i], cam, prev); prev = c;
-    return { fd: fds[i], textOnly: x.textOnly || null, cut: x.cut || null, cam: Object.assign({}, c, { inset: x.inset, insetLeft: !!(x.inset && x.spec.cam && x.spec.cam.insetLeft) }) }; // the inset belongs to its own step only
+    return { fd: fds[i], textOnly: x.textOnly || null, cut: x.cut || null, cam: Object.assign({}, c, { inset: x.inset, insetLeft: !!(x.inset && x.cam && x.cam.insetLeft) }) }; // the inset belongs to its own step only
   });
 }
 var API = { floats: floats, S: S, R: R, contacts: contacts, SEGS: SEGS, build: build, stepViews: stepViews, relax: relax, visScore: visScore, bestView: bestView, relaxStep: relaxStep, penalty: penalty, clearView: clearView, autoCam: autoCam, camPos: camPos, solveStep: solveStep, check: check, LIMBS: LIMBS, add: add, sub: sub, lerp: lerp, len: len, norm: norm };
@@ -1034,10 +1045,9 @@ function ownOver(K) {
   var by = {}; withFeet(K).forEach(function (p) { by[p.n] = p; });
   return OWN.map(function (q) { var x = by[q[0]], y = by[q[1]]; return (x.r + y.r) * 0.5 - segDist(x.a, x.b, y.a, y.b); });
 }
-// How far the torso's surface sits in the mat. The joint floor limits in check() leave out the spine and shoulders.
+// How far the torso's surface sits in the mat. check() allows SINK_MAX in a still.
 function torsoSink(K) {
-  return [['pelvis', R.ab], ['mid', R.ab], ['nb', R.ch], ['shR', R.shBar], ['shL', R.shBar], ['hipR', R.hipBar], ['hipL', R.hipBar], ['head', S.headR]]
-    .reduce(function (m, q) { return Math.max(m, q[1] - K[q[0]][1]); }, 0);
+  return torsoHeights(K).reduce(function (m, h) { return Math.max(m, -h.v); }, 0);
 }
 // A body that lies on its back on the mat in both steps stays down while Play moves between them.
 function rests(sol, w) {
