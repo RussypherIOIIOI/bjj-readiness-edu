@@ -12,7 +12,7 @@ function v3steps(id) {
 function v3HTML(id, t) {
   return '<figure class="v3d" data-v3="' + id + '"><div class="v3wrap"><canvas aria-label="3D view of ' + esc(t.n) + ', one frame per step" role="img"></canvas><div class="v3step" aria-hidden="true"></div>' +
     '<div class="v3msg" hidden>The 3D view needs WebGL, which this browser has turned off. The steps below still apply.</div></div>' +
-    '<figcaption><button class="play" type="button">Play</button><span class="v3k"><i class="sw y"></i>You ' + (POSES[id].steps[0].P ? '<i class="sw o"></i>Partner ' : '') + '<i class="sw h"></i>Your hands <i class="sw f"></i>Your feet <i class="sw g"></i>Moves&nbsp;now</span><button class="v3reset" type="button">Reset view</button></figcaption>' +
+    '<figcaption><button class="play" type="button">Play</button><button class="stepb" type="button" data-d="-1" aria-label="Previous step">Back</button><button class="stepb" type="button" data-d="1" aria-label="Next step">Next</button><span class="v3k"><i class="sw y"></i>You ' + (POSES[id].steps[0].P ? '<i class="sw o"></i>Partner ' : '') + '<i class="sw h"></i>Your hands <i class="sw f"></i>Your feet <i class="sw g"></i>Moves&nbsp;now</span><button class="v3reset" type="button">Reset view</button></figcaption>' +
     '<p class="v3tip">Drag the picture to turn it. Tap a step to jump to it.</p></figure>';
 }
 // Highlight step k in the list and show its number and keyword on the picture.
@@ -92,13 +92,21 @@ function v3play(card) {
 function v3wire() {
   var cards = Array.prototype.slice.call(document.querySelectorAll('.card')).filter(function (c) { return POSES[c.dataset.id]; });
   var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
-    es.forEach(function (e) { if (e.isIntersecting) { var c = e.target; if (!c._drawn) { c._drawn = 1; v3mark(c, 0); v3draw(c); } } });
-  }, { rootMargin: '200px' }) : null;
+    es.forEach(function (e) {
+      var c = e.target, f = c.querySelector('.v3d');
+      if (e.isIntersecting) { if (!c._drawn) { c._drawn = 1; if (!f._s) v3mark(c, 0); v3draw(c); } }
+      else if (c._drawn && !f._playing) { c._drawn = 0; var cv = f.querySelector('canvas'); cv.width = cv.height = 1; } // give the picture's memory back; it is redrawn on return
+    });
+  }, { rootMargin: '600px' }) : null;
   cards.forEach(function (card) {
     card.classList.add('animated');
     var f = card.querySelector('.v3d'), c = f.querySelector('canvas');
     if (io) io.observe(card); else { v3mark(card, 0); v3draw(card); }
     f.querySelector('.play').addEventListener('click', function () { v3play(card); });
+    f.querySelectorAll('.stepb').forEach(function (b) { b.addEventListener('click', function () {
+      var n = v3steps(card.dataset.id).length, k = (f._s ? f._s.k + (f._s.t > 0 ? 1 : 0) : 0) + (+b.dataset.d);
+      v3go(card, Math.max(0, Math.min(n - 1, k)));
+    }); });
     f.querySelector('.v3reset').addEventListener('click', function () { var s = f._s || {}; s.az = 0; s.el = 0; f._s = s; v3draw(card); });
     card.querySelectorAll('ol.steps li').forEach(function (li, k) { li.addEventListener('click', function () { v3go(card, k); }); });
     var drag = null;

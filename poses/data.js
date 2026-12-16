@@ -114,16 +114,6 @@ TECH['4.2-2'] = { relax: true, publish: true, n: 'Pendulum sweep', cam: { az: 32
 
 // ---------- 7.1 Closed guard submissions ----------
 var CGSUB = { az: 30, el: 24, dist: 290, at: [6, 42, 0], auto: true };
-TECH['7.1-0'] = { relax: true, hold: 'four fingers inside and the forearm blades at the neck cannot be shown; grips stay hidden behind the head', n: 'Cross collar choke, four fingers inside', cam: { az: 22, el: 24, dist: 300, at: [10, 40, 0], norot: true },
-  s: ['Posture', 'First grip', 'Second grip', 'Blades', 'Finish'],
-  steps: [
-    { Y: guardY({ rh: { to: 'P.lapelL' }, lh: { to: 'P.lapelR' } }), P: guardP({ at: [42, 38, 0], up: [-0.95, 0.75, 0] }), hl: ['rf', 'lf'] },
-    { Y: { rh: { to: ['P.nb', [9, 4, -7], 'L'], pole: ['down', 'out'] } }, hl: ['rh'], cam: { az: 22, el: 24, dist: 300, at: [10, 40, 0], norot: true, inset: true } },
-    { Y: { lh: { to: ['P.nb', [-9, 4, -7], 'L'], pole: ['down', 'down', 'in'] } }, hl: ['lh'], cam: { az: 22, el: 24, dist: 300, at: [10, 40, 0], norot: true, inset: true } },
-    { Y: { rh: { to: ['P.nb', [10, 6, -3], 'L'], pole: ['out', 'out', 'up'] }, lh: { to: ['P.nb', [-10, 6, -3], 'L'], pole: ['out', 'out', 'up'] } }, hl: ['rh', 'lh'], cam: { az: 22, el: 24, dist: 300, at: [10, 40, 0], norot: true, inset: true } },
-    { P: { at: [36, 32, 0], up: [-1.1, 0.5, 0] },
-      Y: { rh: { to: ['P.nb', [10, 6, -3], 'L'], elbow: ['Y.ribsR', [0, 6, 6]] }, lh: { to: ['P.nb', [-10, 6, -3], 'L'], elbow: ['Y.ribsL', [0, 6, 6]] } }, hl: ['rh', 'lh'], cam: { az: 22, el: 24, dist: 300, at: [10, 40, 0], norot: true, inset: true } }
-  ] };
 
 TECH['7.1-1'] = { relax: true, publish: true, n: 'Straight armbar from closed guard', cam: { az: 205, el: 28, dist: 270, at: [10, 38, -4], norot: true },
   s: ['Control', 'Foot on the hip', 'Pivot', 'Leg over the head', 'Finish'],
@@ -157,52 +147,8 @@ TECH['7.1-1'] = { relax: true, publish: true, n: 'Straight armbar from closed gu
         { a: 'Y.handR', b: 'P.wristR', gap: 6, say: 'both hands on their wrist' }, { a: 'Y:shinL', b: 'P:head', gap: 8, say: 'your left leg over their head' }] }
   ] };
 
-TECH['7.1-2'] = { relax: true, hold: 'needs a rebuild: partner must be pulled down to your chest, and the engine cannot yet place a knee exactly over your own ankle for the lock', n: 'Triangle choke from closed guard', cam: { az: 58, el: 28, dist: 300, at: [10, 42, 0], auto: true },
-  s: ['Arms', 'Shoot', 'Angle', 'Lock', 'Finish'],
-  steps: [
-    { Y: guardY({ lh: { to: 'P.sleeveR' }, rh: { to: 'P.wristL' } }), P: guardP({ lh: { to: ['P.belt', [-6, 0, 0], 'L'], pole: ['out', 'down'] } }) },
-    { Y: { at: [16, 30, 0], rf: { knee: ['P.shoulderL', [0, 14, 0]], to: ['P.nape', [12, -4, -6], 'L'] },
-        lf: { to: ['P.armpitR', [8, -8, -10], 'L'], pole: ['fwd', 'out'] }, rh: { to: ['P.belt', [0, 6, 0]] } } },
-    { Y: { at: [14, 26, -8], up: [-0.6, -0.2, 0.75], chest: { up: [-0.55, 0.15, 0.8] }, lh: { to: 'Y.shinR', pole: ['down', 'out'] },
-        lf: { to: ['P.hipR', [0, 0, -4]], pole: ['fwd', 'out'] } } },
-    { Y: { lf: { knee: ['Y.ankleR', [0, 4, 0]], to: ['P.backHi', [12, -18, -10], 'L'] } } },
-    { Y: { at: [16, 32, -8], lh: { to: ['P.backHead', [0, 4, 0]], pole: ['up', 'out'] }, rh: { to: ['P.backHead', [4, 4, 0]], pole: ['up', 'out'] } },
-      P: { at: [42, 36, 0], up: [-1, 0.6, 0] }, hl: ['rh', 'lh', 'rf', 'lf'] }
-  ] };
 
-TECH['7.1-3'] = { relax: true, hold: 'figure-four grip hidden behind the partner; leg must cross their lower back, body on an angle', n: 'Kimura from closed guard', cam: { az: 36, el: 32, dist: 300, at: [10, 38, -6], auto: true },
-  s: ['Trigger', 'Grip', 'Sit up and lock', 'Fall', 'Finish'],
-  steps: [
-    { Y: guardY({ rh: { to: 'P.collarL' }, lh: { to: 'P.sleeveR' } }), P: guardP({ rh: { to: [6, 6, -36], pole: ['out', 'back'] } }) },
-    { Y: { lh: { to: 'P.wristR' } } },
-    { Y: { at: [6, 18, 4], up: [-0.45, 0.75, -0.45], fwd: [0.8, 0.5, 0], chest: null, head: 'up',
-        rf: { to: [30, 7, 32], pole: ['fwd', 'out'] }, lf: { to: [30, 7, -26], pole: ['fwd', 'out'] },
-        rh: { to: ['Y.wristL', [0, 0, 0]], elbow: ['P.shBackR', [0, 10, 0]] } } },
-    { Y: { at: [8, 16, 12], up: [-1, 0.1, -0.4], fwd: '+y', head: ['up', 'fwd'],
-        rf: { knee: [34, 62, 10], to: ['P.backHi', [0, -6, -20], 'L'] }, lf: { to: ['P.hipR', [0, 0, -6]], pole: ['fwd', 'out'] } },
-      P: { rh: { to: [0, 34, -26], elbow: [24, 54, -26] } } },
-    { P: { rh: { to: ['P.backHi', [10, 2, -24], 'L'], elbow: ['P.shoulderR', [4, -30, -10], 'L'] } }, hl: ['rh', 'lh'] }
-  ] };
 
-TECH['7.1-4'] = { relax: true, hold: 'steps 3-5 face the wrong way relative to the partner; finish needs re-posing', n: 'Omoplata from closed guard', cam: { az: 70, el: 36, dist: 320, at: [16, 32, -16], auto: true },
-  s: ['Setup', 'Leg over', 'Turn', 'Flatten', 'Finish'],
-  steps: [
-    { Y: guardY({ lh: { to: 'P.sleeveR' } }), P: guardP({ rh: { to: [10, 6, -36], pole: ['out', 'back'] } }) },
-    { Y: { at: [8, 16, 22], up: [-0.85, 0, -0.4], fwd: [0, 0.55, 0.85], chest: null, head: 'up',
-        lf: { knee: ['P.shoulderR', [0, 18, -10], 'L'], to: ['P.shBackR', [6, -10, -10], 'L'] },
-        rf: { to: ['P.hipL', [0, 0, 6]], pole: ['fwd', 'out'] } } },
-    { P: { at: [46, 26, -6], up: [-1, 0.25, 0], fwd: [0, -1, 0], rh: { to: [-4, 10, -40], elbow: [8, 26, -34] }, lh: { to: [10, 6, 26] },
-        rf: { knee: [36, 8, -24], to: [70, 6, -22], toe: '+x' }, lf: { knee: [36, 8, 12], to: [70, 6, 12], toe: '+x' } },
-      Y: { at: [-14, 14, -40], up: [-0.6, 0.3, -0.75], fwd: [0.75, 0.5, -0.45], head: 'up',
-        lf: { knee: [6, 24, -24], to: [22, 18, -2], toe: 'fwd' }, rf: { knee: [6, 34, -40], to: [20, 30, -20], toe: 'fwd' },
-        lh: { to: ['P.sleeveR', [0, 0, 0]] }, rh: { to: [-36, 6, -60] } } },
-    { P: { at: [50, 15, -8], up: '-x', fwd: '-y', head: ['up', 'fwd'], rh: { to: [-14, 22, -50], elbow: [-2, 22, -34] }, lh: { to: [-18, 6, 22] },
-        rf: { to: [96, 7, -18], pole: 'back', toe: 'back' }, lf: { to: [96, 7, 6], pole: 'back', toe: 'back' } },
-      Y: { at: [-12, 17, -56], up: [0.2, 1, 0], fwd: '+x', head: ['up', 'fwd'],
-        rf: { knee: [8, 30, -36], to: [30, 22, -20], toe: 'fwd' }, lf: { knee: [10, 22, -54], to: [30, 9, -46], toe: 'fwd' },
-        rh: { to: ['P.hipL', [0, 8, 0]] }, lh: { to: [-40, 6, -72] } } },
-    { Y: { at: [-8, 14, -54], up: [0.7, 1, 0.25], lh: { to: ['P.backLo', [0, 10, 0]] } }, hl: ['rh', 'rf', 'lf'] }
-  ] };
 
 // ---------- In-between poses for Play ----------
 // Found by docs/animation-audit/via-search.js so that neither body passes through the other (or itself) between steps.
