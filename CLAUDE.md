@@ -27,6 +27,9 @@ poses/
   integrate.py         Rebuilds site/index.html from G.gb.json, poses.json, pose3d.js, viewer.js.
   warn.js              Automated checks: reach errors, limbs below the mat, the two bodies passing through each other.
   sheet.html, shot.sh  Contact-sheet renderer: every frame of chosen techniques in one PNG, for visual review.
+  load.js              Loads the engine and every pose source (lib.js, data.js, s1.js, cards/*.js) for all Node scripts.
+  cards/               One file per checklist line for the newer cards (cards/3.2.js holds 3.2-0 and 3.2-1). See docs/animation-audit/posing-guide.md.
+  tools/               render.js (stills, cams, blends to poses/out/), search.js (via poses, many seeds), joints.js.
 decision-map/          Flow State repo export (repo.json) and the scripts that built the Decision map view.
 ```
 
@@ -36,7 +39,7 @@ Card ids are `<code>-<index>`, e.g. `7.1-2` is the third card under 7.1 (Triangl
 
 ```bash
 cd poses && npm install                      # three@0.128.0 for the local renderer
-node warn.js 1.1-0,1.2-0 s1.js s3.js         # checks (list ids, then the section files to load)
+node warn.js 1.1-0,1.2-0                     # checks (ids, default every card)
 ./shot.sh 3.2-0,3.2-1 out.png 1300 "small"   # render frames; needs Chrome (CHROME=path to override). Linux/macOS/WSL/Git Bash.
 node gb.js && python3 integrate.py           # rebuild site/index.html (gb.js lists cards held back as text only)
 node ../docs/animation-audit/tween-check.js "$(pwd)"   # in-between frames: bone length, floor, end jumps, bodies passing through each other, themselves or the mat (second arg: id regex)
@@ -65,6 +68,7 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
   - `side: [frame, dir]`: direction from b to a; `cos` sets how strictly (default 0.3). `align: [frame, dir, cos]`: the a segment lies along a direction. Frames: `'P'`/`'Y'` pelvis, `'PL'`/`'YL'` chest, `'W'` world.
   - Unmet contacts are engine warnings, so they block publishing. The relax solver treats them as goals.
   - `show: true` puts that step's close-up on the contact: ringed in red, labelled with `say` under the inset, camera chosen so nothing but the touching parts is in the way. `cam.auto` also weights that contact when picking the view. `view: [az, el]` on the contact sets the close-up's camera direction exactly (default: searched from the main camera's side for the least blocked view); `dist` its distance in cm; `thru: ['Y:hipR-knR', ...]` draws those parts see-through in the close-up (part keys as in `partsAll`). `xray: 'all'` is for a contact sandwiched between the bodies: the whole partner goes see-through (the named part half), and so do your arms.
+  - `fade: [groups]` on a shown contact is the clearest close-up: the named groups vanish, everything else stays solid, no glow (`'Y:upper'`, `'P:arms'`, `'P:legR'` ...). `look: [x, y, z]` re-aims it.
 - Arms may grip arms, but `check` flags a forearm (minus wrist and hand) or upper arm passing through the other person's arm.
 - `exact: true` on a limb puts its knee (or elbow) on the `knee`/`elbow` pin, as near as the upper bone allows, and points the lower bone at `to`. It warns "knee off its mark" when the pin is out of reach. Without it, a pin off the mat only sets the bend direction.
 - `textOnly: 'reason'` on a step (not merged into later steps) shows that step as words only on the page; its pose still goes through the engine checks. Use only after review shows the figures cannot carry it.
@@ -94,7 +98,7 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 
 ## Status
 
-- Done: Gracie Barra names and versions on all cards; 3D frames for all 8 Fundamentals cards (re-posed and independently reviewed 2026-12-03, see docs/animation-audit.md); Decision map (Flow State data, gi, white to purple; still uses the repo's own names).
+- Done: Gracie Barra names and versions on all cards; 3D frames for all 8 Fundamentals cards (re-posed and independently reviewed 2026-12-03, see docs/animation-audit.md); Decision map (Flow State data, gi, white to purple).
 - Closed guard (2026-12-04): two-body solver and visibility cameras built. 4.1-0 Pulling to the closed guard is published after independent review. The other 8 closed guard cards carry a `hold` reason in data.js. The choke, triangle, kimura and omoplata need rebuilds.
 - Named contacts (2026-12-04): `touch`, contact close-ups, arm pass-through check and `exact` knees are in the engine. The scissor sweep, sit-up sweep and armbar state their contacts. As authored, the contacts were badly off (the elbow was 50 cm from the shoulder, the leg was 10 cm off the knee, the leg over the head was on the wrong side). After solving, every contact passes, but the frames still don't read well enough to publish (reasons in each `hold`).
 - Readability pass (2026-12-10): contact close-ups now show the partner see-through except the parts at the contact, which stay solid; `ring` (fraction along a) places the ring; `cam.insetLeft` moves a close-up to the left. Mount (`mountY` in data.js) re-posed lower and leaning forward, knees on the mat by their ribs. Scissor sweep split into 6 steps (separate Mount step, text in gb.js). After 4 independent review rounds the scissor and sit-up sweeps still hold: a few frames pass, but static capsule figures hide the hip and shin contacts in steps that need them (reasons in each `hold`).
@@ -108,7 +112,9 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 - Floating check (2026-12-14): `floats` in pose3d.js. A body on its back must have its shoulders within 4 cm and hips within 6 cm of the mat, unless the step says `lift`. In blends, a torso that rests on the mat in both steps stays within 7 cm of it, and an arm presses no more than 5 cm (or the key poses' own depth) + 2 cm into the other torso, and two crossing arms never swap sides (`armSides`). All of it blocks publishing.
 - Sinking check (2026-12-15): `check` fails a still or `via` whose torso, shoulder, hip or head surface is more than 4 cm into the mat (`SINK_MAX`). Both hip escape cards had the bottom shoulder 12 cm in; they were re-posed on their side, the push now drives the hips 46 cm off a foot that stays planted, and both are filmed from the feet. The armbar's step 2 `via` was raised for the same reason. Evidence: docs/animation-audit/hip-escape-on-mat-2026-12-15.png.
 - Known gap in still frames (2026-12-14): blends only count depth beyond the two key poses, so overlaps inside a still are not caught by them; `Pose3D.ownStill(sol)` lists a figure's overlaps with itself (worst on a shown step: 3.4 cm, shins on 1.1-3 step 2).
-- Next: the `ownStill` list; re-pose the held scissor sweep for readability, now that contacts are verified (camera and partner motion, not contact accuracy, are what fail); add `touch` to the pendulum sweep, choke, kimura and omoplata; rebuild the triangle with `exact` knees; then mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections. Rename the Decision map entries to GB terms.
+- Scissor sweep (2026-12-16): rebuilt and published after 3 independent review rounds. The old hold was not a camera problem: the hips went out the wrong way, so you faced away from them. Now the hips go out to your right and the shin lies across their belly. New in the engine: `fade` and `look` on a shown contact (close-ups with the named body groups faded out), `relax.wS` (keeps the solver from pressing a torso into the mat), and starting guesses for the partner in `via-search.js`. Evidence: docs/animation-audit/closed-guard/4.2-0-rebuilt-2026-12-16.png. 13 cards animated.
+- Decision map (2026-12-16): move names changed to Gracie Barra terms by decision-map/gb_names.py (run after build.py; safe to run twice).
+- Next: pose the remaining cards one group at a time in poses/cards/ following docs/animation-audit/posing-guide.md; the `ownStill` list; add `touch` to the pendulum sweep, choke, kimura and omoplata; rebuild the triangle with `exact` knees; then mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections.
 - Real photos are not an option here: the cloud workspace could not reach Wikimedia or the Internet Archive, and Gracie Barra's curriculum photos and videos are copyrighted.
 
 ## Licences

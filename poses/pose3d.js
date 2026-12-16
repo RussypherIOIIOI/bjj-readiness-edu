@@ -534,6 +534,12 @@ function penalty(sol, touch) {
   floats(sol).forEach(function (o) { p += 3 * o.over * o.over; });
   return p;
 }
+// relax: { wS: 6 } also keeps the solver from pressing a torso into the mat (check() fails it at SINK_MAX).
+function sinkPenalty(sol) {
+  var p = 0;
+  ['Y', 'P'].forEach(function (k) { if (sol[k]) torsoHeights(sol[k].K).forEach(function (h) { var v = 0.5 - SINK_MAX - h.v; if (v > 0) p += v * v; }); });
+  return p;
+}
 // Find per-step body adjustments {Y: {d, r}, P: {d, r}} (cm, radians) that remove overlaps, floor
 // penetration and unmet grips while staying close to the authored pose. Pattern search, deterministic.
 function relaxStep(spec, opt) {
@@ -554,7 +560,8 @@ function relaxStep(spec, opt) {
   function f(v) {
     var sp = Object.assign({}, spec, { adj: adjOf(v) }), drift = 0;
     for (var i = 0; i < n; i++) { var k = kind(i); drift += (k === 'd' ? wD : k === 'r' ? wR : wL) * v[i] * v[i]; }
-    return penalty(solveStep(sp), spec.touch) + drift;
+    var sol = solveStep(sp);
+    return penalty(sol, spec.touch) + (opt.wS ? opt.wS * sinkPenalty(sol) : 0) + drift;
   }
   var best = f(x), base = best, step = [];
   for (var i = 0; i < n; i++) step.push(kind(i) === 'r' ? 0.08 : 4);
@@ -734,7 +741,39 @@ API.Renderer = function (THREE) {
   function ghost(m, op) { var id = m.uuid + ':' + (op || 0.28); if (!GHOST[id]) { GHOST[id] = m.clone(); GHOST[id].transparent = true; GHOST[id].opacity = op || 0.28; GHOST[id].depthWrite = false; } return GHOST[id]; }
   // cf: the close-up focus. Partner parts in cf.keep stay solid, cf.half are half see-through (the named part when
   // xray is 'all'), the rest see-through; your arms (cf.gY) also go see-through when xray is 'all'.
+  // cf.fade is the simpler way: the named groups fade away, everything else on both bodies stays solid and the glow is off.
+  // Groups: 'Y:armR' 'Y:armL' 'Y:arms' 'Y:legR' 'Y:legL' 'Y:legs' 'Y:head' 'Y:torso' 'Y:hips' 'Y:upper' (arms, head and torso), same for P.
+  function groupOf(key) {
+    var q = /^(\w):_?(\w+)-_?(\w+)$/.exec(key || ''); if (!q) return [];
+    var w = q[1], a = q[2], b = q[3], s = (/^(sh|el|hd|w|hip|kn|an)([RL])$/.exec(a) || [])[2], pair = a === 'shL' && b === 'shR', hips = a === 'hipL' && b === 'hipR';
+    if (hips) return [w + ':hips'];
+    if (/head/.test(b)) return [w + ':head', w + ':upper'];
+    if (s && !pair && /^(sh|el|hd|w)[RL]$/.test(a)) return [w + ':arm' + s, w + ':arms', w + ':upper'];
+    if (s && !pair) return [w + ':leg' + s, w + ':legs'];
+    return [w + ':torso', w + ':upper'];
+  }
+  function fadeOut(on, cf) {
+    var inF = function (key) { return groupOf(key).some(function (g) { return cf.fade.indexOf(g) >= 0; }); };
+    ['P', 'Y'].forEach(function (w) {
+      var f = figs[w]; if (!f) return;
+      f.caps.forEach(function (g) {
+        if (!g.visible) return;
+        var u = g.userData, op = on && inF(u.key) ? 0.05 : 0;
+        if (!u.m0) u.m0 = u.c.material;
+        var m = op ? ghost(u.m0, op) : u.m0;
+        [u.c, u.a, u.b].forEach(function (x) { x.material = m; x.castShadow = !op; });
+        if (u.oc) { u.oa.visible = u.ob.visible = !op; u.oc.visible = !op && u.c.visible; }
+        if (!on) u.m0 = null;
+      });
+      f.halos.forEach(function (h) { if (on) { h.userData.was = h.visible; h.visible = false; } else h.visible = h.userData.was; });
+      [[f.hair, 'head'], [f.nose, 'head'], [f.eyes[0], 'head'], [f.eyes[1], 'head'], [f.belt, 'hips']].forEach(function (q) { // the belt stays with the hips
+        var x = q[0]; if (on) { x.userData.was = x.visible; if (cf.fade.indexOf(w + ':' + q[1]) >= 0 || (q[1] === 'head' && cf.fade.indexOf(w + ':upper') >= 0)) x.visible = false; } else x.visible = x.userData.was;
+      });
+    });
+    return true;
+  }
   function xray(on, cf) {
+    if (cf && cf.fade) { return fadeOut(on, cf); }
     if (!figs.P) return false;
     var has = function (list, key) { return (list || []).indexOf(key) >= 0 || (list || []).indexOf((key || '').replace(/^(\w):(\w+)-(\w+)$/, '$1:$3-$2')) >= 0; };
     ['P', 'Y'].forEach(function (w) {
@@ -781,7 +820,7 @@ API.Renderer = function (THREE) {
     var cf = frameData.focus && frameData.Y && frameData.Y.K[frameData.focus.j] ? frameData.focus : null;
     if (opt.inset !== false && (cf || (focus && frameData.Y && frameData.Y.K[KEY[focus]]))) {
       var E = cf ? add(frameData.Y.K[cf.j], cf.off) : frameData.Y.K[KEY[focus]], cp = [camera.position.x, camera.position.y, camera.position.z];
-      var Ec = cf && cf.cj && frameData.Y.K[cf.cj] ? add(frameData.Y.K[cf.cj], cf.coff) : E; // look at the middle of the two parts
+      var Ec = cf && cf.look ? cf.look : cf && cf.cj && frameData.Y.K[cf.cj] ? add(frameData.Y.K[cf.cj], cf.coff) : E; // look at the middle of the two parts
       var near = (cf && cf.dist) || opt.insetDist || (cf ? 125 : 95), vw = cf && cf.view, va = vw ? vw[0] * Math.PI / 180 : 0, ve = vw ? vw[1] * Math.PI / 180 : 0, c2 = cf ? (vw ? add(Ec, mul([Math.sin(va) * Math.cos(ve), Math.sin(ve), Math.cos(va) * Math.cos(ve)], near)) : add(Ec, sub(contactView(E, frameData, norm(sub(cp, E)), near), E))) : clearView(E, frameData, [focus], norm(sub(cp, E)), near);
       var iw = Math.round(w * (cf ? 0.4 : 0.34)), ih = Math.round(h * (cf ? 0.44 : 0.4)), ix = opt.insetLeft ? Math.round(6 * sc) : w - iw - Math.round(6 * sc), iy = Math.round(6 * sc);
       renderer.setSize(iw, ih, false);
@@ -789,9 +828,9 @@ API.Renderer = function (THREE) {
       camera.position.set(c2[0], c2[1], c2[2]); camera.lookAt(Ec[0], Ec[1], Ec[2]);
       // contact close-ups see through the partner (x-ray), so a shin across their belly or a calf
       // behind their knee shows even when their body is in front of it
-      var xr = cf && figs.P ? xray(true, cf) : null;
+      var xr = cf && (figs.P || cf.fade) ? xray(true, cf) : null;
       renderer.render(scene, camera);
-      if (xr) xray(false);
+      if (xr) xray(false, cf.fade ? cf : null);
       ctx2d.save();
       ctx2d.fillStyle = '#ffffff'; ctx2d.fillRect(ix - 2 * sc, iy - 2 * sc, iw + 4 * sc, ih + 4 * sc);
       ctx2d.drawImage(renderer.domElement, ix, iy, iw, ih);
@@ -872,7 +911,7 @@ API.frameOf = function (st) {
       if (xall) all.forEach(function (q) { if ((q.key.indexOf('P:') === 0 || /^Y:(sh|el|hd)[RL]-/.test(q.key)) && camEx.indexOf(q.key) < 0) camEx.push(q.key); });
       o.focus = { j: bj, off: sub(r.at, KY[bj]), cj: cj, coff: sub(cen, KY[cj]), say: show.say || contactName(show), skip: skip.filter(Boolean), ex: camEx,
         keep: (xall ? exk.filter(function (k) { return k.indexOf('Y:') === 0; }) : exk).concat(show.solid || []), half: xall ? exk.filter(function (k) { return k.indexOf('P:') === 0; }) : [], xall: xall,
-        dist: show.dist || Math.max(105, ext * 3.4), view: show.view || null, thru: show.thru || [] };
+        dist: show.dist || Math.max(105, ext * 3.4), view: show.view || null, thru: show.thru || [], fade: show.fade || null, look: show.look || null };
     }
   }
   if (st.via) o.via = st.via.map(function (v) { return API.frameOf({ sol: v.sol, hl: st.hl }); });

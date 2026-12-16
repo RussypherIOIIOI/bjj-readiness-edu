@@ -11,8 +11,7 @@
 //          An entry can also be a full contact as in `touch`, e.g. with side: ['PL','left'] to keep a hand on the outside of their arm, and until: 0.5 to let go half way.
 //          '"diag":14': a shoulder roll, right shoulder to left hip, the higher shoulder at least 14 above the lower one.
 // Prints the result and the `via` value to paste into the step. Try several seeds, then LOOK at the blend: clean numbers can still be an unnatural move.
-const path=require('path');process.chdir(process.argv[2]);global.window=undefined;const P3=require(path.join(process.argv[2],'pose3d.js'));const fs=require('fs');
-let src=['lib.js','data.js','s1.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n').replace('var TECH','global.TECH').replace('var LIB','global.LIB').replace(/function as\(/,'global.as=function as(').replace('var SECS = [];','global.SECS=[];').replace('function SEC(o)','global.SEC=function SEC(o)');eval(src);
+const path=require('path');process.chdir(process.argv[2]);const {P3,TECH}=require(path.join(process.cwd(),'load.js'))(process.cwd());
 const id=process.argv[3],k=+process.argv[4]-1,stages=+(process.argv[5]||1),N=+(process.argv[6]||14000),keep=JSON.parse(process.argv[7]||'[]');
 let seed=+(process.argv[8]||1);const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};const g=()=>{let s=0;for(let i=0;i<6;i++)s+=rnd();return (s-3)/0.7};
 const b=P3.build(TECH[id]),a=b[k-1],c=Object.assign({},b[k],{via:null});
@@ -26,7 +25,13 @@ const fig=(M)=>{const base={};for(const w of WHO){const K=M[w].K,F=M[w].frames;b
  for(const s of ['R','L']){const q=s.toLowerCase();base[w][q+'h']={to:K['hd'+s],elbow:K['el'+s]};base[w][q+'f']={to:K['an'+s],knee:K['kn'+s],toe:nrm(sub(K['to'+s],K['an'+s]))};}}return base;};
 const T=Array.from({length:stages},(_,i)=>(i+1)/(stages+1)),base=T.map(t=>fig(Object.assign(P3.mix(P3.frameOf(a),P3.frameOf(b[k]),t),{_t:t})));
 const SEED=JSON.parse(process.argv[9]||'[]'); // [{limb:{knee,to}},{...}] for Y
-SEED.forEach((o,i)=>{for(const l in o)Object.assign(base[i].Y[l],o[l]);});
+// a key P holds the same for the partner: '[{"rf":{...},"P":{"lh":{...}}}]'. up and fwd turn the chest too.
+const put=(f,o)=>{for(const l in o)if(l!=='P'){if(!f[l])f[l]={};Object.assign(f[l],o[l]);if(l==='up'||l==='fwd')f.chest[l]=o[l].slice();}};
+const crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dt=(a,b)=>a.reduce((z,v,i)=>z+v*b[i],0);
+const frm=(u,f)=>{const U=nrm(u),F=nrm(f.map((v,i)=>v-dt(f,U)*U[i]));return{up:U,fwd:F,right:crs(F,U)};};
+const seedFig=(i,w,o)=>{put(base[i][w],o);if(!o.up&&!o.fwd)return;const F=frm(base[i][w].chest.up,base[i][w].chest.fwd); // a seeded torso takes the head and face with it
+ if(!o.head)base[i][w].head=mid('nb','head',w,T[i],F);if(!o.face)base[i][w].face=mid('head','fc',w,T[i],F);};
+SEED.forEach((o,i)=>{seedFig(i,'Y',o);if(o.P)seedFig(i,'P',o.P);});
 const GOAL=JSON.parse(process.argv[10]||'{}');
 const vars=[];T.forEach((_,q)=>{for(const w of WHO){for(const p of ['at','up','fwd'].concat(GOAL.head?['head','face']:[]))for(let i=0;i<3;i++)vars.push([w,p,null,i,q]);for(const l of ['rh','lh','rf','lf'])for(const p of ['to',l[1]=='h'?'elbow':'knee'])for(let i=0;i<3;i++)vars.push([w,l,p,i,q]);for(const l of ['rf','lf'])for(let i=0;i<3;i++)vars.push([w,l,'toe',i,q]);}});
 const rd=v=>JSON.parse(JSON.stringify(v,function(kk,y){if(typeof y!=='number')return y;const m=Math.abs(y)<=1.6?100:10;return Math.round(y*m)/m;}));

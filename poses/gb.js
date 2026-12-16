@@ -1,12 +1,7 @@
 // Gracie Barra naming and versions. Applied to G.json -> G.gb.json
 const fs = require('fs');
 const G = JSON.parse(fs.readFileSync('G.json', 'utf8'));
-global.window = undefined;
-let src = ['lib.js', 'data.js', 's1.js'].map(f => fs.readFileSync(f, 'utf8')).join('\n')
-  .replace('var TECH', 'global.TECH').replace('var LIB', 'global.LIB')
-  .replace(/function as\(/, 'global.as=function as(').replace('var SECS = [];', 'global.SECS=[];').replace('function SEC(o)', 'global.SEC=function SEC(o)');
-global.Pose3D = require('./pose3d.js');
-eval(src);
+const { P3: Pose3D, TECH, LIB, SECS } = require('./load.js')();
 
 // Publish gate: a card gets its 3D view only when the engine's checks are clean on every frame
 // (no hand or foot short of its target, nothing below the mat, no two bodies passing through
@@ -173,6 +168,8 @@ G.forEach(sec => { sec.title = swap(sec.title); if (sec.note) sec.note = swap(se
     if (t.s) t.s = t.s.map(swap); if (t.k) t.k = swap(t.k);
     if (t.flow) t.flow = t.flow.map(f => f.map(swap));
   }); }); });
+// A card file may reword its own steps when one step holds two positions: TECH[id].text = { s: [...], k: '...' }
+G.forEach(sec => sec.items.forEach(it => it.t.forEach((t, i) => { const T = TECH[it.code + '-' + i]; if (T && T.text) Object.assign(t, T.text); })));
 G.find(s => s.id === '2').note = 'These follow the GB1 Fundamentals self-defense techniques. Where GB teaches several answers to the same attack, the card names the one used here.';
 // Section 9 sequences with Gracie Barra names
 const seq = G.find(s => s.id === '9').items[0].t;

@@ -1,11 +1,7 @@
 // Tween check: bone length, extra floor penetration, end-point jumps and the bodies passing through each other or themselves, for every transition.
 // usage (from poses/): node ../docs/animation-audit/tween-check.js "$(pwd)" ['^1\.']   # second arg = id regex (default: every card)
 // endpoint exactness + per-transition bone/floor stats for all TECH ids matching argv[3]
-const path=require('path'); const D=process.argv[2]; process.chdir(D);
-global.window=undefined; const P3=require(path.join(D,'pose3d.js')); const fs=require('fs');
-let src=['lib.js','data.js','s1.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n').replace('var TECH','global.TECH').replace('var LIB','global.LIB');
-src=src.replace(/function as\(/,'global.as=function as(').replace('var SECS = [];','global.SECS=[];').replace('function SEC(o)','global.SEC=function SEC(o)');
-eval(src);
+const path=require('path');process.chdir(process.argv[2]);const {P3,TECH}=require(path.join(process.cwd(),'load.js'))(process.cwd());
 const re=new RegExp(process.argv[3]||'.');
 const bones=[['shR','elR'],['elR','hdR'],['shL','elL'],['elL','hdL'],['hipR','knR'],['knR','anR'],['hipL','knL'],['knL','anL'],['anR','toR'],['anL','toL'],['pelvis','mid'],['mid','nb'],['nb','head']];
 const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
