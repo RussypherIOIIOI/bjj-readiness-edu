@@ -25,7 +25,7 @@ for (const id of Object.keys(TECH).filter(k=>re.test(k))) {
         if (t>1-1e-3) for (const n in m) endErr=Math.max(endErr,d(m[n],st[i+1][w].K[n]));
       } }
     const turn=cut0(built,i)?0:Math.max(0,...['Y','P'].filter(w=>st[i][w]&&st[i+1][w]).map(w=>spin(st[i],st[i+1],w)));
-    const thru=P3.blendCheck(built[i],built[i+1]).concat(P3.ownCheck(built[i],built[i+1])), cut=cut0(built,i);
+    const thru=P3.blendCheck(built[i],built[i+1]).concat(P3.gripCheck(built[i],built[i+1]),P3.ownCheck(built[i],built[i+1])), cut=cut0(built,i);
     const ok = worst<0.03 && extra<0.5 && endErr<0.5 && !thru.length && turn<60; if(!ok) { if(tag) held++; else bad++; }
     console.log(`${ok?'ok ':'BAD'} ${id} ${i+1}->${i+2}: bone ${(worst*100).toFixed(1)}% (${wb}) extraFloor ${extra.toFixed(1)} endJump ${endErr.toFixed(2)}${turn>=60?' HEAD SPINS '+turn.toFixed(0)+' deg':''}${cut?' cut':''}${tag}${thru.map(o=>`\n      through: ${o.n}, ${o.over.toFixed(1)} cm too deep at ${o.t.toFixed(2)}`).join('')}`); } }
 console.log('transitions failing:', bad, '(held cards: ' + held + ')');

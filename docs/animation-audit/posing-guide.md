@@ -43,6 +43,10 @@ On Windows Git Bash pass `"$(pwd -W)"` to tween-check. Look at every render your
 9. Blends last, because any change to a pose invalidates them. If a plain blend fails, search with starting guesses: say where the limb goes at each stage (a leg that unwraps from the back swings wide before it comes in front). A partner that falls needs stages so the fall can be seen: tipping, on the side, on the back. Use `cut: 'reason'` only when honest searches fail.
 10. Final: warn.js silent, tween-check ok on every blend, look.js lists nothing you cannot defend (a hidden limb gets a hollow, dashed badge on the page), stills and blends looked at once more.
 
+## What the engine now checks for you
+
+Reach, sinking, floating, bodies through each other, limbs through their own body, stated contacts, and since 2026-12-16: an elbow behind the back while the hand is in front, an elbow folded past what a person can do (aim for 35 degrees or more), heads that merge, and a hand that lets go mid-blend although it holds the same part in both steps (over 4 cm). If the text really says to change the grip, list the hand on the step: `regrip: ['rh']`, or `['P.rh']` for the partner.
+
 ## What reviewers have failed
 
 - A hold that passes its contact check but is anatomically wrong: the choking arm across the mouth instead of under the chin, the hand on top of the head instead of behind it. A contact only proves distance. Look at every hold from the front and the side.

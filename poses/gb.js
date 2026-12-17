@@ -24,7 +24,7 @@ const gate = (id, t) => {
   });
   // Play must not move one body through the other, or a limb through its own body, between steps
   built.slice(1).forEach((st, i) => {
-    const w = Pose3D.blendCheck(built[i], st).concat(Pose3D.ownCheck(built[i], st));
+    const w = Pose3D.blendCheck(built[i], st).concat(Pose3D.gripCheck(built[i], st), Pose3D.ownCheck(built[i], st));
     if (w.length) bad.push('blend ' + (i + 1) + '->' + (i + 2) + ': ' + w.map(o => o.n + ' ' + o.over.toFixed(0) + ' cm too deep').join(' | '));
   });
   return bad.length ? bad.join('; ') : null;

@@ -233,7 +233,7 @@ function build(tech) {
     // A list of vias is passed through in order, each merged onto the one before.
     var via = null, vp = prev;
     if (delta.via && prev) via = [].concat(delta.via).map(function (v) { vp = mergeStep(vp, v); vp.lift = v.lift || { Y: 'all', P: 'all' }; return { sol: solveStep(vp) }; }); // mid-move: blendFloat judges these
-    out.push({ spec: spec, sol: sol, hl: hl, cam: spec.cam || tech.cam, say: spec.say || {}, via: via, touch: spec.touch || null, textOnly: (delta && delta.textOnly) || null, cut: (delta && delta.cut) || null,
+    out.push({ spec: spec, sol: sol, hl: hl, cam: spec.cam || tech.cam, say: spec.say || {}, via: via, touch: spec.touch || null, textOnly: (delta && delta.textOnly) || null, regrip: (delta && delta.regrip) || null, cut: (delta && delta.cut) || null,
       inset: !!(delta.cam && delta.cam.inset) || !!(spec.touch && spec.touch.some(function (c) { return c.show; })) });
     prev = spec;
   });
@@ -384,6 +384,20 @@ function torsoHeights(K) {
     .map(function (q) { return { n: q[0], v: K[q[1]][1] - q[2] }; });
 }
 
+// What an arm can do: with the hand in front of you the elbow cannot sit behind your back, and an elbow folds to about 30 degrees
+// (aim for 35 or more; a via pose, which is only passed through, is let off).
+function armLimits(sol, w) {
+  var o = sol[w], out = []; if (!o) return out;
+  var K = o.K, c = o.frames.chest, at = function (p, v) { return dot(sub(p, K.nb), v); };
+  [['R', 1, 'right'], ['L', -1, 'left']].forEach(function (s) {
+    var E = K['el' + s[0]], H = K['hd' + s[0]], Sh = K['sh' + s[0]];
+    if (at(E, c.fwd) < -10 && at(H, c.fwd) > 2 && at(E, c.right) * s[1] < 8) out.push(w + ' ' + s[2] + ' elbow is behind the back (' + (-at(E, c.fwd)).toFixed(0) + ' cm) with the hand in front');
+    var u = norm(sub(Sh, E)), v = norm(sub(H, E)), a = Math.acos(Math.max(-1, Math.min(1, dot(u, v)))) * 180 / Math.PI;
+    if (a < 21 && !(sol.lift && sol.lift.Y === 'all' && sol.lift.P === 'all')) out.push(w + ' ' + s[2] + ' elbow folded to ' + a.toFixed(0) + ' degrees');
+  });
+  return out;
+}
+var HEADS = 17; // two heads may press cheek to cheek, not merge
 function check(sol, touch) {
   var w = sol.warn.slice();
   ['Y', 'P'].forEach(function (k) {
@@ -399,11 +413,12 @@ function check(sol, touch) {
   if (sol.Y && sol.P) {
     var A = parts(sol.Y.K), B = parts(sol.P.K);
     A.forEach(function (x) { B.forEach(function (y) {
-      var d = segDist(x.a, x.b, y.a, y.b), lim = (x.r + y.r) * 0.5;
+      var d = segDist(x.a, x.b, y.a, y.b), lim = x.n === 'head' && y.n === 'head' ? HEADS : (x.r + y.r) * 0.5;
       if (d < lim) w.push('overlap: your ' + x.n + ' / their ' + y.n + ' (' + d.toFixed(0) + ' < ' + lim.toFixed(0) + ')');
     }); });
     armThrough(sol.Y.K, sol.P.K).forEach(function (o) { w.push(o.n); });
   }
+  ['Y', 'P'].forEach(function (k) { w = w.concat(armLimits(sol, k)); });
   contacts(sol, touch).forEach(function (r) { if (r.msg) w.push(r.msg); });
   floats(sol).forEach(function (o) { if (o.bad) w.push(o.w + ' ' + o.n + ' float ' + o.v.toFixed(0) + ' cm above the mat'); });
   return w;
@@ -1078,12 +1093,35 @@ API.blendCheck = function (a, b, n, frames) {
     for (j = 0; j < pr.length; j++) { over = pr[j] - Math.max(5, pa[j], pb[j]); if (over > BLEND_SLACK) note(PRESS_NAMES[j], over, t); }
     for (i = 0; i < ys.length; i++) for (j = 0; j < ps.length; j++) {
       if (i > 4 && i < 9 && j > 4 && j < 9) continue; // arms may grip arms; armThrough covers the rest
-      var x = ys[i], y = ps[j]; over = (x.r + y.r) * 0.5 - segDist(x.a, x.b, y.a, y.b);
+      var x = ys[i], y = ps[j]; over = (i === 4 && j === 4 ? HEADS : (x.r + y.r) * 0.5) - segDist(x.a, x.b, y.a, y.b);
       if (over > BLEND_SLACK) note('your ' + x.n + ' / their ' + y.n, over, t);
     }
     armThrough(m.Y.K, m.P.K).forEach(function (o) { note(o.n.replace(/^arm through arm: | \([^)]*\)$/g, ''), o.v, t); });
   });
   return Object.keys(worst).map(function (k) { return worst[k]; }).sort(function (p, q) { return q.over - p.over; });
+};
+
+// A hand that holds the same part of the other body in both steps must not let go on the way. Only the stretch beyond both steps' own gap counts.
+// A step whose text says to change the grip lists that hand: regrip: ['rh'] (yours) or ['P.rh'] (theirs).
+var GRIP_SLACK = 4;
+function gripParts(fd, w, H) { // gap from a hand to every part of the other body
+  var T = withFeet(fd[w === 'Y' ? 'P' : 'Y'].K); return T.map(function (p) { return { n: p.n, gap: segDist(H, H, p.a, p.b) - p.r - R.hand }; });
+}
+API.gripCheck = function (a, b, n, frames) {
+  if (b.cut || a.textOnly || b.textOnly || !a.sol.Y || !a.sol.P || !b.sol.Y || !b.sol.P) return [];
+  var A = API.frameOf(a), B = API.frameOf(b), out = [], free = b.regrip || [];
+  var grips = [];
+  ['Y', 'P'].forEach(function (w) { ['R', 'L'].forEach(function (s) {
+    var l = s === 'R' ? 'rh' : 'lh'; if (free.indexOf(w === 'Y' ? l : 'P.' + l) >= 0) return;
+    var ga = gripParts(A, w, A[w].K['hd' + s]), gb = gripParts(B, w, B[w].K['hd' + s]), best = -1;
+    ga.forEach(function (g, i) { if (g.gap < 1.5 && gb[i].gap < 1.5 && (best < 0 || g.gap + gb[i].gap < ga[best].gap + gb[best].gap)) best = i; });
+    if (best >= 0) grips.push({ w: w, s: s, i: best, n: (w === 'Y' ? 'your ' : 'their ') + (s === 'R' ? 'right' : 'left') + ' hand leaves ' + (w === 'Y' ? 'their ' : 'your ') + ga[best].n, lim: Math.max(0, ga[best].gap, gb[best].gap), over: 0, t: 0 });
+  }); });
+  if (grips.length) (frames || API.blendFrames(a, b, n)).forEach(function (fr) { grips.forEach(function (g) {
+    var p = withFeet(fr.m[g.w === 'Y' ? 'P' : 'Y'].K)[g.i], H = fr.m[g.w].K['hd' + g.s], o = segDist(H, H, p.a, p.b) - p.r - R.hand - g.lim;
+    if (o > g.over) { g.over = o; g.t = fr.t; }
+  }); });
+  return grips.filter(function (g) { return g.over > GRIP_SLACK; }).map(function (g) { return { n: g.n, over: g.over, t: g.t }; }).sort(function (p, q) { return q.over - p.over; });
 };
 
 // A limb passing through its own body, or the torso sinking into the mat, while Play blends step a into step b. Neighbouring parts (which always touch) are left out.

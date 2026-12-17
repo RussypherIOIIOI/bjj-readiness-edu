@@ -66,7 +66,7 @@ function evalx(x,full,limit){if(limit==null)limit=Infinity;const v=mk(x);let sol
  const st=Object.assign({},c,{via:sols.map(sol=>({sol}))}); // scored as Play runs it, against the two real steps
  f+=x.reduce((s,d,j)=>s+d*d*(vars[j][0]==='P'?0.06:0.005),0);if(f>=limit)return f;
  const f1=f;for(const n of full?[60]:[20,60]){f=f1;const fr=P3.blendFrames(a,st,n);
-  for(const o of P3.blendCheck(a,st,n,fr)){if(n===60)bl.push(o);f+=4+o.over**2;}for(const o of P3.ownCheck(a,st,n,fr)){if(n===60)se.push(o);f+=4+o.over**2;}
+  for(const o of P3.blendCheck(a,st,n,fr)){if(n===60)bl.push(o);f+=4+o.over**2;}for(const o of P3.gripCheck(a,st,n,fr)){if(n===60)bl.push(o);f+=4+o.over**2;}for(const o of P3.ownCheck(a,st,n,fr)){if(n===60)se.push(o);f+=4+o.over**2;}
   if(f>=limit)return f;}
  for(const g of goals(a,st)){f+=g.short**2*0.4;if(full&&g.short>0.5)w.push(g.n+' short by '+g.short.toFixed(1));}
  return full?{f,w,bl,se,v}:f;}
