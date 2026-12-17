@@ -192,6 +192,7 @@ ol.steps li b{color:var(--ink)}
 .node{border:1px solid var(--line);border-radius:6px;padding:7px 12px;min-width:118px;background:var(--bg)}
 .node small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
 .node strong{font-family:var(--display);font-size:19px;font-weight:700;line-height:1.1;display:block}
+.nodelink{font-family:var(--display);font-size:19px;font-weight:700;line-height:1.1;display:block;border:0;background:none;padding:0;color:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;cursor:pointer}
 .node.fin{background:var(--belt-band);border-color:var(--belt-band);color:#fff}
 .node.fin small{color:#e6d9f7}
 .arrow{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 7px;color:var(--muted);font-size:20px;line-height:1;min-width:44px}
@@ -1658,7 +1659,7 @@ G.forEach(function(sec){
         html += '<ol class="flow">';
         t.flow.forEach(function(f, j){
           var last = j === t.flow.length - 1, next = last ? null : t.flow[j+1];
-          html += '<li><div class="node' + (last ? " fin" : "") + '"><small>' + esc(f[0]) + '</small><strong>' + esc(f[1]) + '</strong></div>';
+          html += '<li><div class="node' + (last ? " fin" : "") + '"><small>' + esc(f[0]) + '</small>' + (cardOf(f[1]) ? '<button type="button" class="nodelink" data-card="' + cardOf(f[1]) + '" title="Go to this card">' + esc(f[1]) + '</button>' : '<strong>' + esc(f[1]) + '</strong>') + '</div>';
           if (next) html += '<div class="arrow"><em>' + (next[2] && next[2] !== "tap" ? esc(next[2]) : "&nbsp;") + '</em>&rarr;</div>';
           html += '</li>';
         });
@@ -1832,6 +1833,16 @@ function showView(v, quiet){
   main.hidden = m; mapEl.hidden = !m; chips.hidden = m; mapChips.hidden = !m; hideBtn.hidden = m;
   tabC.setAttribute("aria-pressed", m ? "false" : "true"); tabM.setAttribute("aria-pressed", m ? "true" : "false");
   if (!quiet) { try { if (location.hash !== (m ? "#map" : "#checklist")) location.hash = m ? "map" : "checklist"; } catch (e) {} }
+}
+// The card that teaches a move named in a sequence: same name, ignoring the bracketed Japanese name, or one of the aliases.
+var NAMECARD = null;
+function cardOf(name) {
+  if (!NAMECARD) {
+    NAMECARD = { "block, dodge punches": "2.12-0", "seatbelt grip and hooks": "6.1-1", "pulling to the closed guard": "4.1-0" };
+    G.forEach(function(s){ s.items.forEach(function(it){ it.t.forEach(function(t, i){ if (t.s) NAMECARD[t.n.toLowerCase()] = it.code + "-" + i; }); }); });
+  }
+  var n = String(name).replace(/\s*\(.*\)/, "").toLowerCase();
+  return NAMECARD[n] || null;
 }
 function flash(el){ if (!el) return; el.scrollIntoView({block:"center"}); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
 if (MAP) {
