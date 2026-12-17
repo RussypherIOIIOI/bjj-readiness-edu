@@ -13,7 +13,7 @@ function v3HTML(id, t) {
   return '<figure class="v3d" data-v3="' + id + '"><div class="v3wrap"><canvas aria-label="3D view of ' + esc(t.n) + ', one frame per step" role="img"></canvas><div class="v3step" aria-hidden="true"></div>' +
     '<div class="v3msg" hidden>The 3D view needs WebGL, which this browser has turned off. The steps below still apply.</div></div>' +
     '<figcaption><button class="play" type="button">Play</button><button class="stepb" type="button" data-d="-1" aria-label="Previous step">Back</button><button class="stepb" type="button" data-d="1" aria-label="Next step">Next</button><span class="v3k"><i class="sw y"></i>You ' + (POSES[id].steps[0].P ? '<i class="sw o"></i>Partner ' : '') + '<i class="sw h"></i>Your hands <i class="sw f"></i>Your feet <i class="sw g"></i>Moves&nbsp;now</span><button class="v3reset" type="button">Reset view</button></figcaption>' +
-    '<p class="v3tip">Drag the picture to turn it. Tap a step to jump to it.</p></figure>';
+    '<p class="v3tip">Drag the picture to turn it. Tap a step to jump to it. A dashed label means that hand or foot is behind something.</p></figure>';
 }
 // Highlight step k in the list and show its number and keyword on the picture.
 function v3mark(card, k) {

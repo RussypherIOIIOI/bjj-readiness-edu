@@ -55,19 +55,23 @@ function goals(a,st){const out={head:0,feet:0,ground:0,front:0,side:0,sink:0,dia
   if(GOAL.sink!=null&&late<0.5)out.sink=Math.max(out.sink,-GOAL.sink-Math.min(...['pelvis','mid','nb','shR','shL','hipR','hipL'].map(n=>K[n][1]-LOW[n])));
   if(GOAL.ground)out.ground=Math.max(out.ground,Math.min(...Object.keys(LOW).map(n=>K[n][1]-LOW[n]))-GOAL.ground);}
  return Object.keys(out).map(n=>({n,short:Math.max(0,out[n])}));}
-function evalx(x,full){const v=mk(x);let sols;try{sols=v.map(u=>P3.solveStep({Y:u.Y,P:u.P,lift:{Y:'all',P:'all'}}));}catch(e){return 1e9}
+// Every term only adds cost, so a guess that is already worse than the best so far is dropped before the dearer checks:
+// first the poses themselves, then the blend at 20 moments (a subset of the full 60), then all 60.
+function evalx(x,full,limit){if(limit==null)limit=Infinity;const v=mk(x);let sols;try{sols=v.map(u=>P3.solveStep({Y:u.Y,P:u.P,lift:{Y:'all',P:'all'}}));}catch(e){return 1e9}
  let f=0,w=[],bl=[],se=[];
  sols.forEach((sol,i)=>{for(const q of P3.check(sol).filter(q=>!/(forearm|upper arm) \/ their . (forearm|upper arm)/.test(q))){w.push((i+1)+' '+q);f+=6;const m=/\((-?\d+) < (\d+)\)/.exec(q);if(m)f+=(m[2]-m[1])**2*0.5;}
   for(const k of WHO){const K=sol[k].K;for(const n in FL)f+=Math.max(0,FL[n]-K[n][1])**2*0.5;for(const s of ['R','L'])f+=Math.max(0,HIP[k][s]-hip(sol[k],s))**2*400;}
   for(const [who,l,lm] of keep){const K=sol[who].K[(l[1]=='h'?'hd':'an')+l[0].toUpperCase()],o=lm.split('.');f+=0.15*Math.max(0,len(sub(K,sol.lm[o[0]][o[1]]))-3)**2;}
   for(const q of pl)f+=0.3*len(sub(sol[q.w].K[q.n],q.p))**2;for(const q of mat)f+=0.3*(sol[q.w].K[q.n][1]-q.y)**2;});
  const st=Object.assign({},c,{via:sols.map(sol=>({sol}))}); // scored as Play runs it, against the two real steps
- for(const o of P3.blendCheck(a,st)){bl.push(o);f+=4+o.over**2;}for(const o of P3.ownCheck(a,st)){se.push(o);f+=4+o.over**2;}
+ f+=x.reduce((s,d,j)=>s+d*d*(vars[j][0]==='P'?0.06:0.005),0);if(f>=limit)return f;
+ const f1=f;for(const n of full?[60]:[20,60]){f=f1;const fr=P3.blendFrames(a,st,n);
+  for(const o of P3.blendCheck(a,st,n,fr)){if(n===60)bl.push(o);f+=4+o.over**2;}for(const o of P3.ownCheck(a,st,n,fr)){if(n===60)se.push(o);f+=4+o.over**2;}
+  if(f>=limit)return f;}
  for(const g of goals(a,st)){f+=g.short**2*0.4;if(full&&g.short>0.5)w.push(g.n+' short by '+g.short.toFixed(1));}
- f+=x.reduce((s,d,j)=>s+d*d*(vars[j][0]==='P'?0.06:0.005),0);
  return full?{f,w,bl,se,v}:f;}
 let x=vars.map(()=>0),best=evalx(x);const f0=best;let step=10;
 for(let n=0;n<N;n++){const y=x.slice();const m=1+Math.floor(rnd()*5);for(let i=0;i<m;i++){const j=Math.floor(rnd()*vars.length);if(rnd()<0.4){const j0=j-vars[j][3];for(let h=0;h<3;h++)y[j0+h]+=g()*step;}else y[j]+=g()*step*1.5;}
- const f=evalx(y);if(f<best){best=f;x=y;step=Math.min(16,step*1.15);}else step=Math.max(0.6,step*0.998);}
+ const f=evalx(y,false,best);if(f<best){best=f;x=y;step=Math.min(16,step*1.15);}else step=Math.max(0.6,step*0.998);}
 const r=evalx(x,true);console.log(id,k+1,'cost',f0.toFixed(0),'->',r.f.toFixed(1),'| via:',r.w.join('; ')||'clean','| blend:',r.bl.map(o=>o.n+' '+o.over.toFixed(1)).join('; ')||'clean','| self:',r.se.map(o=>o.n+' '+o.over.toFixed(1)).join('; ')||'clean');
 console.log(JSON.stringify(stages===1?r.v[0]:r.v).replace(/"([A-Za-z]+)":/g,'$1: '));

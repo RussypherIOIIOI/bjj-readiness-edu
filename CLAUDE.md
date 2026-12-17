@@ -29,7 +29,7 @@ poses/
   sheet.html, shot.sh  Contact-sheet renderer: every frame of chosen techniques in one PNG, for visual review.
   load.js              Loads the engine and every pose source (lib.js, data.js, s1.js, cards/*.js) for all Node scripts.
   cards/               One file per checklist line for the newer cards (cards/3.2.js holds 3.2-0 and 3.2-1). See docs/animation-audit/posing-guide.md.
-  tools/               render.js (stills, cams, blends to poses/out/), search.js (via poses, many seeds), joints.js.
+  tools/               render.js (stills, cams, views, blends to poses/out/), search.js (via poses, many seeds), look.js (named limbs a learner cannot see), status.js (one line per card), joints.js.
 decision-map/          Flow State repo export (repo.json) and the scripts that built the Decision map view.
 ```
 
@@ -113,6 +113,8 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 - Sinking check (2026-12-15): `check` fails a still or `via` whose torso, shoulder, hip or head surface is more than 4 cm into the mat (`SINK_MAX`). Both hip escape cards had the bottom shoulder 12 cm in; they were re-posed on their side, the push now drives the hips 46 cm off a foot that stays planted, and both are filmed from the feet. The armbar's step 2 `via` was raised for the same reason. Evidence: docs/animation-audit/hip-escape-on-mat-2026-12-15.png.
 - Known gap in still frames (2026-12-14): blends only count depth beyond the two key poses, so overlaps inside a still are not caught by them; `Pose3D.ownStill(sol)` lists a figure's overlaps with itself (worst on a shown step: 3.4 cm, shins on 1.1-3 step 2).
 - Scissor sweep (2026-12-16): rebuilt and published after 3 independent review rounds. The old hold was not a camera problem: the hips went out the wrong way, so you faced away from them. Now the hips go out to your right and the shin lies across their belly. New in the engine: `fade` and `look` on a shown contact (close-ups with the named body groups faded out), `relax.wS` (keeps the solver from pressing a torso into the mat), and starting guesses for the partner in `via-search.js`. Evidence: docs/animation-audit/closed-guard/4.2-0-rebuilt-2026-12-16.png. 13 cards animated.
+- Hidden limbs (2026-12-16): the badge of a named hand or foot that is out of sight is hollow with a dashed line (`limbHidden` in pose3d.js), so it never seems to name the limb in front. tools/look.js lists those frames.
+- Speed (2026-12-16): solver results are cached in poses/out/cache/ (keyed by the engine and the poses), and via-search.js drops a bad guess early. Same results, about 3 times faster.
 - Decision map (2026-12-16): move names changed to Gracie Barra terms by decision-map/gb_names.py (run after build.py; safe to run twice).
 - Next: pose the remaining cards one group at a time in poses/cards/ following docs/animation-audit/posing-guide.md; the `ownStill` list; add `touch` to the pendulum sweep, choke, kimura and omoplata; rebuild the triangle with `exact` knees; then mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections.
 - Real photos are not an option here: the cloud workspace could not reach Wikimedia or the Internet Archive, and Gracie Barra's curriculum photos and videos are copyrighted.

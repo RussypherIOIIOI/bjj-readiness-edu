@@ -15,12 +15,25 @@ function store(dir, id, k, value, note) {
   if (value) { const line = head + value.replace(/,(?=\S)/g, ', ') + '; // ' + note, j = s.lastIndexOf('\n})();'); s = j >= 0 ? s.slice(0, j) + '\n' + line + s.slice(j) : s.replace(/\n*$/, '\n' + line + '\n'); }
   fs.writeFileSync(f, crlf ? s.replace(/\n/g, '\r\n') : s);
 }
+process.env.POSE_CACHE = process.env.POSE_CACHE || path.join(out, 'cache'); // the working copies below share solver results
 const a = process.argv.slice(2);
 if (a[0] === 'use') { store(root, a[1], +a[2], fs.readFileSync(res(a[1], a[2], a[3]), 'utf8').split('\n')[1].trim(), a[4] || ''); console.log('stored in', owner(root, a[1])); process.exit(0); }
 const [id, k, stages] = a, seeds = +(a[3] || 6), evals = a[4] || '16000', start = a[5] && a[5] !== '-' ? fs.readFileSync(a[5], 'utf8') : '[]', goals = a[6] || '{}';
-const run = (file, args) => new Promise(r => { let o = ''; const c = cp.spawn(process.execPath, [file].concat(args)); c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); c.on('close', () => r(o)); });
+const run = (file, args) => new Promise(r => { let o = ''; const c = cp.spawn(process.execPath, [file].concat(args)); try { os.setPriority(c.pid, os.constants.priority.PRIORITY_LOW); } catch (e) {} c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); c.on('close', () => r(o)); });
 const copy = (from, to) => { fs.mkdirSync(to, { recursive: true }); for (const f of fs.readdirSync(from)) if (/\.js$/.test(f)) fs.copyFileSync(path.join(from, f), path.join(to, f)); };
-async function one(s) {
+// Several searches may run side by side (one per person or worker): together they use at most two thirds of the processor.
+const SLOTS = Math.max(2, Math.floor(os.cpus().length * 0.66)), slotDir = path.join(out, 'slots');
+async function slot() {
+  fs.mkdirSync(slotDir, { recursive: true });
+  for (;;) {
+    for (let i = 0; i < SLOTS; i++) { const f = path.join(slotDir, 's' + i);
+      try { if (Date.now() - fs.statSync(f).mtimeMs > 20 * 60e3) fs.unlinkSync(f); } catch (e) {} // left by a search that was stopped
+      try { fs.closeSync(fs.openSync(f, 'wx')); return () => { try { fs.unlinkSync(f); } catch (e) {} }; } catch (e) {} }
+    await new Promise(r => setTimeout(r, 500 + Math.random() * 700));
+  }
+}
+async function one(s) { const free = await slot(); try { return await search(s); } finally { free(); } }
+async function search(s) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'via-')); copy(root, dir); copy(path.join(root, 'cards'), path.join(dir, 'cards'));
   store(dir, id, k, null); // start from the plain blend, not from an old via
   const o = await run(path.join(audit, 'via-search.js'), [dir, id, k, stages, evals, '[]', String(s), start, goals]); fs.writeFileSync(res(id, k, s), o);

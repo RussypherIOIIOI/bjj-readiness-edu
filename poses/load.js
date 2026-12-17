@@ -1,12 +1,31 @@
 // Loads the engine and every pose source in Node. One list for all scripts:
 //   lib.js, data.js, s1.js, then every file in cards/ (one file per checklist line, so cards can be worked on side by side).
 // const { P3, TECH, files } = require('./load.js')(dir)   // dir defaults to this folder
-const fs = require('fs'), path = require('path');
+// Two-body solver results are kept in out/cache/, keyed by the engine and the card's poses, so no tool solves the same card twice.
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const list = d => ['lib.js', 'data.js', 's1.js'].concat(fs.existsSync(path.join(d, 'cards')) ? fs.readdirSync(path.join(d, 'cards')).filter(f => /\.js$/.test(f)).sort().map(f => 'cards/' + f) : []);
+function cached(P3, engine) {
+  const dir = process.env.POSE_CACHE || path.join(__dirname, 'out', 'cache'), relax = P3.relax, build = P3.build;
+  P3.relax = function (T, opt) {
+    if (opt) return relax(T, opt);
+    const pose = T.steps.map(s => [s.Y, s.P, s.touch, s.relax, s.lift, s.first]);
+    const f = path.join(dir, crypto.createHash('sha1').update(engine).update(JSON.stringify(pose)).digest('hex') + '.json');
+    try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) {}
+    const r = relax(T);
+    try { fs.mkdirSync(dir, { recursive: true }); const t = f + '.' + process.pid; fs.writeFileSync(t, JSON.stringify(r)); fs.renameSync(t, f); } catch (e) {}
+    return r;
+  };
+  P3.build = function (T) {
+    if (!T.relax || T.steps.some(s => s.adj)) return build(T);
+    const rx = P3.relax(T);
+    return build(Object.assign({}, T, { steps: T.steps.map((s, i) => rx[i] ? Object.assign({}, s, { adj: rx[i].adj }) : s) }));
+  };
+}
 module.exports = function (dir) {
   dir = dir ? path.resolve(dir) : __dirname;
   global.window = undefined;
   const P3 = require(path.join(dir, 'pose3d.js')), files = list(dir);
+  if (!P3.cached) { P3.cached = true; cached(P3, fs.readFileSync(path.join(dir, 'pose3d.js'))); }
   const src = files.map(f => {
     const t = fs.readFileSync(path.join(dir, f), 'utf8');
     if (f.startsWith('cards/')) try { new Function(t); } catch (e) { console.error('skipped ' + f + ': ' + e.message); return ''; } // one broken card file must not stop the others

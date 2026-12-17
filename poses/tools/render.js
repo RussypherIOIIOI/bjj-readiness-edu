@@ -42,6 +42,7 @@ const html = path.join(out, name + '.html'), png = path.join(out, name + '.png')
 fs.writeFileSync(html, head + body + '</script>'); try { fs.unlinkSync(png); } catch (e) {}
 const chrome = process.env.CHROME || ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(f => fs.existsSync(f)) || 'google-chrome';
 cp.spawnSync(chrome, ['--headless=new', '--no-sandbox', '--allow-file-access-from-files', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--hide-scrollbars', '--user-data-dir=' + path.join(out, 'prof-' + process.pid), `--window-size=${W},${H}`, '--virtual-time-budget=8000', '--screenshot=' + png, 'file:///' + html.replace(/\\/g, '/')], { timeout: 150000, stdio: 'ignore' });
-fs.rmSync(path.join(out, 'prof-' + process.pid), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); fs.unlinkSync(html);
+try { fs.rmSync(path.join(out, 'prof-' + process.pid), { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch (e) { /* Chrome still holds it; harmless */ }
+fs.unlinkSync(html);
 if (!fs.existsSync(png)) { console.error('no image written'); process.exit(1); }
 console.log(png.replace(/\\/g, '/'));

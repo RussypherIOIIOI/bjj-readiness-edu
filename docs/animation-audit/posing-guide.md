@@ -24,6 +24,7 @@ node tools/render.js cams 4.2-0 5 "190,24 265,50 20,20"   # one step from severa
 node tools/search.js 4.2-0 6 4 8 26000 out/s6.json        # in-between poses for step 5->6: 4 stages, 8 seeds, starting guesses
 node tools/search.js use 4.2-0 6 1 "what the body does on the way"
 node ../docs/animation-audit/tween-check.js "$(pwd)" '^4\.2-0$'    # every blend; must say ok
+node tools/look.js '^4\.2-0$'                 # named limbs that are hidden, under the close-up box or out of the picture
 node tools/render.js blends 4.2-0             # out/4.2-0-blends.png: 7 moments per blend
 ```
 
@@ -40,10 +41,12 @@ On Windows Git Bash pass `"$(pwd -W)"` to tween-check. Look at every render your
 7. Cameras: choose the side where the named limbs are in front. Stay on one side through the card. Use `fixed: true` with `at` and `dist` when there is a close-up, and shift `at` so the bodies sit clear of it (the close-up covers the top right 40% by 55%; `insetLeft: true` moves it). Use `cams` to compare angles before settling.
 8. Close-ups: for a contact hidden between the bodies, the view from over your own head or past their arm, with the parts in the way faded, reads best: `show: true, view: [265, 28], dist: 150, fade: ['Y:upper', 'P:arms']`. Groups: `armR armL arms legR legL legs head torso hips upper`, with `Y:` or `P:`. Faded parts almost vanish, everything else stays solid. `look: [x, y, z]` re-aims the close-up, `node tools/render.js views <id> <step> "az,el,dist ..."` compares directions. Only use one where the main picture does not already show the contact.
 9. Blends last, because any change to a pose invalidates them. If a plain blend fails, search with starting guesses: say where the limb goes at each stage (a leg that unwraps from the back swings wide before it comes in front). A partner that falls needs stages so the fall can be seen: tipping, on the side, on the back. Use `cut: 'reason'` only when honest searches fail.
-10. Final: warn.js silent, tween-check ok on every blend, stills and blends looked at once more.
+10. Final: warn.js silent, tween-check ok on every blend, look.js lists nothing you cannot defend (a hidden limb gets a hollow, dashed badge on the page), stills and blends looked at once more.
 
 ## What reviewers have failed
 
+- A hold that passes its contact check but is anatomically wrong: the choking arm across the mouth instead of under the chin, the hand on top of the head instead of behind it. A contact only proves distance. Look at every hold from the front and the side.
+- A partner who has landed but hangs 8 to 11 cm above the mat, or a free leg held in the air for no reason.
 - A limb the text names that is hidden behind a body, an arm or the close-up box.
 - A foot or hand drawn over the other body so that it seems to poke through it.
 - Wrong side: the leg inside instead of outside, the fall away from the trapped arm.

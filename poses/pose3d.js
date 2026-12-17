@@ -248,21 +248,25 @@ function parts(K) {
     c('shR', 'elR', R.ua, 'R upper arm'), c('elR', 'hdR', R.fa, 'R forearm'), c('shL', 'elL', R.ua, 'L upper arm'), c('elL', 'hdL', R.fa, 'L forearm'),
     c('hipR', 'knR', R.th, 'R thigh'), c('knR', 'anR', R.sh, 'R shin'), c('hipL', 'knL', R.th, 'L thigh'), c('knL', 'anL', R.sh, 'L shin')];
 }
+// Distance between two segments. Written out in plain numbers because the motion search calls it millions of times.
 function segDist(p1, q1, p2, q2) {
-  var d1 = sub(q1, p1), d2 = sub(q2, p2), r = sub(p1, p2), a = dot(d1, d1), e = dot(d2, d2), f = dot(d2, r), s, t;
-  if (a < 1e-6 && e < 1e-6) return len(sub(p1, p2));
+  var ax = q1[0] - p1[0], ay = q1[1] - p1[1], az = q1[2] - p1[2], bx = q2[0] - p2[0], by = q2[1] - p2[1], bz = q2[2] - p2[2];
+  var rx = p1[0] - p2[0], ry = p1[1] - p2[1], rz = p1[2] - p2[2];
+  var a = ax * ax + ay * ay + az * az, e = bx * bx + by * by + bz * bz, f = bx * rx + by * ry + bz * rz, s, t;
+  if (a < 1e-6 && e < 1e-6) return Math.sqrt(rx * rx + ry * ry + rz * rz);
   if (a < 1e-6) { s = 0; t = Math.min(1, Math.max(0, f / e)); }
   else {
-    var c = dot(d1, r);
+    var c = ax * rx + ay * ry + az * rz;
     if (e < 1e-6) { t = 0; s = Math.min(1, Math.max(0, -c / a)); }
     else {
-      var b = dot(d1, d2), den = a * e - b * b;
+      var b = ax * bx + ay * by + az * bz, den = a * e - b * b;
       s = den !== 0 ? Math.min(1, Math.max(0, (b * f - c * e) / den)) : 0;
       t = (b * s + f) / e;
       if (t < 0) { t = 0; s = Math.min(1, Math.max(0, -c / a)); } else if (t > 1) { t = 1; s = Math.min(1, Math.max(0, (b - c) / a)); }
     }
   }
-  return len(sub(add(p1, mul(d1, s)), add(p2, mul(d2, t))));
+  var x = rx + ax * s - bx * t, y = ry + ay * s - by * t, z = rz + az * s - bz * t;
+  return Math.sqrt(x * x + y * y + z * z);
 }
 // Closest points between two segments (a point is a zero-length segment).
 function segClosest(p1, q1, p2, q2) {
@@ -446,6 +450,15 @@ function contactView(E, fd, pref, dist, el0) {
   }
   return best.c;
 }
+// Is the end of this limb of yours out of sight from camera position C (something other than the limb itself in the way)?
+function limbHidden(fd, C, limb, joint) {
+  var E = fd.Y.K[joint]; if (!E) return false;
+  var d = norm(sub(C, E)), r = norm(cross(d, [0, 1, 0])), u = cross(r, d), ps = partsAll(fd, [limb]); // hidden only when its middle and all four edges are covered
+  return [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].every(function (o) {
+    var P = add(E, add(mul(r, o[0]), mul(u, o[1]))), A = add(P, mul(d, 6));
+    return ps.some(function (q) { return segDist(A, C, q.a, q.b) < q.r * 0.95; });
+  });
+}
 function camPos(cam) {
   var at = cam.at || [0, 30, 0], az = cam.az * Math.PI / 180, el = cam.el * Math.PI / 180, d = cam.dist;
   return [at[0] + d * Math.sin(az) * Math.cos(el), at[1] + d * Math.sin(el), at[2] + d * Math.cos(az) * Math.cos(el)];
@@ -612,7 +625,7 @@ function stepViews(built) {
     return { fd: fds[i], textOnly: x.textOnly || null, cut: x.cut || null, cam: Object.assign({}, c, { inset: x.inset, insetLeft: !!(x.inset && x.cam && x.cam.insetLeft) }) }; // the inset belongs to its own step only
   });
 }
-var API = { floats: floats, S: S, R: R, contacts: contacts, SEGS: SEGS, build: build, stepViews: stepViews, relax: relax, visScore: visScore, bestView: bestView, relaxStep: relaxStep, penalty: penalty, clearView: clearView, autoCam: autoCam, camPos: camPos, solveStep: solveStep, check: check, LIMBS: LIMBS, add: add, sub: sub, lerp: lerp, len: len, norm: norm };
+var API = { limbHidden: limbHidden, floats: floats, S: S, R: R, contacts: contacts, SEGS: SEGS, build: build, stepViews: stepViews, relax: relax, visScore: visScore, bestView: bestView, relaxStep: relaxStep, penalty: penalty, clearView: clearView, autoCam: autoCam, camPos: camPos, solveStep: solveStep, check: check, LIMBS: LIMBS, add: add, sub: sub, lerp: lerp, len: len, norm: norm };
 
 // ---------------- Renderer (browser, three.js r128) ----------------
 API.Renderer = function (THREE) {
@@ -810,7 +823,7 @@ API.Renderer = function (THREE) {
     ctx2d.clearRect(0, 0, w, h);
     ctx2d.drawImage(renderer.domElement, 0, 0, w, h);
     var sc = opt.scale || 1;
-    if (opt.badges !== false && frameData.Y) badges(ctx2d, w, h, frameData, sc);
+    if (opt.badges !== false && frameData.Y) badges(ctx2d, w, h, frameData, sc, camPos(Object.assign({}, cam, { at: at })));
     // Close-up inset on the first highlighted limb of yours
     var KEY = { rh: 'hdR', lh: 'hdL', rf: 'anR', lf: 'anL' }, NAME = { rh: 'Right hand', lh: 'Left hand', rf: 'Right leg', lf: 'Left leg' };
     var focus = opt.focus;
@@ -858,23 +871,25 @@ API.Renderer = function (THREE) {
   }
   var proj = new THREE.Vector3();
   function P2(p, w, h) { proj.set(p[0], p[1], p[2]).project(camera); return [(proj.x + 1) / 2 * w, (1 - proj.y) / 2 * h, proj.z]; }
-  function badges(c, w, h, fd, s) {
+  // A badge for a hand or foot that is behind something is hollow with a dashed line, so it never seems to name the limb in front.
+  function badges(c, w, h, fd, s, C) {
     var K = fd.Y.K, items = [['rh', 'hdR', 'RH'], ['lh', 'hdL', 'LH'], ['rf', 'anR', 'RL'], ['lf', 'anL', 'LL']];
     var placed = [];
     items.forEach(function (it) {
       var on = fd.hl && fd.hl.indexOf(it[0]) >= 0;
       if (!on) return;
-      var q = P2(K[it[1]], w, h), r = 11 * s;
+      var q = P2(K[it[1]], w, h), r = 11 * s, behind = C && limbHidden(fd, C, it[0], it[1]), col = it[0][1] === 'h' ? '#ff7a00' : '#0fae84';
       var x = q[0], y = q[1] - 24 * s;
       placed.forEach(function (o) { if (Math.abs(o[0] - x) < 2 * r + 2 && Math.abs(o[1] - y) < 2 * r + 2) x = o[0] + 2 * r + 4; });
       placed.push([x, y]);
       c.save();
       c.strokeStyle = 'rgba(20,20,30,0.75)'; c.lineWidth = 1.5 * s;
+      if (behind && c.setLineDash) c.setLineDash([3 * s, 3 * s]);
       c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(x, y + r); c.stroke();
       c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
-      c.fillStyle = it[0][1] === 'h' ? '#ff7a00' : '#0fae84'; c.fill();
-      c.lineWidth = 2.5 * s; c.strokeStyle = '#ffffff'; c.stroke();
-      c.fillStyle = '#ffffff'; c.font = '700 ' + Math.round(10 * s) + 'px system-ui, sans-serif';
+      c.fillStyle = behind ? 'rgba(255,255,255,0.92)' : col; c.fill();
+      c.lineWidth = 2.5 * s; c.strokeStyle = behind ? col : '#ffffff'; c.stroke(); if (c.setLineDash) c.setLineDash([]);
+      c.fillStyle = behind ? '#1b1524' : '#ffffff'; c.font = '700 ' + Math.round(10 * s) + 'px system-ui, sans-serif';
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(it[2], x, y + 0.5);
       c.restore();
     });
@@ -1026,44 +1041,48 @@ var BLEND_SLACK = 2, BLEND_STEPS = 60; // a limb can brush past within 1/30 of a
 // Which side of each other two crossing arms are on: +1 or -1 while the bones cross, 0 while they don't.
 // A change of sign between two samples means one arm went through the other. The last 7% (the palm) is left out: a grip sits there.
 var ARMS = [['shR', 'elR', 'R upper arm', 1], ['elR', 'hdR', 'R forearm', 0.93], ['shL', 'elL', 'L upper arm', 1], ['elL', 'hdL', 'L forearm', 0.93]];
-function armSides(fd) {
-  var out = [];
-  ARMS.forEach(function (x) { ARMS.forEach(function (y) {
-    var KY = fd.Y.K, KP = fd.P.K, p = KY[x[0]], q = KP[y[0]], u = sub(KY[x[1]], p), v = sub(KP[y[1]], q), r = sub(q, p);
+var SIDE_NAMES = []; ARMS.forEach(function (x) { ARMS.forEach(function (y) { SIDE_NAMES.push('your ' + x[2] + ' goes through their ' + y[2]); }); });
+function armSides(fd) { // one number per pair, in SIDE_NAMES order
+  var out = [], KY = fd.Y.K, KP = fd.P.K;
+  for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) {
+    var x = ARMS[i], y = ARMS[j], p = KY[x[0]], q = KP[y[0]], u = sub(KY[x[1]], p), v = sub(KP[y[1]], q), r = sub(q, p);
     var n = cross(u, v), nn = dot(n, n), s = nn > 1 ? dot(cross(r, v), n) / nn : -1, t = nn > 1 ? dot(cross(r, u), n) / nn : -1, d = nn > 1 ? dot(r, n) / Math.sqrt(nn) : 0;
     var on = s > 0.02 && s < x[3] && t > 0.02 && t < y[3] && Math.abs(d) < 12;
-    out.push({ n: 'your ' + x[2] + ' goes through their ' + y[2], side: on ? (d > 0 ? 1 : -1) : 0 });
-  }); });
+    out.push(on ? (d > 0 ? 1 : -1) : 0);
+  }
   return out;
 }
-function armPress(fd) {
+var PRESS_ARMS = [5, 6, 7, 8], PRESS_ON = [1, 2, 4, 13]; // in withFeet order: the four arm parts; belly, chest, head, shoulders
+var PRESS_NAMES = null;
+function armPress(A, B) { // depth of each arm part in the other torso; A, B from withFeet
   var out = [];
-  [['Y', 'P', 'your ', 'their '], ['P', 'Y', 'their ', 'your ']].forEach(function (q) {
-    var T = withFeet(fd[q[1]].K).filter(function (p) { return /^(belly|chest|shoulders|head)$/.test(p.n); });
-    parts(fd[q[0]].K).filter(function (p) { return /arm$/.test(p.n); }).forEach(function (x) {
-      T.forEach(function (y) { out.push({ n: q[2] + x.n + ' / ' + q[3] + y.n, v: x.r + y.r - segDist(x.a, x.b, y.a, y.b) }); });
-    });
-  });
+  for (var k = 0; k < 2; k++) { var X = k ? B : A, T = k ? A : B;
+    for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) { var x = X[PRESS_ARMS[i]], y = T[PRESS_ON[j]]; out.push(x.r + y.r - segDist(x.a, x.b, y.a, y.b)); } }
+  if (!PRESS_NAMES) { PRESS_NAMES = []; [['your ', 'their '], ['their ', 'your ']].forEach(function (q) { PRESS_ARMS.forEach(function (i) { PRESS_ON.forEach(function (j) { PRESS_NAMES.push(q[0] + A[i].n + ' / ' + q[1] + A[j].n + ' (pressed in)'); }); }); }); }
   return out;
 }
-API.blendCheck = function (a, b) {
+// Both checks below take an optional number of samples and ready-made frames, so a search can look coarsely first and share the work.
+API.blendFrames = function (a, b, n) { var A = API.frameOf(a), B = API.frameOf(b), out = []; n = n || BLEND_STEPS; for (var i = 1; i < n; i++) out.push({ t: i / n, m: API.mix(A, B, i / n) }); return out; };
+API.blendCheck = function (a, b, n, frames) {
   if (b.cut || a.textOnly || b.textOnly || !a.sol.Y || !a.sol.P || !b.sol.Y || !b.sol.P) return [];
   var A = API.frameOf(a), B = API.frameOf(b), worst = {};
   var note = function (n, over, t) { if (over > BLEND_SLACK && (!worst[n] || over > worst[n].over)) worst[n] = { n: n, over: over, t: t }; };
   // An arm that clamps or pushes may press into the other body, but no deeper part-way than 5 cm or than in either step.
-  var pa = armPress(A), pb = armPress(B), sides = armSides(A);
-  for (var i = 1; i < BLEND_STEPS; i++) {
-    var t = i / BLEND_STEPS, m = API.mix(A, B, t), ps = withFeet(m.P.K);
+  var pa = armPress(withFeet(A.Y.K), withFeet(A.P.K)), pb = armPress(withFeet(B.Y.K), withFeet(B.P.K)), sides = armSides(A);
+  (frames || API.blendFrames(a, b, n)).forEach(function (fr) {
+    var t = fr.t, m = fr.m, ys = withFeet(m.Y.K), ps = withFeet(m.P.K), i, j, over;
     var sd = armSides(m);
-    sd.forEach(function (o, j) { if (o.side * sides[j].side < 0) note(o.n, 6, t); });
+    for (j = 0; j < sd.length; j++) if (sd[j] * sides[j] < 0) note(SIDE_NAMES[j], 6, t);
     sides = sd;
-    armPress(m).forEach(function (o, j) { note(o.n + ' (pressed in)', o.v - Math.max(5, pa[j].v, pb[j].v), t); });
-    withFeet(m.Y.K).forEach(function (x) { ps.forEach(function (y) {
-      if (/arm/.test(x.n) && /arm/.test(y.n)) return; // arms may grip arms; armThrough covers the rest
-      note('your ' + x.n + ' / their ' + y.n, (x.r + y.r) * 0.5 - segDist(x.a, x.b, y.a, y.b), t);
-    }); });
+    var pr = armPress(ys, ps);
+    for (j = 0; j < pr.length; j++) { over = pr[j] - Math.max(5, pa[j], pb[j]); if (over > BLEND_SLACK) note(PRESS_NAMES[j], over, t); }
+    for (i = 0; i < ys.length; i++) for (j = 0; j < ps.length; j++) {
+      if (i > 4 && i < 9 && j > 4 && j < 9) continue; // arms may grip arms; armThrough covers the rest
+      var x = ys[i], y = ps[j]; over = (x.r + y.r) * 0.5 - segDist(x.a, x.b, y.a, y.b);
+      if (over > BLEND_SLACK) note('your ' + x.n + ' / their ' + y.n, over, t);
+    }
     armThrough(m.Y.K, m.P.K).forEach(function (o) { note(o.n.replace(/^arm through arm: | \([^)]*\)$/g, ''), o.v, t); });
-  }
+  });
   return Object.keys(worst).map(function (k) { return worst[k]; }).sort(function (p, q) { return q.over - p.over; });
 };
 
@@ -1097,13 +1116,13 @@ function torsoGap(K) {
   return [['pelvis', R.ab], ['mid', R.ab], ['nb', R.ch], ['shR', R.shBar], ['shL', R.shBar], ['hipR', R.hipBar], ['hipL', R.hipBar]]
     .reduce(function (m, q) { return Math.min(m, K[q[0]][1] - q[1]); }, 1e9);
 }
-API.ownCheck = function (a, b) {
+API.ownCheck = function (a, b, n, frames) {
   if (b.cut || a.textOnly || b.textOnly) return [];
   var A = API.frameOf(a), B = API.frameOf(b), worst = {};
   var who = ['Y', 'P'].filter(function (w) { return A[w] && B[w]; }), ends = {}, down = {}, sat = {};
   who.forEach(function (w) { down[w] = rests(a.sol, w) && rests(b.sol, w); sat[w] = Math.max(torsoGap(A[w].K), torsoGap(B[w].K)) <= 5; var p = ownOver(A[w].K), q = ownOver(B[w].K); ends[w] = p.map(function (v, i) { return Math.max(0, v, q[i]); }); ends[w].sink = Math.max(torsoSink(A[w].K), torsoSink(B[w].K)); });
-  for (var i = 1; i < BLEND_STEPS; i++) {
-    var t = i / BLEND_STEPS, m = API.mix(A, B, t);
+  (frames || API.blendFrames(a, b, n)).forEach(function (fr) {
+    var t = fr.t, m = fr.m;
     who.forEach(function (w) {
       var sk = torsoSink(m[w].K) - ends[w].sink, sn = (w === 'Y' ? 'your' : 'their') + ' torso / the mat';
       if (sk > BLEND_SLACK && (!worst[sn] || sk > worst[sn].over)) worst[sn] = { n: sn, over: sk, t: t };
@@ -1114,10 +1133,11 @@ API.ownCheck = function (a, b) {
         if (o.w === w && ov > BLEND_SLACK && (!worst[fn] || ov > worst[fn].over)) worst[fn] = { n: fn, over: ov, t: t };
       });
       ownOver(m[w].K).forEach(function (v, j) {
-      var over = v - ends[w][j], n = (w === 'Y' ? 'your ' : 'their ') + OWN[j][0] + ' / own ' + OWN[j][1];
-      if (over > BLEND_SLACK && (!worst[n] || over > worst[n].over)) worst[n] = { n: n, over: over, t: t };
+      var over = v - ends[w][j]; if (!(over > BLEND_SLACK)) return;
+      var n = (w === 'Y' ? 'your ' : 'their ') + OWN[j][0] + ' / own ' + OWN[j][1];
+      if (!worst[n] || over > worst[n].over) worst[n] = { n: n, over: over, t: t };
     }); });
-  }
+  });
   return Object.keys(worst).map(function (k) { return worst[k]; }).sort(function (p, q) { return q.over - p.over; });
 };
 API.ownStill = function (sol) { // how deep limbs sit in their own body in a key pose, for review
