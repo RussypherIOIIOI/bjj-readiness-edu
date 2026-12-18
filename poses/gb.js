@@ -74,7 +74,7 @@ const R = {
   '3.4-0': { n: 'Knee on belly escape pushing the belt knot + half technical lift + ankle pick', a: 'GB1',
     s: ['Frame: both hands on their knee at your belt knot', 'Push: push the knee down toward your feet while you hip escape away', 'Lift: come up into a half technical lift, left hand posted, right foot flat', 'Pick: catch their near ankle and drive your shoulder into their thigh'],
     k: 'Push and escape at the same time. Pushing alone only tires your arms.' },
-  '3.4-1': { n: 'Knee on belly escape to half guard', a: 'knee-elbow escape' },
+  '3.4-1': { n: 'Knee on belly escape turning in to the single leg', a: 'scoop the shin' }, // the steps teach the single leg, not half guard
   '4.1-0': { n: 'Pulling to the closed guard using the foot on the hip', a: 'GB1' },
   '4.2-0': { n: 'Scissor sweep', a: 'GB1',
     s: ['Grips: collar and the sleeve on the side you sweep to', 'Angle: open the guard, hip out, shin across their belly', 'Leg: other leg lies flat on the mat against their knee', 'Load: pull them forward onto your shin', 'Scissor: top leg kicks across, bottom leg chops back', 'Mount: follow them over into mount'] },

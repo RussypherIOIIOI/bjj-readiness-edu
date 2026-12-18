@@ -398,6 +398,9 @@ function armLimits(sol, w) {
   return out;
 }
 var HEADS = 17; // two heads may press cheek to cheek, not merge
+// A foot is thin next to a torso, so half the summed radii would let it sink in whole: its middle may press at most 1 cm past the torso's surface.
+var TORSO = { hips: 1, belly: 1, chest: 1, head: 1, shoulders: 1 }, FOOT = { 'R foot': 1, 'L foot': 1 };
+function pairLimit(x, y) { return FOOT[x.n] && TORSO[y.n] ? y.r - 1 : FOOT[y.n] && TORSO[x.n] ? x.r - 1 : x.n === 'head' && y.n === 'head' ? HEADS : (x.r + y.r) * 0.5; }
 function check(sol, touch) {
   var w = sol.warn.slice();
   ['Y', 'P'].forEach(function (k) {
@@ -417,6 +420,12 @@ function check(sol, touch) {
       if (d < lim) w.push('overlap: your ' + x.n + ' / their ' + y.n + ' (' + d.toFixed(0) + ' < ' + lim.toFixed(0) + ')');
     }); });
     armThrough(sol.Y.K, sol.P.K).forEach(function (o) { w.push(o.n); });
+    var FY = withFeet(sol.Y.K), FP = withFeet(sol.P.K);
+    FY.forEach(function (x) { FP.forEach(function (y) {
+      if (!(FOOT[x.n] && TORSO[y.n]) && !(FOOT[y.n] && TORSO[x.n])) return;
+      var d = segDist(x.a, x.b, y.a, y.b), lim = pairLimit(x, y);
+      if (d < lim) w.push('overlap: your ' + x.n + ' / their ' + y.n + ' (' + d.toFixed(0) + ' < ' + lim.toFixed(0) + ')');
+    }); });
   }
   ['Y', 'P'].forEach(function (k) { w = w.concat(armLimits(sol, k)); });
   contacts(sol, touch).forEach(function (r) { if (r.msg) w.push(r.msg); });
@@ -1093,7 +1102,7 @@ API.blendCheck = function (a, b, n, frames) {
     for (j = 0; j < pr.length; j++) { over = pr[j] - Math.max(5, pa[j], pb[j]); if (over > BLEND_SLACK) note(PRESS_NAMES[j], over, t); }
     for (i = 0; i < ys.length; i++) for (j = 0; j < ps.length; j++) {
       if (i > 4 && i < 9 && j > 4 && j < 9) continue; // arms may grip arms; armThrough covers the rest
-      var x = ys[i], y = ps[j]; over = (i === 4 && j === 4 ? HEADS : (x.r + y.r) * 0.5) - segDist(x.a, x.b, y.a, y.b);
+      var x = ys[i], y = ps[j]; over = pairLimit(x, y) - segDist(x.a, x.b, y.a, y.b);
       if (over > BLEND_SLACK) note('your ' + x.n + ' / their ' + y.n, over, t);
     }
     armThrough(m.Y.K, m.P.K).forEach(function (o) { note(o.n.replace(/^arm through arm: | \([^)]*\)$/g, ''), o.v, t); });

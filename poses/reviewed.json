@@ -2,5 +2,13 @@
   "_": "Cards in poses/cards/ that passed independent visual review. gb.js publishes them (still through the full gate); a card's own hold: 'awaiting review' is then ignored. Remove an entry if its card is re-posed, and review it again.",
   "7.2-0": "2026-12-16 review batch 2",
   "7.2-1": "2026-12-16 review batch 2",
-  "4.3-0": "2026-12-16 review batch 2"
+  "4.3-0": "2026-12-16 review batch 2",
+  "7.4-0": "2026-12-18 review batch 3",
+  "7.3-0": "2026-12-18 review batch 3",
+  "5.1-0": "2026-12-18 review batch 3",
+  "3.2-0": "2026-12-18 review batch 3",
+  "3.2-1": "2026-12-18 review batch 3",
+  "7.2-3": "2026-12-18 review batch 3",
+  "3.1-1": "2026-12-18 review batch 3",
+  "3.4-1": "2026-12-18 review batch 3 (stills and blends passed; title corrected to match its steps)"
 }
