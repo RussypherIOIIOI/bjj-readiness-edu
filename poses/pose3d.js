@@ -312,6 +312,12 @@ function feature(sol, f) {
   var p = target(f, ctx); if (!p) return null;
   return { a: p, b: p, r: 0, who: s0.split('.')[0] };
 }
+// Frames for side and align: 'P'/'Y' pelvis, 'PL'/'YL' chest, 'PH'/'YH' head (up along the neck to the crown, fwd where the face looks).
+function contactFrame(sol, fr) {
+  var o = sol[fr[0]]; if (!o) return null;
+  if (fr[1] === 'H') { var K = o.K, up = norm(sub(K.head, K.nb)), f = K.fc ? sub(K.fc, K.head) : o.frames.chest.fwd; return frame(up, f); }
+  return o.frames[fr[1] === 'L' ? 'chest' : 'pelvis'];
+}
 function contactName(c) { return c.say || ((Array.isArray(c.a) ? c.a[0] : c.a) + ' to ' + (Array.isArray(c.b) ? c.b[0] : c.b)); }
 // For each contact: surface gap, side score, and an error in cm (0 when met).
 function contacts(sol, touch) {
@@ -328,12 +334,12 @@ function contacts(sol, touch) {
     var pen = c.pen == null ? 5 : c.pen; // body on body: pressing in a little reads as contact, more reads as passing through
     if (A.r > 0 && B.r > 0 && gap < -pen) { err += -pen - gap; msg = 'contact ' + contactName(c) + ': sinks in ' + (-gap).toFixed(1) + ' > ' + pen; }
     if (c.align) { // the a segment lies along a direction: |cos| >= align[2] (default 0.7)
-      var Fa = c.align[0] === 'W' ? null : sol[c.align[0][0]] && sol[c.align[0][0]].frames[c.align[0][1] === 'L' ? 'chest' : 'pelvis'];
+      var Fa = c.align[0] === 'W' ? null : contactFrame(sol, c.align[0]);
       var ad = D(c.align[1], Fa || frame([0, 1, 0], [0, 0, 1])), sv = sub(A.b, A.a), al = len(sv) > 1e-3 ? Math.abs(dot(norm(sv), ad)) : 1, an = c.align[2] == null ? 0.7 : c.align[2];
       if (al < an) { err += (an - al) * 20; msg = (msg ? msg + '; ' : 'contact ' + contactName(c) + ': ') + 'not lying ' + c.align[1] + ' (' + al.toFixed(2) + ' < ' + an + ')'; }
     }
     if (c.side) {
-      var fr = c.side[0], F = fr === 'W' ? null : sol[fr[0]] && sol[fr[0]].frames[fr[1] === 'L' ? 'chest' : 'pelvis'];
+      var fr = c.side[0], F = fr === 'W' ? null : contactFrame(sol, fr);
       var dir = D(c.side[1], F || frame([0, 1, 0], [0, 0, 1]));
       var v = sub(cl.p, cl.q);
       if (len(v) < 1e-3) v = sub(lerp(A.a, A.b, 0.5), lerp(B.a, B.b, 0.5)); // touching or crossing: compare centres
