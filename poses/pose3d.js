@@ -401,6 +401,12 @@ var HEADS = 17; // two heads may press cheek to cheek, not merge
 // A foot is thin next to a torso, so half the summed radii would let it sink in whole: its middle may press at most 1 cm past the torso's surface.
 var TORSO = { hips: 1, belly: 1, chest: 1, head: 1, shoulders: 1 }, FOOT = { 'R foot': 1, 'L foot': 1 };
 function pairLimit(x, y) { return FOOT[x.n] && TORSO[y.n] ? y.r - 1 : FOOT[y.n] && TORSO[x.n] ? x.r - 1 : x.n === 'head' && y.n === 'head' ? HEADS : (x.r + y.r) * 0.5; }
+// In a blend two legs may brush in passing: they may overlap 12 cm (10 plus the 2 cm slack), or 2 cm deeper than a key pose already has them.
+var LEGI = [9, 10, 11, 12]; // thighs and shins in withFeet order
+// A leg pressing into the other torso: at most 12 cm overlap mid-blend (10 plus the slack), or 2 cm deeper than a key pose has it.
+var TORSOI = [0, 1, 2, 4, 13]; // hips, belly, chest, head, shoulders
+function legTorso(ys, ps) { var o = []; [[ys, ps], [ps, ys]].forEach(function (q) { LEGI.forEach(function (i) { TORSOI.forEach(function (j) { var x = q[0][i], y = q[1][j]; o.push(x.r + y.r - segDist(x.a, x.b, y.a, y.b)); }); }); }); return o; }
+function legOver(ys, ps) { var o = []; LEGI.forEach(function (i) { LEGI.forEach(function (j) { var x = ys[i], y = ps[j]; o.push(x.r + y.r - segDist(x.a, x.b, y.a, y.b)); }); }); return o; }
 function check(sol, touch) {
   var w = sol.warn.slice();
   ['Y', 'P'].forEach(function (k) {
@@ -1093,11 +1099,17 @@ API.blendCheck = function (a, b, n, frames) {
   var note = function (n, over, t) { if (over > BLEND_SLACK && (!worst[n] || over > worst[n].over)) worst[n] = { n: n, over: over, t: t }; };
   // An arm that clamps or pushes may press into the other body, but no deeper part-way than 5 cm or than in either step.
   var pa = armPress(withFeet(A.Y.K), withFeet(A.P.K)), pb = armPress(withFeet(B.Y.K), withFeet(B.P.K)), sides = armSides(A);
+  var la = legOver(withFeet(A.Y.K), withFeet(A.P.K)), lb = legOver(withFeet(B.Y.K), withFeet(B.P.K));
+  var ta = legTorso(withFeet(A.Y.K), withFeet(A.P.K)), tb = legTorso(withFeet(B.Y.K), withFeet(B.P.K));
   (frames || API.blendFrames(a, b, n)).forEach(function (fr) {
     var t = fr.t, m = fr.m, ys = withFeet(m.Y.K), ps = withFeet(m.P.K), i, j, over;
     var sd = armSides(m);
     for (j = 0; j < sd.length; j++) if (sd[j] * sides[j] < 0) note(SIDE_NAMES[j], 6, t);
     sides = sd;
+    var lo = legOver(ys, ps);
+    for (j = 0; j < lo.length; j++) { over = lo[j] - Math.max(10, la[j], lb[j]); if (over > BLEND_SLACK) note('your ' + ys[LEGI[j >> 2]].n + ' / their ' + ps[LEGI[j & 3]].n + ' (leg through leg)', over, t); }
+    var lt = legTorso(ys, ps);
+    for (j = 0; j < lt.length; j++) { over = lt[j] - Math.max(10, ta[j], tb[j]); if (over > BLEND_SLACK) { var k = j % 20, who = j < 20; note((who ? 'your ' : 'their ') + (who ? ys : ps)[LEGI[k / 5 | 0]].n + ' / ' + (who ? 'their ' : 'your ') + (who ? ps : ys)[TORSOI[k % 5]].n + ' (leg into body)', over, t); } }
     var pr = armPress(ys, ps);
     for (j = 0; j < pr.length; j++) { over = pr[j] - Math.max(5, pa[j], pb[j]); if (over > BLEND_SLACK) note(PRESS_NAMES[j], over, t); }
     for (i = 0; i < ys.length; i++) for (j = 0; j < ps.length; j++) {
