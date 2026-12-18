@@ -28,8 +28,12 @@ module.exports = function (dir) {
   if (!P3.cached) { P3.cached = true; cached(P3, fs.readFileSync(path.join(dir, 'pose3d.js'))); }
   const src = files.map(f => {
     const t = fs.readFileSync(path.join(dir, f), 'utf8');
-    if (f.startsWith('cards/')) try { new Function(t); } catch (e) { console.error('skipped ' + f + ': ' + e.message); return ''; } // one broken card file must not stop the others
-    return t;
+    if (!f.startsWith('cards/')) return t;
+    try { new Function(t); } catch (e) { console.error('skipped ' + f + ': ' + e.message); return ''; } // one broken card file must not stop the others
+    // ...nor one that fails while it runs; and a card file that replaces a shared CG position another file made is reported
+    return `;(function () { var __cg = {}; Object.keys(CG).forEach(function (k) { __cg[k] = CG[k]; });
+try {\n${t}\n} catch (e) { console.error('card file ${f} failed while loading: ' + e.message); }
+Object.keys(__cg).forEach(function (k) { if (CG[k] !== __cg[k]) console.error('card file ${f} replaces CG.' + k + ', which another file made'); }); })();`;
   }).join('\n');
   const out = new Function('Pose3D', 'window', src + '\n;return { TECH: TECH, LIB: LIB, SECS: typeof SECS === "undefined" ? [] : SECS };')(P3, undefined);
   return Object.assign({ P3, files, dir }, out);

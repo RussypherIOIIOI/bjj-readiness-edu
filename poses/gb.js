@@ -178,11 +178,12 @@ seq[1].flow = [['Stand-up', 'Block, dodge punches', ''], ['Takedown', 'Double le
 seq[2].flow = [['Stand-up', 'Collar and sleeve grips', ''], ['Guard', 'Pulling to the closed guard', '0'], ['Sweep', 'Scissor sweep', '+2'], ['Position', 'Mount', '+4'], ['Finish', 'Straight armbar from the mount', 'tap']];
 seq[3].flow = [['Stand-up', 'Collar tie', ''], ['Takedown', 'Snap-down to the turtle', '+2'], ['Back', 'Seatbelt grip and hooks', '+4'], ['Finish', 'Bow and arrow choke', 'tap']];
 // Other sections: a posed card publishes when its entry says publish: true and it passes the gate.
+const REVIEWED = JSON.parse(fs.readFileSync('reviewed.json', 'utf8')); // cards in cards/ that passed independent review
 G.forEach(sec => { if (sec.id === '1') return; sec.items.forEach(it => it.t.forEach((t, i) => {
-  const id = it.code + '-' + i, T = TECH[id];
+  const id = it.code + '-' + i, T = TECH[id], ok = T && REVIEWED[id];
   delete t.v3;
-  if (!T || !T.publish) return;
-  const why = gate(id, Object.assign({}, t, { hold: T.hold }));
+  if (!T || !(T.publish || ok)) return;
+  const why = gate(id, Object.assign({}, t, { hold: ok && T.hold === 'awaiting review' ? null : T.hold }));
   if (why) held.push(id + ' ' + t.n + ': ' + why); else t.v3 = true;
 })); });
 fs.writeFileSync('G.gb.json', JSON.stringify(G));

@@ -9,7 +9,7 @@ A purple belt candidate, a visual learner, studies the move from these pictures 
 ## Files
 
 - One file per checklist line: `poses/cards/<code>.js` (for example `cards/3.2.js` holds `TECH['3.2-0']` and `TECH['3.2-1']`). Wrap it in `(function () { ... })();` with the closing `})();` at the start of the last line. `load.js` picks it up by itself.
-- Shared positions: `LIB` (lib.js) and `CG` (data.js: `guardY`, `guardP`, `postureP`, `sweptP`, `mountY`). Copy and correct them in your file if they are off; do not edit shared files.
+- Shared positions: `LIB` (lib.js) and `CG` (data.js, plus what other card files add: `CG.smTop`, `CG.smBottom`, `CG.kobTop` in cards/3.1.js and 3.4.js, `CG.mountTop`, `CG.mountBottom` in cards/3.2.js; read those files). Give your own additions to `CG` a prefix of your own; the loader reports a file that replaces another file's name. Base shared positions from the closed guard file (data.js: `guardY`, `guardP`, `postureP`, `sweptP`, `mountY`). Copy and correct them in your file if they are off; do not edit shared files.
 - Use `hold: 'awaiting review'` until the card has passed an independent review, then `publish: true`.
 - If one step of the text holds two positions, reword with `text: { s: [...], k: '...' }` on the card (Gracie Barra terms, same plain style, at most 6 steps). Do not bend the pose to a text that cannot be drawn.
 
@@ -23,6 +23,8 @@ node tools/render.js stills 4.2-0             # out/4.2-0-stills.png: every step
 node tools/render.js cams 4.2-0 5 "190,24 265,50 20,20"   # one step from several cameras
 node tools/search.js 4.2-0 6 4 8 26000 out/s6.json        # in-between poses for step 5->6: 4 stages, 8 seeds, starting guesses
 node tools/search.js use 4.2-0 6 1 "what the body does on the way"
+node tools/search.js 4.2-0 6 2 1 0 out/guess.json                  # 0 evaluations: just score your own hand-made in-between poses (fast)
+node tools/render.js views 4.2-0 5 "262,30,150 215,40,170"        # the step's close-up from several directions
 node ../docs/animation-audit/tween-check.js "$(pwd)" '^4\.2-0$'    # every blend; must say ok
 node tools/look.js '^4\.2-0$'                 # named limbs that are hidden, under the close-up box or out of the picture
 node tools/render.js blends 4.2-0             # out/4.2-0-blends.png: 7 moments per blend
