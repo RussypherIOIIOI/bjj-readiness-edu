@@ -51,6 +51,8 @@ Reach, sinking, floating, bodies through each other, limbs through their own bod
 
 ## What reviewers have failed
 
+- A contact that passes only because its allowed gap was set to 8 to 16 cm, while the text says the parts touch (a knee "against the tailbone" 10 cm away). Touching means a gap of 3 or less; mark a contact that only means close by with near: true. status.js lists the loose ones.
+
 - A hold that passes its contact check but is anatomically wrong: the choking arm across the mouth instead of under the chin, the hand on top of the head instead of behind it. A contact only proves distance. Look at every hold from the front and the side.
 - A partner who has landed but hangs 8 to 11 cm above the mat, or a free leg held in the air for no reason.
 - A limb the text names that is hidden behind a body, an arm or the close-up box.
