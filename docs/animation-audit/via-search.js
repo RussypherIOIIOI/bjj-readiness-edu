@@ -8,7 +8,7 @@
 //          '"front":8,"side":24': right hand and elbow at least 8 in front of the shoulder plane and at most 24 out to the side.
 //          '"sink":2': torso no more than 2 into the mat.
 //          '"hold":[["Y:forearmR","P:upperarmL",3]]': these two parts stay within that gap all the way (a clamp or grip that must not come off).
-//          An entry can also be a full contact as in `touch`, e.g. with side: ['PL','left'] to keep a hand on the outside of their arm, and until: 0.5 to let go half way.
+//          An entry can also be a full contact as in `touch`, e.g. with side: ['PL','left'] to keep a hand on the outside of their arm, until: 0.5 to let go half way, and from: 0.4 for a grip or hook that only has to hold from 40% of the blend on.
 //          '"diag":14': a shoulder roll, right shoulder to left hip, the higher shoulder at least 14 above the lower one.
 // The score includes grips letting go, head spins (as tween-check measures them) and blends into a step that has a `cut`.
 // Prints the result and the `via` value to paste into the step. Try several seeds, then LOOK at the blend: clean numbers can still be an unnatural move.
@@ -50,7 +50,7 @@ const HIP={};for(const w of WHO){HIP[w]={};for(const s of ['R','L'])HIP[w][s]=Ma
 const FL={pelvis:9,head:10,knR:8,knL:8,anR:6,anL:6,hdR:5,hdL:5,elR:5,elL:5};
 const LOW={pelvis:13,mid:13,nb:14,shR:8,shL:8,hipR:11.5,hipL:11.5,head:10.5,knR:8,knL:8,anR:5,anL:5,toR:4.6,toL:4.6,hdR:5.8,hdL:5.8,elR:6,elL:6};
 function goals(a,st){const out={head:0,feet:0,ground:0,front:0,side:0,sink:0,diag:0,hold:0},KA=a.sol.Y.K,side0=sub(KA.hdR,KA.nb).reduce((z,v,n)=>z+v*a.sol.Y.frames.chest.right[n],0);if(!Object.keys(GOAL).length)return[];const A=P3.frameOf(a),B=P3.frameOf(st);
- for(let i=1;i<40;i++){const both=P3.mix(A,B,i/40),m=both.Y,K=m.K;if(GOAL.hold)for(const r of P3.contacts(both,GOAL.hold.filter(q=>!(i/40>q.until)).map(q=>Array.isArray(q)?{a:q[0],b:q[1],gap:q[2],pen:99}:q)))out.hold=Math.max(out.hold,r.err);if(GOAL.head)out.head=Math.max(out.head,GOAL.head-(K.head[1]-10.5));
+ for(let i=1;i<40;i++){const both=P3.mix(A,B,i/40),m=both.Y,K=m.K;if(GOAL.hold)for(const r of P3.contacts(both,GOAL.hold.filter(q=>!(i/40>q.until)&&!(i/40<q.from)).map(q=>Array.isArray(q)?{a:q[0],b:q[1],gap:q[2],pen:99}:q)))out.hold=Math.max(out.hold,r.err);if(GOAL.head)out.head=Math.max(out.head,GOAL.head-(K.head[1]-10.5));
   if(GOAL.feet)out.feet=Math.max(out.feet,Math.min(1,i/8)*GOAL.feet-sub(K.anR,K.anL).reduce((z,v,j)=>z+v*m.frames.pelvis.right[j],0));
   const F=m.frames.chest,dot3=(u,j,o)=>sub(K[j],K[o]).reduce((z,v,n)=>z+v*u[n],0),late=Math.max(0,(i/40-0.6)/0.4); // the last part eases into the step itself
   if(GOAL.front!=null&&late===0)for(const j of ['hdR','elR'])out.front=Math.max(out.front,GOAL.front-dot3(F.fwd,j,'shR'));
