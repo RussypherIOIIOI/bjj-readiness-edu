@@ -10,7 +10,7 @@ A purple belt candidate, a visual learner, studies the move from these pictures 
 
 - One file per checklist line: `poses/cards/<code>.js` (for example `cards/3.2.js` holds `TECH['3.2-0']` and `TECH['3.2-1']`). Wrap it in `(function () { ... })();` with the closing `})();` at the start of the last line. `load.js` picks it up by itself.
 - Shared positions: `LIB` (lib.js) and `CG` (data.js, plus what other card files add: `CG.smTop`, `CG.smBottom`, `CG.kobTop` in cards/3.1.js and 3.4.js, `CG.mountTop`, `CG.mountBottom` in cards/3.2.js; read those files). Give your own additions to `CG` a prefix of your own; the loader reports a file that replaces another file's name. Base shared positions from the closed guard file (data.js: `guardY`, `guardP`, `postureP`, `sweptP`, `mountY`). Copy and correct them in your file if they are off; do not edit shared files.
-- Use `hold: 'awaiting review'` until the card has passed an independent review, then `publish: true`.
+- Use `hold: 'awaiting review'`; after an independent review passes, the card is listed in poses/reviewed.json and published. Changing a published card afterwards does not reach the page until it is re-reviewed (gb.js keeps the reviewed version), so say in your report exactly what moved.
 - If one step of the text holds two positions, reword with `text: { s: [...], k: '...' }` on the card (Gracie Barra terms, same plain style, at most 6 steps). Do not bend the pose to a text that cannot be drawn.
 
 ## Tools (run from poses/)

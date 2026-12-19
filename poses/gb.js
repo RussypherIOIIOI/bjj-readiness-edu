@@ -179,18 +179,29 @@ seq[2].flow = [['Stand-up', 'Collar and sleeve grips', ''], ['Guard', 'Pulling t
 seq[3].flow = [['Stand-up', 'Collar tie', ''], ['Takedown', 'Snap-down to the turtle', '+2'], ['Back', 'Seatbelt grip and hooks', '+4'], ['Finish', 'Bow and arrow choke', 'tap']];
 // Other sections: a posed card publishes when its entry says publish: true and it passes the gate.
 const REVIEWED = JSON.parse(fs.readFileSync('reviewed.json', 'utf8')); // cards in cards/ that passed independent review
+// A reviewed card that now fails the gate (its worker is still changing it) keeps its last good version from the previous build.
+const ACCEPT = (process.env.ACCEPT || '').split(',').filter(Boolean);
+const LAST = fs.existsSync('poses.json') ? JSON.parse(fs.readFileSync('poses.json', 'utf8')) : {}, KEPT = {};
 G.forEach(sec => { if (sec.id === '1') return; sec.items.forEach(it => it.t.forEach((t, i) => {
   const id = it.code + '-' + i, T = TECH[id], ok = T && REVIEWED[id];
   delete t.v3;
   if (!T || !(T.publish || ok)) return;
   const why = gate(id, Object.assign({}, t, { hold: ok && T.hold === 'awaiting review' ? null : T.hold }));
-  if (why) held.push(id + ' ' + t.n + ': ' + why); else t.v3 = true;
+  if (!why) t.v3 = true;
+  else if (ok && LAST[id]) { t.v3 = true; KEPT[id] = LAST[id]; held.push(id + ' ' + t.n + ': KEPT the last good version, the current one fails: ' + why); }
+  else held.push(id + ' ' + t.n + ': ' + why);
 })); });
 fs.writeFileSync('G.gb.json', JSON.stringify(G));
 // 3D pose data for posed cards only
 const POSES = {};
 G.forEach(sec => sec.items.forEach(it => it.t.forEach((t, i) => {
   const id = it.code + '-' + i; if (!t.v3 || !TECH[id]) return;
+  if (KEPT[id]) { POSES[id] = KEPT[id]; return; }
+  const fresh = (T0 => T0.relax ? (rx => Object.assign({}, T0, { steps: T0.steps.map((d, k) => rx[k] ? Object.assign({}, d, { adj: rx[k].adj }) : d) }))(Pose3D.relax(T0)) : T0)(Object.assign({}, TECH[id], { s: t.s || TECH[id].s }));
+  // A reviewed card from cards/ whose poses changed since it was published keeps its reviewed version until the change is
+  // re-reviewed and accepted: ACCEPT=3.2-0,7.3-0 node gb.js
+  if (REVIEWED[id] && LAST[id] && JSON.stringify(fresh) !== JSON.stringify(LAST[id]) && ACCEPT.indexOf(id) < 0) { POSES[id] = LAST[id]; held.push(id + ' ' + t.n + ': changed since review, KEPT the reviewed version (ACCEPT=' + id + ' after a re-look)'); return; }
+  POSES[id] = fresh; return;
   // The card's own step text drives the on-picture step label.
   const T = Object.assign({}, TECH[id], { s: t.s || TECH[id].s });
   // Bake the two-body solver result so the page does not re-solve on load.
