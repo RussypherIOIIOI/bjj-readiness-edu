@@ -31,6 +31,7 @@ const crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],d
 const frm=(u,f)=>{const U=nrm(u),F=nrm(f.map((v,i)=>v-dt(f,U)*U[i]));return{up:U,fwd:F,right:crs(F,U)};};
 const seedFig=(i,w,o)=>{put(base[i][w],o);if(!o.up&&!o.fwd)return;const F=frm(base[i][w].chest.up,base[i][w].chest.fwd); // a seeded torso takes the head and face with it
  if(!o.head)base[i][w].head=mid('nb','head',w,T[i],F);if(!o.face)base[i][w].face=mid('head','fc',w,T[i],F);};
+if(SEED.length>T.length){console.error('the start file has '+SEED.length+' stages but the search was asked for '+T.length+': pass '+SEED.length+' as the stages argument');process.exit(1);}
 SEED.forEach((o,i)=>{seedFig(i,'Y',o);if(o.P)seedFig(i,'P',o.P);});
 const GOAL=JSON.parse(process.argv[10]||'{}');
 const vars=[];T.forEach((_,q)=>{for(const w of WHO){for(const p of ['at','up','fwd'].concat(GOAL.head?['head','face']:[]))for(let i=0;i<3;i++)vars.push([w,p,null,i,q]);for(const l of ['rh','lh','rf','lf'])for(const p of ['to',l[1]=='h'?'elbow':'knee'])for(let i=0;i<3;i++)vars.push([w,l,p,i,q]);for(const l of ['rf','lf'])for(let i=0;i<3;i++)vars.push([w,l,'toe',i,q]);}});

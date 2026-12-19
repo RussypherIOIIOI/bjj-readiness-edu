@@ -220,6 +220,7 @@ function build(tech) {
     var spec = mergeStep(prev, delta);
     spec.adj = delta.adj || null;
     var sol = solveStep(spec);
+    if (delta.textOnly) sol.textOnly = true; // a words-only step is never drawn: the drawing limits below let it off
     var hl = spec.hl;
     if (!hl) {
       hl = [];
@@ -400,6 +401,8 @@ function armLimits(sol, w) {
     if (at(E, c.fwd) < -10 && at(H, c.fwd) > 2 && at(E, c.right) * s[1] < 8) out.push(w + ' ' + s[2] + ' elbow is behind the back (' + (-at(E, c.fwd)).toFixed(0) + ' cm) with the hand in front');
     var u = norm(sub(Sh, E)), v = norm(sub(H, E)), a = Math.acos(Math.max(-1, Math.min(1, dot(u, v)))) * 180 / Math.PI;
     if (a < 21 && !(sol.lift && sol.lift.Y === 'all' && sol.lift.P === 'all')) out.push(w + ' ' + s[2] + ' elbow folded to ' + a.toFixed(0) + ' degrees');
+    var Tb = K['tb' + s[0]]; // a drawn thumb or finger stub: a wrist bends about 90 degrees each way, so the stub may not point back along the forearm
+    if (Tb && !sol.textOnly) { var fa = norm(sub(H, E)), tb = norm(sub(Tb, H)), wa = Math.acos(Math.max(-1, Math.min(1, dot(fa, tb)))) * 180 / Math.PI; if (wa > 115) out.push(w + ' ' + s[2] + ' wrist bent ' + wa.toFixed(0) + ' degrees from straight'); }
   });
   return out;
 }
