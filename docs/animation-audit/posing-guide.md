@@ -48,7 +48,7 @@ On Windows Git Bash pass `"$(pwd -W)"` to tween-check. Look at every render your
 
 ## What the engine now checks for you
 
-Reach, sinking, floating, bodies through each other, limbs through their own body, stated contacts, and since 2026-12-16: an elbow behind the back while the hand is in front, an elbow folded past what a person can do (aim for 35 degrees or more), heads that merge, a hand that lets go mid-blend although it holds the same part in both steps (over 4 cm), a foot pressing more than 1 cm into a torso, and, mid-blend, a leg passing more than 12 cm into another leg or into the other body (or 2 cm deeper than a key pose already has it). If the text really says to change the grip, list the hand on the step: `regrip: ['rh']`, or `['P.rh']` for the partner.
+Reach, sinking, floating, bodies through each other, limbs through their own body, stated contacts, and since 2026-12-16: an elbow behind the back while the hand is in front, an elbow folded past what a person can do (aim for 35 degrees or more), heads that merge, a hand that lets go mid-blend although it holds the same part in both steps (over 4 cm; since 2026-12-19 "holds" means within 3 cm in both steps, and your own other arm counts, so a figure four that comes apart fails), a foot pressing more than 1 cm into a torso, and, mid-blend, a leg passing more than 12 cm into another leg or into the other body (or 2 cm deeper than a key pose already has it). If the text really says to change the grip, list the hand on the step: `regrip: ['rh']`, or `['P.rh']` for the partner.
 
 ## What reviewers have failed
 

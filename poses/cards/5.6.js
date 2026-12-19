@@ -52,7 +52,7 @@ TECH['5.6-1'] = { relax: true, hold: 'awaiting review', n: 'Butterfly guard pass
       P: { rf: { knee: [-34, 14, -16], to: [-70, 24, 6], toe: [-0.8, 0.2, 0.5] }, lf: { to: [-58, 9, 34], pole: ['+y', '+z'], toe: [-0.9, 0.3, -0.2] } }, hl: ['lf'],
       touch: [{ a: 'Y:hips', b: 'P:thighR', gap: 3, say: 'your hips over their right thigh' }, { a: 'P:shinR', b: 'Y:shinR', gap: 5, say: 'their legs hold your right leg: half guard' }] },
     { relax: { wD: 0.3, wS: 6 }, lift: { P: 'hips' }, cam: { az: 345, el: 26, dist: 310, at: [24, 46, 4], fixed: true, norot: true },
-      P: { rf: { to: [-42, 7, -12], pole: ['+y', '-z'], toe: [-1, 0.3, 0] }, lf: { to: [-42, 7, 30], pole: ['+y', '+z'], toe: [-1, 0.3, 0.2] }, rh: { to: ['Y.shBackL', [0, 2, 0]], pole: ['-z', '+x'] }, lh: { to: ['Y.shBackR', [0, 2, 0]], pole: ['+z', '+x'] } },
+      P: { rf: { knee: [-34, 20, 2], to: [-76, 7, 4], toe: [-0.6, 0.8, 0] }, lf: { to: [-42, 7, 30], pole: ['+y', '+z'], toe: [-1, 0.3, 0.2] }, rh: { to: ['Y.shBackL', [0, 2, 0]], pole: ['-z', '+x'] }, lh: { to: ['Y.shBackR', [0, 2, 0]], pole: ['+z', '+x'] } },
       Y: CG.passSideY({ rh: { to: [15, 6, 5], elbow: [8, 16, 34] }, lh: { to: [15, 6, -5], elbow: [34, 12, -36] } }, -4, 0), hl: ['rf'],
       touch: [{ a: 'Y:chest', b: 'P:chest', gap: 1, pen: 8, say: 'your chest on their chest' }, { a: 'Y:handR', b: 'Y:handL', gap: 2, pen: 8, say: 'your hands still clasped' }, { a: 'Y:shinR', b: 'mat', flat: true, gap: 3, ring: 0.1, say: 'your right knee free, outside their right leg', show: true, view: [205, 26], dist: 230, look: [4, 14, -34], fade: ['Y:head'] }] }
   ] };

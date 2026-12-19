@@ -10,11 +10,16 @@
 //          '"hold":[["Y:forearmR","P:upperarmL",3]]': these two parts stay within that gap all the way (a clamp or grip that must not come off).
 //          An entry can also be a full contact as in `touch`, e.g. with side: ['PL','left'] to keep a hand on the outside of their arm, and until: 0.5 to let go half way.
 //          '"diag":14': a shoulder roll, right shoulder to left hip, the higher shoulder at least 14 above the lower one.
+// The score includes grips letting go, head spins (as tween-check measures them) and blends into a step that has a `cut`.
 // Prints the result and the `via` value to paste into the step. Try several seeds, then LOOK at the blend: clean numbers can still be an unnatural move.
 const path=require('path');process.chdir(process.argv[2]);const {P3,TECH}=require(path.join(process.cwd(),'load.js'))(process.cwd());
 const id=process.argv[3],k=+process.argv[4]-1,stages=+(process.argv[5]||1),N=+(process.argv[6]||14000),keep=JSON.parse(process.argv[7]||'[]');
 let seed=+(process.argv[8]||1);const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};const g=()=>{let s=0;for(let i=0;i<6;i++)s+=rnd();return (s-3)/0.7};
 const b=P3.build(TECH[id]),a=b[k-1],c=Object.assign({},b[k],{via:null});
+// head spin as tween-check measures it: how much further the face turns on the chest than the straight way
+const face=g=>{const v=g.K.fc.map((x,i)=>x-g.K.head[i]),l=Math.hypot(...v),F=g.frames.chest;return [F.right,F.up,F.fwd].map(u=>(v[0]*u[0]+v[1]*u[1]+v[2]*u[2])/l);};
+const ang=(p,q)=>Math.acos(Math.max(-1,Math.min(1,p[0]*q[0]+p[1]*q[1]+p[2]*q[2])))*57.3;
+const FA=P3.frameOf(a),FB=P3.frameOf(c);
 if(b[k].cut)console.error('note: step '+(k+1)+' has a cut; the search scores the blend that would replace it, so remove the cut when you use the via');
 const sub=(x,y)=>x.map((v,i)=>v-y[i]),len=x=>Math.hypot(...x),nrm=x=>{const l=len(x)||1;return x.map(v=>v/l)};
 
@@ -69,6 +74,7 @@ function evalx(x,full,limit){if(limit==null)limit=Infinity;const v=mk(x);let sol
  f+=x.reduce((s,d,j)=>s+d*d*(vars[j][0]==='P'?0.06:0.005),0);if(f>=limit)return f;
  const f1=f;for(const n of full?[60]:[20,60]){f=f1;const fr=P3.blendFrames(a,st,n);
   for(const o of P3.blendCheck(a,st,n,fr)){if(n===60)bl.push(o);f+=4+o.over**2;}for(const o of P3.gripCheck(a,st,n,fr)){if(n===60)bl.push(o);f+=4+o.over**2;}for(const o of P3.ownCheck(a,st,n,fr)){if(n===60)se.push(o);f+=4+o.over**2;}
+  for(const w of ['Y','P']){if(!FA[w]||!FB[w])continue;let s=0,pr=face(FA[w]);for(const q of fr){const g=face(q.m[w]);s+=ang(pr,g);pr=g;}s+=ang(pr,face(FB[w]))-ang(face(FA[w]),face(FB[w]));if(s>55){if(n===60)se.push({n:(w==='Y'?'your':'their')+' head spins (degrees past the straight turn)',over:s});f+=4+(s-55)**2*0.02;}}
   if(f>=limit)return f;}
  for(const g of goals(a,st)){f+=g.short**2*0.4;if(full&&g.short>0.5)w.push(g.n+' short by '+g.short.toFixed(1));}
  return full?{f,w,bl,se,v}:f;}

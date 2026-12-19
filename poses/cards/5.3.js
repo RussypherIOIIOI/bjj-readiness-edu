@@ -27,7 +27,7 @@ TECH['5.3-0'] = { relax: true, hold: 'awaiting review', n: 'Knee slice pass', ca
       P: { rf: { knee: [25, 12, 12], to: [62, 10, -12], toe: ['+x', '+y'] }, lf: { knee: [6, 50, -38], to: [32, 36, -2], toe: [0.4, 0, 1] } }, hl: ['rf'], cam: C3,
       touch: [{ a: 'Y:shinR', b: 'P:thighR', gap: 4, say: 'your right knee on the mat, shin across their thigh', show: true, view: [4, 20], dist: 150, fade: ['Y:legL', 'Y:hips', 'Y:upper', 'P:upper'] }, { a: 'Y:footR', b: 'P:footL', gap: 5, say: 'your right foot still held' }] },
     { relax: R1, Y: { rf: { knee: [-34, 8, 27], to: [0, 28, 36], toe: [1, 0, 0.3] }, lf: { knee: [10, 50, 62], to: [30, 14, 31], toe: [0.4, 0.9, -0.1] } }, hl: ['lf', 'rf'], cam: { az: 68, el: 45, dist: 270, at: [-4, 26, 14], fixed: true },
-      touch: [{ a: 'Y:footL', b: 'P.kneeR', gap: 13, say: 'your left foot pushes their right knee' }] },
+      touch: [{ a: 'Y:footL', b: 'P:thighR', gap: 3, say: 'your left foot pushes their right knee' }] },
     { relax: R1, P: CG.sideBottom(-14, -10, 1), Y: CG.sideTop(-14, -10, 1), hl: [], cam: { az: 45, el: 36, dist: 270, at: [-16, 26, 6], fixed: true } }
   ] };
 // Hip switch: you sit on your left hip on their right side (+z) and face their legs; your right leg is still between theirs.

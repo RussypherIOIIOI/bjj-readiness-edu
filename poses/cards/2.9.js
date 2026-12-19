@@ -11,13 +11,14 @@ TECH['2.9-0'] = { relax: true, hold: 'awaiting review', n: 'Guard against punche
       P: CG.postureP({ up: [-0.3, 1, 0], rh: { to: ['Y.chest', [-6, 6, 0]], pole: ['down', 'out'] }, lh: { to: ['Y.ribsR', [0, 10, 0]], pole: ['down', 'out'] } }),
       hl: ['rh', 'lh'],
       touch: [{ a: 'Y:handR', b: 'P:forearmL', gap: 3, say: 'your right hand on their left wrist' }, { a: 'Y:handL', b: 'P:forearmR', gap: 3, say: 'your left hand on their right wrist' }] },
-    // Shield: knees up in front of their chest, shins between you, feet on their hips.
+    // Shield: they lean in to punch; your knees come up to their sternum (exact pins, in reach of your thighs), shins across their chest, feet on their hips.
     { relax: { wD: 0.3, wS: 6 },
-      Y: { at: [16, 14, 0], rf: { knee: [40, 58, 14], to: ['P.hipFrontL', [0, 0, 2]], toe: [0.3, 0.6, 0.7] }, lf: { knee: [40, 58, -14], to: ['P.hipFrontR', [0, 0, 2]], toe: [0.3, 0.6, -0.7] } },
-      P: { at: [56, 46, 0], up: [-0.2, 1, 0], rf: { knee: [40, 8, -22], to: [84, 6, -16], toe: '+x' }, lf: { knee: [40, 8, 22], to: [84, 6, 16], toe: '+x' } },
-      hl: ['rf', 'lf'],
+      Y: { at: [16, 14, 0], rf: { knee: [6, 57, 7], exact: true, to: ['P.hipFrontL', [-2, -1, -4]], toe: [0.3, 0.6, 0.7] }, lf: { knee: [6, 57, -7], exact: true, to: ['P.hipFrontR', [-3, -1, 4]], toe: [0.3, 0.6, -0.7] } },
+      P: { at: [45, 30, 0], up: [-0.5, 1, 0], rf: { knee: [16, 8, -32], to: [62, 6, -18], toe: '+x' }, lf: { knee: [16, 8, 32], to: [62, 6, 18], toe: '+x' },
+        rh: { to: [-18, 46, -6], pole: ['down', 'out'] }, lh: { to: [-12, 44, 8], pole: ['down', 'out'] } },
+      hl: ['rf', 'lf'], cam: Object.assign({}, CAM, { at: [12, 56, 0], insetLeft: true }),
       touch: [{ a: 'Y:footR', b: 'P:hips', gap: 3, say: 'your right foot on their left hip' }, { a: 'Y:footL', b: 'P:hips', gap: 3, say: 'your left foot on their right hip' },
-        { a: 'Y:shinR', b: 'P:torso', gap: 3, say: 'your shins in front of their chest' }] },
+        { a: 'Y:shinR', b: 'P:chest', gap: 3, say: 'your right shin across their chest', show: true, view: [320, 18], dist: 150, fade: ['P:arms'] }, { a: 'Y:shinL', b: 'P:chest', gap: 3, say: 'your left shin across their chest' }] },
     // Stretch: legs straighten and push their hips away; their right punch falls short of your face, your hands guard your head.
     { relax: { wD: 0.3, wS: 6 },
       P: { at: [76, 44, 0], up: [-0.85, 1, 0], rf: { knee: [62, 8, -22], to: [106, 6, -16], toe: '+x' }, lf: { knee: [62, 8, 22], to: [106, 6, 16], toe: '+x' },

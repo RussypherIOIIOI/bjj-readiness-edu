@@ -182,6 +182,10 @@ const REVIEWED = JSON.parse(fs.readFileSync('reviewed.json', 'utf8')); // cards 
 // A reviewed card that now fails the gate (its worker is still changing it) keeps its last good version from the previous build.
 const ACCEPT = (process.env.ACCEPT || '').split(',').filter(Boolean);
 const LAST = fs.existsSync('poses.json') ? JSON.parse(fs.readFileSync('poses.json', 'utf8')) : {}, KEPT = {};
+// A published card whose card file did not load (a worker mid-edit, a syntax error) would drop off the page, and its text override
+// with it: stop before writing anything.
+const LOST = Object.keys(REVIEWED).filter(id => LAST[id] && !TECH[id]);
+if (LOST.length) { console.error('STOP: published cards whose card file did not load: ' + LOST.join(', ') + '. Fix the file (see the load errors above) and run again; nothing was written.'); process.exit(1); }
 G.forEach(sec => { if (sec.id === '1') return; sec.items.forEach(it => it.t.forEach((t, i) => {
   const id = it.code + '-' + i, T = TECH[id], ok = T && REVIEWED[id];
   delete t.v3;

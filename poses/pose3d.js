@@ -1134,8 +1134,11 @@ API.blendCheck = function (a, b, n, frames) {
 // A hand that holds the same part of the other body in both steps must not let go on the way. Only the stretch beyond both steps' own gap counts.
 // A step whose text says to change the grip lists that hand: regrip: ['rh'] (yours) or ['P.rh'] (theirs).
 var GRIP_SLACK = 4;
-function gripParts(fd, w, H) { // gap from a hand to every part of the other body
-  var T = withFeet(fd[w === 'Y' ? 'P' : 'Y'].K); return T.map(function (p) { return { n: p.n, gap: segDist(H, H, p.a, p.b) - p.r - R.hand }; });
+var GRIP_HOLD = 3; // a hand this close to a part in both steps is holding it (a stated contact counts as touching at 3 cm)
+function gripParts(fd, w, H, s) { // gap from a hand to every part of the other body, and to the owner's other arm (a figure four grips your own wrist)
+  var T = withFeet(fd[w === 'Y' ? 'P' : 'Y'].K).map(function (p, i) { return { n: (w === 'Y' ? 'their ' : 'your ') + p.n, gap: segDist(H, H, p.a, p.b) - p.r - R.hand, i: i, own: false }; });
+  if (s) { var o = s === 'R' ? 'L' : 'R'; withFeet(fd[w].K).forEach(function (p, i) { if (p.n === o + ' forearm' || p.n === o + ' upper arm') T.push({ n: (w === 'Y' ? 'your own ' : 'their own ') + p.n, gap: segDist(H, H, p.a, p.b) - p.r - R.hand, i: i, own: true }); }); }
+  return T;
 }
 API.gripCheck = function (a, b, n, frames) {
   if (b.cut || a.textOnly || b.textOnly || !a.sol.Y || !a.sol.P || !b.sol.Y || !b.sol.P) return [];
@@ -1143,12 +1146,12 @@ API.gripCheck = function (a, b, n, frames) {
   var grips = [];
   ['Y', 'P'].forEach(function (w) { ['R', 'L'].forEach(function (s) {
     var l = s === 'R' ? 'rh' : 'lh'; if (free.indexOf(w === 'Y' ? l : 'P.' + l) >= 0) return;
-    var ga = gripParts(A, w, A[w].K['hd' + s]), gb = gripParts(B, w, B[w].K['hd' + s]), best = -1;
-    ga.forEach(function (g, i) { if (g.gap < 1.5 && gb[i].gap < 1.5 && (best < 0 || g.gap + gb[i].gap < ga[best].gap + gb[best].gap)) best = i; });
-    if (best >= 0) grips.push({ w: w, s: s, i: best, n: (w === 'Y' ? 'your ' : 'their ') + (s === 'R' ? 'right' : 'left') + ' hand leaves ' + (w === 'Y' ? 'their ' : 'your ') + ga[best].n, lim: Math.max(0, ga[best].gap, gb[best].gap), over: 0, t: 0 });
+    var ga = gripParts(A, w, A[w].K['hd' + s], s), gb = gripParts(B, w, B[w].K['hd' + s], s), best = -1;
+    ga.forEach(function (g, i) { if (g.gap < GRIP_HOLD && gb[i].gap < GRIP_HOLD && (best < 0 || g.gap + gb[i].gap < ga[best].gap + gb[best].gap)) best = i; });
+    if (best >= 0) grips.push({ w: w, s: s, i: ga[best].i, own: ga[best].own, n: (w === 'Y' ? 'your ' : 'their ') + (s === 'R' ? 'right' : 'left') + ' hand leaves ' + ga[best].n, lim: Math.max(0, ga[best].gap, gb[best].gap), over: 0, t: 0 });
   }); });
   if (grips.length) (frames || API.blendFrames(a, b, n)).forEach(function (fr) { grips.forEach(function (g) {
-    var p = withFeet(fr.m[g.w === 'Y' ? 'P' : 'Y'].K)[g.i], H = fr.m[g.w].K['hd' + g.s], o = segDist(H, H, p.a, p.b) - p.r - R.hand - g.lim;
+    var p = withFeet(fr.m[g.own ? g.w : g.w === 'Y' ? 'P' : 'Y'].K)[g.i], H = fr.m[g.w].K['hd' + g.s], o = segDist(H, H, p.a, p.b) - p.r - R.hand - g.lim;
     if (o > g.over) { g.over = o; g.t = fr.t; }
   }); });
   return grips.filter(function (g) { return g.over > GRIP_SLACK; }).map(function (g) { return { n: g.n, over: g.over, t: g.t }; }).sort(function (p, q) { return q.over - p.over; });
