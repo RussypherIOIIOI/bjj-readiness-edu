@@ -34,13 +34,13 @@ var LOCK = [LOW, { a: 'P:forearmR', b: 'Y:neck', gap: 3, side: ['YH', 'fwd'], co
 var C1 = { az: 235, el: 18, dist: 360, at: [10, 84, 20], fixed: true, norot: true };
 TECH['2.3-0'] = { relax: true, hold: 'awaiting review', n: 'Escape from the standing side headlock', cam: C1,
   steps: [
-    { relax: { wD: 0.3 }, P: CG.sd1HeadlockP({ lh: { to: ['Y.backHi', [0, 6, 0]], pole: ['down', 'out'] }, rh: { to: ['Y.nb', [-9, 2, 18], 'L'], elbow: ['Y.nb', [14, -1, 11], 'L'] } }), Y: CG.sd1HeadlockY({ head: [0.7, 0.68, -0.2], face: [0.65, -0.7, -0.3] }), hl: ['lh', 'rh', 'rf', 'lf'],
-      touch: [{ a: 'P:forearmR', b: 'Y:neck', gap: 3, side: ['YH', 'fwd'], cos: 0.3, say: 'their forearm low across your throat, your right hand guards your face', show: true, view: [115, 0], dist: 140, solid: ['P:shR-elR', 'P:elR-hdR', 'P:hdR-hdR'] }].concat([LOW], LOCK.slice(2), [{ a: 'Y:handL', b: 'P:hips', gap: 6, say: 'your left arm round their back' }]) },
+    { relax: { wD: 0.3 }, P: CG.sd1HeadlockP({ lh: { to: ['Y.backHi', [0, 6, 0]], pole: ['down', 'out'] }, rh: { to: ['Y.nb', [-9, 2, 18], 'L'], elbow: ['Y.nb', [14, -1, 11], 'L'] } }), Y: CG.sd1HeadlockY({ head: [0.68, 0.7, -0.22], face: [0.67, -0.68, -0.3] }), hl: ['lh', 'rh', 'rf', 'lf'],
+      touch: [{ a: 'P:forearmR', b: 'Y:neck', gap: 3, side: ['YH', 'fwd'], cos: 0.3, say: 'their forearm low under your throat', show: true, view: [115, 0], dist: 100, solid: ['P:shR-elR', 'P:elR-hdR', 'P:hdR-hdR'] }].concat([LOW], LOCK.slice(2), [{ a: 'Y:handL', b: 'P:hips', gap: 6, say: 'your left arm round their back' }]) },
     { relax: { wD: 0.6, wL: 0.6 },
       Y: { at: [-18, 82, 36], lf: { to: [16, 6, -18], knee: [24, 44, 14], toe: [0.3, 0, -1] } }, P: { rh: { to: ['Y.nb', [-9, 1, 18], 'L'], elbow: ['Y.nb', [14, -2, 11], 'L'] } }, hl: ['lf'], cam: { az: 270, el: 15, dist: 360, at: [10, 70, 10], fixed: true, norot: true },
       touch: LOCK.concat([{ a: 'Y:shinL', b: 'P:shinR', gap: 12, near: true, side: ['P', 'back'], cos: 0.3, say: 'your left leg behind their legs' }]) },
     { relax: { wD: 0.6 },
-      Y: { at: [-14, 85, 34], up: [0.7, 0.6, -0.25], chest: { up: [0.65, 0.65, -0.3], fwd: [0.4, -0.9, 0] }, rh: { to: ['P.face', [0, -6, 0]], pole: ['down', 'out'] }, lh: { to: ['P.backLo', [0, -4, -10]], pole: ['down', 'out'] } },
+      Y: { at: [-14, 85, 34], up: [0.7, 0.6, -0.25], chest: { up: [0.65, 0.65, -0.3], fwd: [0.4, -0.9, 0] }, rh: { to: ['P.face', [0, -6, -4]], pole: ['down', 'out'] }, lh: { to: ['P.backLo', [0, -4, -10]], pole: ['down', 'out'] } },
       P: { head: ['up', 'back'], face: [0.6, 0.5, 0], rh: { to: ['Y.nb', [-9, 6, 18], 'L'], elbow: ['Y.nb', [14, 3, 11], 'L'] } }, hl: ['rh'], cam: C1,
       touch: LOCK.concat([{ a: 'Y:handR', b: 'P:head', gap: 3, side: ['PH', 'fwd'], cos: 0.4, say: 'your right palm under their nose' }]) },
     { lift: { P: 'all' }, relax: { wD: 0.6 }, regrip: ['rh'], cam: { az: 205, el: 18, dist: 340, at: [10, 60, 14], fixed: true, norot: true },

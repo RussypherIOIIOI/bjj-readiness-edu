@@ -8,11 +8,11 @@
 var CAM = { az: 14, el: 18, dist: 340, at: [-6, 70, 0], fixed: true, norot: true }, LOW = { az: 0, el: 32, dist: 330, at: [8, 84, -10], fixed: true, norot: true };
 TECH['2.14-0'] = { relax: true, hold: 'awaiting review', n: 'Double leg defense: sprawl', cam: CAM,
   steps: [
-    // Parry: their left jab is caught by your right palm in front of your face; left hand guards the chin; eyes down on their hips.
+    // Parry: their straight left jab is caught by your right palm in front of your face; left hand guards the chin; eyes down on their hips.
     { relax: { wD: 0.3 },
-      P: { reset: 1, at: [44, 92, 2], up: [-0.12, 1, 0], fwd: [-1, 0, 0], chest: { up: [-0.14, 1, 0], fwd: [-0.85, 0, -0.5] }, head: 'up', face: [-1, -0.05, 0],
-        lf: { to: [14, 6, 16], pole: ['fwd', 'out'], toe: [-1, 0, -0.1] }, rf: { to: [62, 6, -14], pole: ['fwd', 'out'], toe: [-0.7, 0, -0.7] },
-        lh: { to: [-14, 130, 8], pole: ['down', 'out'] }, rh: { to: ['P.nb', [12, 14, 16], 'L'], pole: ['down', 'out'] } },
+      P: { reset: 1, at: [51, 92, 2], up: [-0.12, 1, 0], fwd: [-1, 0, 0], chest: { up: [-0.14, 1, 0], fwd: [-0.85, 0, -0.5] }, head: 'up', face: [-1, -0.05, 0],
+        lf: { to: [21, 6, 16], pole: ['fwd', 'out'], toe: [-1, 0, -0.1] }, rf: { to: [69, 6, -14], pole: ['fwd', 'out'], toe: [-0.7, 0, -0.7] },
+        lh: { to: [-21, 151, 5], pole: ['down', 'out'] }, rh: { to: ['P.nb', [12, 14, 16], 'L'], pole: ['down', 'out'] } }, // left arm straight from the shoulder (about 60 cm), fist at your palm in front of your face
       Y: { reset: 1, at: [-52, 90, 0], up: [0.04, 1, 0], fwd: [1, 0, 0.15], chest: { up: [0.06, 1, 0], fwd: [1, 0, 0.3] }, head: ['up', 'up', 'fwd'], face: [1, -0.55, 0],
         lf: { to: [-28, 6, -15], pole: ['fwd', 'out'], toe: [1, 0, -0.1] }, rf: { to: [-74, 6, 16], pole: ['fwd', 'out'], toe: [0.8, 0, 0.5] },
         rh: { to: ['P.handL', [0, 0, 0]], pole: ['down', 'out'] }, lh: { to: ['Y.nb', [-11, 14, 18], 'L'], pole: ['down', 'out'] } },
@@ -46,7 +46,8 @@ TECH['2.14-0'] = { relax: true, hold: 'awaiting review', n: 'Double leg defense:
       hl: ['rh'],
       touch: [{ a: 'Y:forearmR', b: 'P:upperarmL', gap: 3, say: 'your right arm over their left arm, lifting it off your leg', show: true, view: [10, 35], dist: 130, fade: ['P:legs'] }] },
     // Spin: round their left side to their back; knees on the mat behind them, chest on their back, arms round the waist.
-    { relax: { wD: 0.3, wS: 6 },
+    // Your left hand changes hold on the way: front of their right shoulder in step 4, round their waist from behind here.
+    { relax: { wD: 0.3, wS: 6 }, regrip: ['lh'],
       P: { reset: 1, at: [40, 46, 0], up: [-0.97, -0.2, 0], fwd: '-y', head: ['up', 'fwd'], face: [-0.6, -0.8, 0],
         rf: { knee: [50, 8, -16], to: [96, 6, -16], toe: '+x' }, lf: { knee: [50, 8, 18], to: [96, 6, 18], toe: '+x' },
         rh: { to: [-6, 6, -20], pole: ['out', 'back'] }, lh: { to: [-6, 6, 20], pole: ['out', 'back'] } },

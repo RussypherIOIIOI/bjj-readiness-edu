@@ -29,11 +29,11 @@ TECH['2.10-0'] = { relax: true, hold: 'awaiting review', n: 'Closed guard agains
     // Hold: you stay chest to chest, heads together, and pull them down with your legs, so their posted arms cannot lift them into punching range.
     { relax: { wD: 0.15, wS: 6 },
       Y: { rf: { to: ['P.backLo', [4, 12, -10]], pole: ['fwd', 'out', 'out', 'out'] }, lf: { to: ['P.backLo', [8, 2, 10]], pole: ['fwd', 'out', 'out', 'out'] } },
-      hl: ['rf', 'lf'], cam: { az: 200, el: 45, dist: 290, at: [4, 30, -6], fixed: true, norot: true },
+      hl: ['rf', 'lf'], cam: { az: 215, el: 45, dist: 290, at: [4, 30, -6], fixed: true, norot: true },
       touch: [{ a: 'Y:upperarmL', b: 'P:upperarmR', gap: 4, say: 'their right arm still overhooked' }, { a: 'Y:handR', b: 'P:neck', gap: 3, say: 'your right hand behind their neck' },
         { a: 'Y:head', b: 'P:head', gap: 3, say: 'heads together' }, { a: 'Y:chest', b: 'P:chest', gap: 5, pen: 3, say: 'chest to chest' }, { a: 'Y:shinR', b: 'Y:shinL', gap: 2, pen: 20, say: 'ankles crossed, legs pulling them down' }] },
     // Sweep: they push up to posture; you sit up on your left hand and reach your right arm over their left shoulder (the sit-up sweep, 4.2-1).
-    { relax: { wD: 0.1 }, Y: Object.assign({}, S[0].Y, S[1].Y, S[2].Y), P: Object.assign({}, S[0].P, S[2].P), hl: ['rh', 'lh'], cam: { az: 270, el: 30, dist: 290, at: [16, 44, 0], fixed: true, norot: true },
+    { relax: { wD: 0.1 }, Y: Object.assign({}, S[0].Y, S[1].Y, S[2].Y), P: Object.assign({}, S[0].P, S[2].P), hl: ['rh', 'lh'], cam: { az: 245, el: 30, dist: 290, at: [16, 44, 0], fixed: true, norot: true },
       touch: [{ a: 'Y:hips', b: 'mat', gap: 5, say: 'your hips on the mat' }, { a: 'Y:handL', b: 'mat', gap: 2, say: 'your left hand posted on the mat' }, { a: 'Y.elbowR', b: 'P.shoulderL', gap: 8, near: true, side: ['W', '+y'], cos: 0.4, say: 'your right elbow over their left shoulder' },
         { a: 'Y:forearmR', b: 'P:upperarmL', gap: 3, say: 'your right arm clamps their arm above the elbow' }] },
     // Or submit (the other outcome of the clinch, so Play cuts to it): they stay low and pull the left arm free; you shoot the triangle (7.1-2): right shin across the back of the neck, their right arm inside.
