@@ -1184,6 +1184,7 @@ function torsoGap(K) {
   return [['pelvis', R.ab], ['mid', R.ab], ['nb', R.ch], ['shR', R.shBar], ['shL', R.shBar], ['hipR', R.hipBar], ['hipL', R.hipBar]]
     .reduce(function (m, q) { return Math.min(m, K[q[0]][1] - q[1]); }, 1e9);
 }
+function headDown(K) { return K.pelvis[1] > K.nb[1] + 20 && K.head[1] < S.headR + 3; }
 API.ownCheck = function (a, b, n, frames) {
   if (b.cut || a.textOnly || b.textOnly) return [];
   var A = API.frameOf(a), B = API.frameOf(b), worst = {};
@@ -1194,6 +1195,9 @@ API.ownCheck = function (a, b, n, frames) {
     who.forEach(function (w) {
       var sk = torsoSink(m[w].K) - ends[w].sink, sn = (w === 'Y' ? 'your' : 'their') + ' torso / the mat';
       if (sk > BLEND_SLACK && (!worst[sn] || sk > worst[sn].over)) worst[sn] = { n: sn, over: sk, t: t };
+      // Rolling over the head: upside down (hips well above the neck) with the head on the mat means the neck takes the weight.
+      var Km = m[w].K, hn = S.headR + 3 - Km.head[1], hk = (w === 'Y' ? 'your' : 'their') + ' head takes the weight upside down';
+      if (Km.pelvis[1] > Km.nb[1] + 20 && hn > 0 && !(headDown(A[w].K) || headDown(B[w].K)) && (!worst[hk] || hn + 4 > worst[hk].over)) worst[hk] = { n: hk, over: hn + 4, t: t };
       var tg = torsoGap(m[w].K) - 5, tn = (w === 'Y' ? 'your' : 'their') + ' whole torso lifts off the mat';
       if (sat[w] && tg > BLEND_SLACK && (!worst[tn] || tg > worst[tn].over)) worst[tn] = { n: tn, over: tg, t: t };
       if (down[w]) floats(m).forEach(function (o) {

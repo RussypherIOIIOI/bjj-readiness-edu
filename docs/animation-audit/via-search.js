@@ -15,6 +15,7 @@ const path=require('path');process.chdir(process.argv[2]);const {P3,TECH}=requir
 const id=process.argv[3],k=+process.argv[4]-1,stages=+(process.argv[5]||1),N=+(process.argv[6]||14000),keep=JSON.parse(process.argv[7]||'[]');
 let seed=+(process.argv[8]||1);const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};const g=()=>{let s=0;for(let i=0;i<6;i++)s+=rnd();return (s-3)/0.7};
 const b=P3.build(TECH[id]),a=b[k-1],c=Object.assign({},b[k],{via:null});
+if(b[k].cut)console.error('note: step '+(k+1)+' has a cut; the search scores the blend that would replace it, so remove the cut when you use the via');
 const sub=(x,y)=>x.map((v,i)=>v-y[i]),len=x=>Math.hypot(...x),nrm=x=>{const l=len(x)||1;return x.map(v=>v/l)};
 
 const WHO=['Y','P'].filter(w=>a.sol[w]&&c.sol[w]);
@@ -64,7 +65,7 @@ function evalx(x,full,limit){if(limit==null)limit=Infinity;const v=mk(x);let sol
   for(const k of WHO){const K=sol[k].K;for(const n in FL)f+=Math.max(0,FL[n]-K[n][1])**2*0.5;for(const s of ['R','L'])f+=Math.max(0,HIP[k][s]-hip(sol[k],s))**2*400;}
   for(const [who,l,lm] of keep){const K=sol[who].K[(l[1]=='h'?'hd':'an')+l[0].toUpperCase()],o=lm.split('.');f+=0.15*Math.max(0,len(sub(K,sol.lm[o[0]][o[1]]))-3)**2;}
   for(const q of pl)f+=0.3*len(sub(sol[q.w].K[q.n],q.p))**2;for(const q of mat)f+=0.3*(sol[q.w].K[q.n][1]-q.y)**2;});
- const st=Object.assign({},c,{via:sols.map(sol=>({sol}))}); // scored as Play runs it, against the two real steps
+ const st=Object.assign({},c,{via:sols.map(sol=>({sol})),cut:null}); // scored as Play runs it, against the two real steps (a step's `cut` is ignored here: the search is for the blend that replaces it)
  f+=x.reduce((s,d,j)=>s+d*d*(vars[j][0]==='P'?0.06:0.005),0);if(f>=limit)return f;
  const f1=f;for(const n of full?[60]:[20,60]){f=f1;const fr=P3.blendFrames(a,st,n);
   for(const o of P3.blendCheck(a,st,n,fr)){if(n===60)bl.push(o);f+=4+o.over**2;}for(const o of P3.gripCheck(a,st,n,fr)){if(n===60)bl.push(o);f+=4+o.over**2;}for(const o of P3.ownCheck(a,st,n,fr)){if(n===60)se.push(o);f+=4+o.over**2;}

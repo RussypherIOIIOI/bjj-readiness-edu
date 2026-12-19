@@ -27,9 +27,9 @@ poses/
   integrate.py         Rebuilds site/index.html from G.gb.json, poses.json, pose3d.js, viewer.js.
   warn.js              Automated checks: reach errors, limbs below the mat, the two bodies passing through each other.
   sheet.html, shot.sh  Contact-sheet renderer: every frame of chosen techniques in one PNG, for visual review.
-  load.js              Loads the engine and every pose source (lib.js, data.js, s1.js, cards/*.js) for all Node scripts.
+  load.js              Loads the engine and every pose source (lib.js, data.js, s1.js, cards/*.js) for all Node scripts. Card files run after the shared files; one that needs a shared position from a later card file is retried after the others, and a broken one is reported and skipped.
   cards/               One file per checklist line for the newer cards (cards/3.2.js holds 3.2-0 and 3.2-1). See docs/animation-audit/posing-guide.md.
-  tools/               render.js (stills, cams, views, blends to poses/out/), search.js (via poses, many seeds), look.js (named limbs a learner cannot see), status.js (one line per card), joints.js.
+  tools/               render.js (stills, cams, views, blends to poses/out/), search.js (via poses, many seeds), look.js (named limbs a learner cannot see), status.js (one line per card), land.js (head, neck, shoulder and pelvis heights along Play for a roll or throw), joints.js.
 decision-map/          Flow State repo export (repo.json) and the scripts that built the Decision map view.
 ```
 
@@ -114,6 +114,7 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 - Known gap in still frames (2026-12-14): blends only count depth beyond the two key poses, so overlaps inside a still are not caught by them; `Pose3D.ownStill(sol)` lists a figure's overlaps with itself (worst on a shown step: 3.4 cm, shins on 1.1-3 step 2).
 - Scissor sweep (2026-12-16): rebuilt and published after 3 independent review rounds. The old hold was not a camera problem: the hips went out the wrong way, so you faced away from them. Now the hips go out to your right and the shin lies across their belly. New in the engine: `fade` and `look` on a shown contact (close-ups with the named body groups faded out), `relax.wS` (keeps the solver from pressing a torso into the mat), and starting guesses for the partner in `via-search.js`. Evidence: docs/animation-audit/closed-guard/4.2-0-rebuilt-2026-12-16.png. 13 cards animated.
 - Review gate (2026-12-18): cards in poses/cards/ publish through poses/reviewed.json after independent review. A published card whose poses change keeps its reviewed version until the change is re-reviewed and accepted (`ACCEPT=7.3-0 node gb.js`); one that starts failing the checks keeps its last good version. Both are reported by gb.js.
+- Rolls and throws (2026-12-18): a blend fails when a body is upside down (pelvis 20 cm or more above the neck) with its head on the mat ("head takes the weight upside down"), unless a key pose itself is a headstand. Found by review on the circle throw and corner reversal, where your own backward roll went over your head. Check a throw's landing with tools/land.js.
 - Hidden limbs (2026-12-16): the badge of a named hand or foot that is out of sight is hollow with a dashed line (`limbHidden` in pose3d.js), so it never seems to name the limb in front. tools/look.js lists those frames.
 - Speed (2026-12-16): solver results are cached in poses/out/cache/ (keyed by the engine and the poses), and via-search.js drops a bad guess early. Same results, about 3 times faster.
 - Decision map (2026-12-16): move names changed to Gracie Barra terms by decision-map/gb_names.py (run after build.py; safe to run twice).

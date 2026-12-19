@@ -26,6 +26,7 @@ node tools/search.js use 4.2-0 6 1 "what the body does on the way"
 node tools/search.js 4.2-0 6 2 1 0 out/guess.json                  # 0 evaluations: just score your own hand-made in-between poses (fast)
 node tools/render.js views 4.2-0 5 "262,30,150 215,40,170"        # the step's close-up from several directions
 node ../docs/animation-audit/tween-check.js "$(pwd)" '^4\.2-0$'    # every blend; must say ok
+node tools/land.js "$(pwd)" 8.4-0 6 Y            # a roll or throw: head, neck, shoulder and pelvis heights along Play (the head must never carry the weight)
 node tools/look.js '^4\.2-0$'                 # named limbs that are hidden, under the close-up box or out of the picture
 node tools/render.js blends 4.2-0             # out/4.2-0-blends.png: 7 moments per blend
 ```

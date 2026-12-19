@@ -26,15 +26,28 @@ module.exports = function (dir) {
   global.window = undefined;
   const P3 = require(path.join(dir, 'pose3d.js')), files = list(dir);
   if (!P3.cached) { P3.cached = true; cached(P3, fs.readFileSync(path.join(dir, 'pose3d.js'))); }
-  const src = files.map(f => {
+  // Card files run after the shared files, each in its own function. One that fails because a shared position from a later
+  // file does not exist yet is retried once the others have run; one that still fails is reported and skipped.
+  const shared = [], cards = [];
+  files.forEach(f => {
     const t = fs.readFileSync(path.join(dir, f), 'utf8');
-    if (!f.startsWith('cards/')) return t;
-    try { new Function(t); } catch (e) { console.error('skipped ' + f + ': ' + e.message); return ''; } // one broken card file must not stop the others
-    // ...nor one that fails while it runs; and a card file that replaces a shared CG position another file made is reported
-    return `;(function () { var __cg = {}; Object.keys(CG).forEach(function (k) { __cg[k] = CG[k]; });
-try {\n${t}\n} catch (e) { console.error('card file ${f} failed while loading: ' + e.message); }
-Object.keys(__cg).forEach(function (k) { if (CG[k] !== __cg[k]) console.error('card file ${f} replaces CG.' + k + ', which another file made'); }); })();`;
-  }).join('\n');
+    if (!f.startsWith('cards/')) { shared.push(t); return; }
+    try { new Function(t); } catch (e) { console.error('skipped ' + f + ': ' + e.message); return; } // one broken card file must not stop the others
+    cards.push(`[${JSON.stringify(f)}, function () {\n${t}\n}]`);
+  });
+  const src = shared.join('\n') + `
+;(function () {
+  var todo = [${cards.join(',\n')}], err = {};
+  for (var pass = 0; pass < 4 && todo.length; pass++) {
+    todo = todo.filter(function (c) {
+      var before = {}; Object.keys(CG).forEach(function (k) { before[k] = CG[k]; });
+      try { c[1](); } catch (e) { err[c[0]] = e.message; return true; }
+      Object.keys(before).forEach(function (k) { if (CG[k] !== before[k]) console.error('card file ' + c[0] + ' replaces CG.' + k + ', which another file made'); });
+      return false;
+    });
+  }
+  todo.forEach(function (c) { console.error('card file ' + c[0] + ' failed while loading: ' + err[c[0]]); });
+})();`;
   const out = new Function('Pose3D', 'window', src + '\n;return { TECH: TECH, LIB: LIB, SECS: typeof SECS === "undefined" ? [] : SECS };')(P3, undefined);
   return Object.assign({ P3, files, dir }, out);
 };
