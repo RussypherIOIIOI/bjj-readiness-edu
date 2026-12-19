@@ -43,7 +43,7 @@ TECH['2.3-0'] = { relax: true, hold: 'awaiting review', n: 'Escape from the stan
       Y: { at: [-14, 85, 34], up: [0.7, 0.6, -0.25], chest: { up: [0.65, 0.65, -0.3], fwd: [0.4, -0.9, 0] }, rh: { to: ['P.face', [0, -6, -4]], pole: ['down', 'out'] }, lh: { to: ['P.backLo', [0, -4, -10]], pole: ['down', 'out'] } },
       P: { head: ['up', 'back'], face: [0.6, 0.5, 0], rh: { to: ['Y.nb', [-9, 6, 18], 'L'], elbow: ['Y.nb', [14, 3, 11], 'L'] } }, hl: ['rh'], cam: C1,
       touch: LOCK.concat([{ a: 'Y:handR', b: 'P:head', gap: 3, side: ['PH', 'fwd'], cos: 0.4, say: 'your right palm under their nose' }]) },
-    { lift: { P: 'all' }, relax: { wD: 0.6 }, regrip: ['rh'], cam: { az: 205, el: 18, dist: 340, at: [10, 60, 14], fixed: true, norot: true },
+    { lift: { P: 'all' }, relax: { wD: 0.6 }, cam: { az: 205, el: 18, dist: 340, at: [10, 60, 14], fixed: true, norot: true },
       P: { at: [10, 54, -14], up: [-0.7, 0.62, -0.3], fwd: [0.6, 0.75, -0.1], chest: { up: [-0.75, 0.6, -0.3], fwd: [0.55, 0.8, -0.1] }, head: ['up', 'back'], face: [0.2, 0.9, 0],
         rf: { to: [42, 16, 14], pole: '+y', toe: [0.3, 1, 0] }, lf: { to: [36, 22, -14], pole: '+y', toe: [0.3, 1, 0] }, lh: { to: [-30, 50, -36], pole: ['down', 'out'] },
         rh: { to: ['Y.nb', [-14, 4, 16], 'L'], elbow: ['Y.nb', [14, 2, 13], 'L'] } },

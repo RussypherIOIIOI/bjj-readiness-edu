@@ -26,7 +26,10 @@ function v3mark(card, k) {
 function v3draw(card) {
   var f = card.querySelector('.v3d'); if (!f) return;
   var R = v3renderer(), c = f.querySelector('canvas');
-  if (!R) { c.hidden = true; f.querySelector('.v3msg').hidden = false; return; }
+  if (!R) { // say why: the three.js library did not download (offline, blocked), or the browser has no WebGL
+    var m = f.querySelector('.v3msg'); c.hidden = true; m.hidden = false;
+    if (typeof THREE === 'undefined') m.textContent = 'The 3D view could not load its drawing library (three.js comes from the internet the first time). Connect and reload the page. The steps below still apply.';
+    return; }
   var S = v3steps(card.dataset.id), s = f._s || (f._s = { k: 0, t: 0, az: 0, el: 0 });
   var a = S[s.k], b = S[Math.min(s.k + 1, S.length - 1)], t = s.t;
   if (a.textOnly || (t > 0 && b.textOnly)) return v3words(f, c, (a.textOnly ? s.k : s.k + 1) + 1);

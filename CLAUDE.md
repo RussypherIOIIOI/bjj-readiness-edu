@@ -119,7 +119,9 @@ Units are cm, y is up, the mat is y = 0. `Y` = you (blue gi), `P` = partner (whi
 - Hidden limbs (2026-12-16): the badge of a named hand or foot that is out of sight is hollow with a dashed line (`limbHidden` in pose3d.js), so it never seems to name the limb in front. tools/look.js lists those frames.
 - Speed (2026-12-16): solver results are cached in poses/out/cache/ (keyed by the engine and the poses), and via-search.js drops a bad guess early. Same results, about 3 times faster.
 - Decision map (2026-12-16): move names changed to Gracie Barra terms by decision-map/gb_names.py (run after build.py; safe to run twice).
-- Next: pose the remaining cards one group at a time in poses/cards/ following docs/animation-audit/posing-guide.md; the `ownStill` list; add `touch` to the pendulum sweep, choke, kimura and omoplata; rebuild the triangle with `exact` knees; then mount (3.2, 7.2), side mount and knee on belly (3.1, 3.4, 7.3), back (3.3, 6.1, 7.4), then the remaining sections.
+- Coverage (2026-12-19): 98 of the 100 drawable cards are animated, every one through independent review (poses/reviewed.json records each batch). Section 9 sequences and section 10 rules are text by design; the sequences link to their cards. Words-only steps: 4.2-2 step 4, 7.1-1 step 5, 7.2-2 step 4, 7.5-2 step 4. Cuts that remain were each judged followable by review (camera held, only the named change jumps). Review method and lessons: docs/animation-audit/posing-guide.md.
+- Page (2026-12-19): when three.js cannot download, the 3D view says so (not WebGL); card grids shrink to 335 px phones without sideways scroll.
+- Next: 2.3-0 (keep the pushing palm on their face through 3->4) and 2.11-0 (leg must cause the fall in 3->4, step 2 close-up, straighter frame in step 3) are held with fixes in progress; then a last whole-page check.
 - Real photos are not an option here: the cloud workspace could not reach Wikimedia or the Internet Archive, and Gracie Barra's curriculum photos and videos are copyrighted.
 
 ## Licences
