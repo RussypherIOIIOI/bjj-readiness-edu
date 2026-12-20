@@ -4,7 +4,7 @@
 // under the calf, you lift the leg and step in, and your right leg reaps their standing (left) leg.
 (function () {
 var CAM = { az: 210, el: 40, dist: 340, at: [-6, 74, -4], fixed: true, norot: true };
-TECH['2.15-0'] = { relax: true, hold: 'awaiting review', n: 'Front kick defense: elbow deflection to trip', cam: CAM,
+TECH['2.15-0'] = { relax: true, hold: 'awaiting review', n: 'Front kick defense with the elbow', cam: CAM,
   steps: [
     // Angle: they kick with a straight right leg; you have stepped off the line to your right, hands up.
     { relax: { wD: 0.3 },

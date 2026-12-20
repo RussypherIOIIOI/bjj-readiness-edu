@@ -61,10 +61,10 @@ const R = {
   '2.9-0': { n: 'Blocking punches from the guard with the knee shield + up-kick', a: 'GB1 self-defense' },
   '2.10-0': { n: 'Blocking punches from the closed guard + clinch + sweep or triangle', a: 'GB1 self-defense' },
   '2.11-0': { n: 'Escape from the ground headlock', a: 'GB1 self-defense, frame and leg over the head' },
-  '2.12-0': { n: 'Block, dodge, punches to the double leg takedown', a: 'GB1 self-defense' },
+  '2.12-0': { n: 'Jab to the double leg takedown', a: 'GB1 self-defense' }, // the checklist line is the jab and double leg attack; the steps teach exactly that
   '2.13-0': { n: 'Jab and cross to the single leg takedown', a: 'GB1 self-defense' },
   '2.14-0': { n: 'Double leg defense: sprawl', a: 'GB1 self-defense' },
-  '2.15-0': { n: 'Block front kick + elbow strike', a: 'GB1 self-defense' },
+  '2.15-0': { n: 'Front kick defense with the elbow', a: 'GB1 self-defense' }, // the elbow redirects the kick (checklist: defense of front kick using elbow)
   '3.1-0': { n: 'Escape from side mount + recovering the guard', a: 'hip escape' },
   '3.1-1': { n: 'Escape from side mount going to the knees', a: 'underhook escape' },
   '3.2-0': { n: 'Escape from the mount using the bridge', a: 'upa' },
@@ -176,7 +176,7 @@ G.find(s => s.id === '2').note = 'These follow the GB1 Fundamentals self-defense
 // Section 9 sequences with Gracie Barra names
 const seq = G.find(s => s.id === '9').items[0].t;
 seq[0].flow = [['Stand-up', 'Collar and sleeve grips', ''], ['Takedown', 'Outside trip (o soto gari)', '+2'], ['Position', 'Knee on belly', '+2'], ['Position', 'Mount', '+4'], ['Finish', 'Straight armbar from the mount', 'tap']];
-seq[1].flow = [['Stand-up', 'Block, dodge punches', ''], ['Takedown', 'Double leg takedown', '+2'], ['Pass', 'Knee slice pass', '+3'], ['Position', 'Mount', '+4'], ['Finish', 'Cross collar choke from the mount', 'tap']];
+seq[1].flow = [['Stand-up', 'Jab set-up', ''], ['Takedown', 'Double leg takedown', '+2'], ['Pass', 'Knee slice pass', '+3'], ['Position', 'Mount', '+4'], ['Finish', 'Cross collar choke from the mount', 'tap']];
 seq[2].flow = [['Stand-up', 'Collar and sleeve grips', ''], ['Guard', 'Pulling to the closed guard', '0'], ['Sweep', 'Scissor sweep', '+2'], ['Position', 'Mount', '+4'], ['Finish', 'Straight armbar from the mount', 'tap']];
 seq[3].flow = [['Stand-up', 'Collar tie', ''], ['Takedown', 'Snap-down to the turtle', '+2'], ['Back', 'Seatbelt grip and hooks', '+4'], ['Finish', 'Bow and arrow choke', 'tap']];
 // Other sections: a posed card publishes when its entry says publish: true and it passes the gate.

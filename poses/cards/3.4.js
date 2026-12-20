@@ -56,7 +56,7 @@ TECH['3.4-0'] = { relax: true, hold: 'awaiting review', n: 'Knee on belly escape
   ]) };
 
 // Near arm: your right, round the shin of their right leg. Far hand: your left. You roll to your right, toward them, and come up on their right leg.
-var C0 = { az: 195, el: 24, dist: 290, at: [-16, 42, 6], fixed: true }, C2 = { az: 112, el: 22, dist: 320, at: [4, 46, 8], fixed: true }, C3 = { az: 64, el: 18, dist: 360, at: [-2, 66, 22], fixed: true }, C1 = { az: 195, el: 24, dist: 300, at: [-30, 52, 8], fixed: true };
+var C0 = { az: 195, el: 24, dist: 290, at: [-16, 42, 6], fixed: true }, C2 = { az: 140, el: 22, dist: 320, at: [4, 46, 8], fixed: true }, C3 = { az: 84, el: 18, dist: 360, at: [-2, 66, 22], fixed: true }, C1 = { az: 195, el: 24, dist: 300, at: [-30, 52, 8], fixed: true };
 TECH['3.4-1'] = { relax: true, hold: 'awaiting review', n: 'Knee on belly escape to the single leg', cam: C0,
   steps: [
     { relax: { wD: 0.3, wS: 6 },
