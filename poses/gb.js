@@ -169,7 +169,9 @@ G.forEach(sec => { sec.title = swap(sec.title); if (sec.note) sec.note = swap(se
     if (t.flow) t.flow = t.flow.map(f => f.map(swap));
   }); }); });
 // A card file may reword its own steps when one step holds two positions: TECH[id].text = { s: [...], k: '...' }
-G.forEach(sec => sec.items.forEach(it => it.t.forEach((t, i) => { const T = TECH[it.code + '-' + i]; if (T && T.text) Object.assign(t, T.text); })));
+// O keeps the values a card's text replaces, so a card that falls back to its reviewed poses also falls back to its reviewed words.
+const O = {};
+G.forEach(sec => sec.items.forEach(it => it.t.forEach((t, i) => { const id = it.code + '-' + i, T = TECH[id]; if (T && T.text) { O[id] = {}; Object.keys(T.text).forEach(k => { O[id][k] = t[k]; }); Object.assign(t, T.text); } })));
 G.find(s => s.id === '2').note = 'These follow the GB1 Fundamentals self-defense techniques. Where GB teaches several answers to the same attack, the card names the one used here.';
 // Section 9 sequences with Gracie Barra names
 const seq = G.find(s => s.id === '9').items[0].t;
@@ -182,6 +184,14 @@ const REVIEWED = JSON.parse(fs.readFileSync('reviewed.json', 'utf8')); // cards 
 // A reviewed card that now fails the gate (its worker is still changing it) keeps its last good version from the previous build.
 const ACCEPT = (process.env.ACCEPT || '').split(',').filter(Boolean);
 const LAST = fs.existsSync('poses.json') ? JSON.parse(fs.readFileSync('poses.json', 'utf8')) : {}, KEPT = {};
+// A kept (reviewed or last good) version keeps the words it was published with, so words and figures never disagree
+// (a new step's text with no pose would break the page).
+function keepText(t, id) {
+  const L = LAST[id]; if (!L) return;
+  if (O[id]) Object.keys(O[id]).forEach(k => { t[k] = O[id][k]; });
+  if (L.text) Object.assign(t, L.text);
+  if (L.s) t.s = L.s;
+}
 // A published card whose card file did not load (a worker mid-edit, a syntax error) would drop off the page, and its text override
 // with it: stop before writing anything.
 const LOST = Object.keys(REVIEWED).filter(id => LAST[id] && !TECH[id]);
@@ -192,10 +202,9 @@ G.forEach(sec => { if (sec.id === '1') return; sec.items.forEach(it => it.t.forE
   if (!T || !(T.publish || ok)) return;
   const why = gate(id, Object.assign({}, t, { hold: ok && T.hold === 'awaiting review' ? null : T.hold }));
   if (!why) t.v3 = true;
-  else if (ok && LAST[id]) { t.v3 = true; KEPT[id] = LAST[id]; held.push(id + ' ' + t.n + ': KEPT the last good version, the current one fails: ' + why); }
+  else if (ok && LAST[id]) { t.v3 = true; KEPT[id] = LAST[id]; keepText(t, id); held.push(id + ' ' + t.n + ': KEPT the last good version, the current one fails: ' + why); }
   else held.push(id + ' ' + t.n + ': ' + why);
 })); });
-fs.writeFileSync('G.gb.json', JSON.stringify(G));
 // 3D pose data for posed cards only
 const POSES = {};
 G.forEach(sec => sec.items.forEach(it => it.t.forEach((t, i) => {
@@ -204,7 +213,7 @@ G.forEach(sec => sec.items.forEach(it => it.t.forEach((t, i) => {
   const fresh = (T0 => T0.relax ? (rx => Object.assign({}, T0, { steps: T0.steps.map((d, k) => rx[k] ? Object.assign({}, d, { adj: rx[k].adj }) : d) }))(Pose3D.relax(T0)) : T0)(Object.assign({}, TECH[id], { s: t.s || TECH[id].s }));
   // A reviewed card from cards/ whose poses changed since it was published keeps its reviewed version until the change is
   // re-reviewed and accepted: ACCEPT=3.2-0,7.3-0 node gb.js
-  if (REVIEWED[id] && LAST[id] && JSON.stringify(fresh) !== JSON.stringify(LAST[id]) && ACCEPT.indexOf(id) < 0) { POSES[id] = LAST[id]; held.push(id + ' ' + t.n + ': changed since review, KEPT the reviewed version (ACCEPT=' + id + ' after a re-look)'); return; }
+  if (REVIEWED[id] && LAST[id] && JSON.stringify(fresh) !== JSON.stringify(LAST[id]) && ACCEPT.indexOf(id) < 0) { POSES[id] = LAST[id]; keepText(t, id); held.push(id + ' ' + t.n + ': changed since review, KEPT the reviewed version (ACCEPT=' + id + ' after a re-look)'); return; }
   POSES[id] = fresh; return;
   // The card's own step text drives the on-picture step label.
   const T = Object.assign({}, TECH[id], { s: t.s || TECH[id].s });
@@ -212,6 +221,7 @@ G.forEach(sec => sec.items.forEach(it => it.t.forEach((t, i) => {
   if (T.relax) { const rx = Pose3D.relax(T); POSES[id] = Object.assign({}, T, { steps: T.steps.map((d, k) => rx[k] ? Object.assign({}, d, { adj: rx[k].adj }) : d) }); }
   else POSES[id] = T;
 })));
+fs.writeFileSync('G.gb.json', JSON.stringify(G)); // after the poses, so kept versions carry their reviewed words
 fs.writeFileSync('poses.json', JSON.stringify(POSES));
 console.log('renamed', applied, 'posed', Object.keys(POSES).length, Object.keys(POSES).join(','));
 if (held.length) console.log('text only (not published as 3D):\n  ' + held.join('\n  '));
