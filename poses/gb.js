@@ -1,27 +1,31 @@
 // Gracie Barra naming and versions. Applied to G.json -> G.gb.json
 const fs = require('fs');
 const G = JSON.parse(fs.readFileSync('G.json', 'utf8'));
-global.window = undefined;
-let src = ['lib.js', 'data.js', 's1.js'].map(f => fs.readFileSync(f, 'utf8')).join('\n')
-  .replace('var TECH', 'global.TECH').replace('var LIB', 'global.LIB')
-  .replace(/function as\(/, 'global.as=function as(').replace('var SECS = [];', 'global.SECS=[];').replace('function SEC(o)', 'global.SEC=function SEC(o)');
-global.Pose3D = require('./pose3d.js');
-eval(src);
+const { P3: Pose3D, TECH, LIB, SECS } = require('./load.js')();
 
 // Publish gate: a card gets its 3D view only when the engine's checks are clean on every frame
 // (no hand or foot short of its target, nothing below the mat, no two bodies passing through
-// each other) and it is not on hold after a visual review. Otherwise it stays text only.
+// each other, on the steps or in the blends between them) and it is not on hold after a visual review. Otherwise it stays text only.
 const gate = (id, t) => {
   if (t.hold) return 'on hold: ' + t.hold;
   if (!TECH[id]) return 'no poses';
   if (t.s && TECH[id].steps.length !== t.s.length) return 'step count ' + TECH[id].steps.length + ' != text ' + t.s.length;
+  // one step may be words only (textOnly) when the figures cannot show it; every other frame must pass review
+  const words = TECH[id].steps.filter(d => d.textOnly).length;
+  if (words > 1) return words + ' text-only steps (at most 1)';
   const bad = [];
-  Pose3D.build(TECH[id]).forEach((st, i) => {
-    [[st.sol, ''], [st.via && st.via.sol, ' (via)']].forEach(([sol, tag]) => {
+  const built = Pose3D.build(TECH[id]);
+  built.forEach((st, i) => {
+    [[st.sol, '', st.touch]].concat((st.via || []).map(v => [v.sol, ' (via)'])).forEach(([sol, tag, tc]) => {
       if (!sol) return;
-      const w = Pose3D.check(sol).filter(x => !/(forearm|upper arm) \/ their . (forearm|upper arm)/.test(x));
+      const w = Pose3D.check(sol, tc).filter(x => !/(forearm|upper arm) \/ their . (forearm|upper arm)/.test(x));
       if (w.length) bad.push('step ' + (i + 1) + tag + ': ' + w.join(' | '));
     });
+  });
+  // Play must not move one body through the other, or a limb through its own body, between steps
+  built.slice(1).forEach((st, i) => {
+    const w = Pose3D.blendCheck(built[i], st).concat(Pose3D.gripCheck(built[i], st), Pose3D.ownCheck(built[i], st));
+    if (w.length) bad.push('blend ' + (i + 1) + '->' + (i + 2) + ': ' + w.map(o => o.n + ' ' + o.over.toFixed(0) + ' cm too deep').join(' | '));
   });
   return bad.length ? bad.join('; ') : null;
 };
@@ -57,10 +61,10 @@ const R = {
   '2.9-0': { n: 'Blocking punches from the guard with the knee shield + up-kick', a: 'GB1 self-defense' },
   '2.10-0': { n: 'Blocking punches from the closed guard + clinch + sweep or triangle', a: 'GB1 self-defense' },
   '2.11-0': { n: 'Escape from the ground headlock', a: 'GB1 self-defense, frame and leg over the head' },
-  '2.12-0': { n: 'Block, dodge, punches to the double leg takedown', a: 'GB1 self-defense' },
+  '2.12-0': { n: 'Jab to the double leg takedown', a: 'GB1 self-defense' }, // the checklist line is the jab and double leg attack; the steps teach exactly that
   '2.13-0': { n: 'Jab and cross to the single leg takedown', a: 'GB1 self-defense' },
   '2.14-0': { n: 'Double leg defense: sprawl', a: 'GB1 self-defense' },
-  '2.15-0': { n: 'Block front kick + elbow strike', a: 'GB1 self-defense' },
+  '2.15-0': { n: 'Front kick defense with the elbow', a: 'GB1 self-defense' }, // the elbow redirects the kick (checklist: defense of front kick using elbow)
   '3.1-0': { n: 'Escape from side mount + recovering the guard', a: 'hip escape' },
   '3.1-1': { n: 'Escape from side mount going to the knees', a: 'underhook escape' },
   '3.2-0': { n: 'Escape from the mount using the bridge', a: 'upa' },
@@ -70,9 +74,10 @@ const R = {
   '3.4-0': { n: 'Knee on belly escape pushing the belt knot + half technical lift + ankle pick', a: 'GB1',
     s: ['Frame: both hands on their knee at your belt knot', 'Push: push the knee down toward your feet while you hip escape away', 'Lift: come up into a half technical lift, left hand posted, right foot flat', 'Pick: catch their near ankle and drive your shoulder into their thigh'],
     k: 'Push and escape at the same time. Pushing alone only tires your arms.' },
-  '3.4-1': { n: 'Knee on belly escape to half guard', a: 'knee-elbow escape' },
+  '3.4-1': { n: 'Knee on belly escape turning in to the single leg', a: 'scoop the shin' }, // the steps teach the single leg, not half guard
   '4.1-0': { n: 'Pulling to the closed guard using the foot on the hip', a: 'GB1' },
-  '4.2-0': { n: 'Scissor sweep', a: 'GB1' },
+  '4.2-0': { n: 'Scissor sweep', a: 'GB1',
+    s: ['Grips: collar and the sleeve on the side you sweep to', 'Angle: open the guard, hip out, shin across their belly', 'Leg: other leg lies flat on the mat against their knee', 'Load: pull them forward onto your shin', 'Scissor: top leg kicks across, bottom leg chops back', 'Mount: follow them over into mount'] },
   '4.2-1': { n: 'Sit-up sweep', a: 'GB1, also called hip bump sweep',
     s: ['Trigger: they posture up tall in your closed guard', 'Sit up: open the guard and sit up onto your left hand', 'Reach: your right arm goes over their left shoulder and clamps their arm above the elbow', 'Bump: drive your hips up and into them, toward the trapped arm', 'Mount: follow them over into mount'],
     k: 'If they push forward into you instead, the kimura and guillotine are open.' },
@@ -163,17 +168,60 @@ G.forEach(sec => { sec.title = swap(sec.title); if (sec.note) sec.note = swap(se
     if (t.s) t.s = t.s.map(swap); if (t.k) t.k = swap(t.k);
     if (t.flow) t.flow = t.flow.map(f => f.map(swap));
   }); }); });
+// A card file may reword its own steps when one step holds two positions: TECH[id].text = { s: [...], k: '...' }
+// O keeps the values a card's text replaces, so a card that falls back to its reviewed poses also falls back to its reviewed words.
+const O = {};
+G.forEach(sec => sec.items.forEach(it => it.t.forEach((t, i) => { const id = it.code + '-' + i, T = TECH[id]; if (T && T.text) { O[id] = {}; Object.keys(T.text).forEach(k => { O[id][k] = t[k]; }); Object.assign(t, T.text); } })));
 G.find(s => s.id === '2').note = 'These follow the GB1 Fundamentals self-defense techniques. Where GB teaches several answers to the same attack, the card names the one used here.';
 // Section 9 sequences with Gracie Barra names
 const seq = G.find(s => s.id === '9').items[0].t;
 seq[0].flow = [['Stand-up', 'Collar and sleeve grips', ''], ['Takedown', 'Outside trip (o soto gari)', '+2'], ['Position', 'Knee on belly', '+2'], ['Position', 'Mount', '+4'], ['Finish', 'Straight armbar from the mount', 'tap']];
-seq[1].flow = [['Stand-up', 'Block, dodge punches', ''], ['Takedown', 'Double leg takedown', '+2'], ['Pass', 'Knee slice pass', '+3'], ['Position', 'Mount', '+4'], ['Finish', 'Cross collar choke from the mount', 'tap']];
+seq[1].flow = [['Stand-up', 'Jab set-up', ''], ['Takedown', 'Double leg takedown', '+2'], ['Pass', 'Knee slice pass', '+3'], ['Position', 'Mount', '+4'], ['Finish', 'Cross collar choke from the mount', 'tap']];
 seq[2].flow = [['Stand-up', 'Collar and sleeve grips', ''], ['Guard', 'Pulling to the closed guard', '0'], ['Sweep', 'Scissor sweep', '+2'], ['Position', 'Mount', '+4'], ['Finish', 'Straight armbar from the mount', 'tap']];
 seq[3].flow = [['Stand-up', 'Collar tie', ''], ['Takedown', 'Snap-down to the turtle', '+2'], ['Back', 'Seatbelt grip and hooks', '+4'], ['Finish', 'Bow and arrow choke', 'tap']];
-fs.writeFileSync('G.gb.json', JSON.stringify(G));
+// Other sections: a posed card publishes when its entry says publish: true and it passes the gate.
+const REVIEWED = JSON.parse(fs.readFileSync('reviewed.json', 'utf8')); // cards in cards/ that passed independent review
+// A reviewed card that now fails the gate (its worker is still changing it) keeps its last good version from the previous build.
+const ACCEPT = (process.env.ACCEPT || '').split(',').filter(Boolean);
+const LAST = fs.existsSync('poses.json') ? JSON.parse(fs.readFileSync('poses.json', 'utf8')) : {}, KEPT = {};
+// A kept (reviewed or last good) version keeps the words it was published with, so words and figures never disagree
+// (a new step's text with no pose would break the page).
+function keepText(t, id) {
+  const L = LAST[id]; if (!L) return;
+  if (O[id]) Object.keys(O[id]).forEach(k => { t[k] = O[id][k]; });
+  if (L.text) Object.assign(t, L.text);
+  if (L.s) t.s = L.s;
+}
+// A published card whose card file did not load (a worker mid-edit, a syntax error) would drop off the page, and its text override
+// with it: stop before writing anything.
+const LOST = Object.keys(REVIEWED).filter(id => LAST[id] && !TECH[id]);
+if (LOST.length) { console.error('STOP: published cards whose card file did not load: ' + LOST.join(', ') + '. Fix the file (see the load errors above) and run again; nothing was written.'); process.exit(1); }
+G.forEach(sec => { if (sec.id === '1') return; sec.items.forEach(it => it.t.forEach((t, i) => {
+  const id = it.code + '-' + i, T = TECH[id], ok = T && REVIEWED[id];
+  delete t.v3;
+  if (!T || !(T.publish || ok)) return;
+  const why = gate(id, Object.assign({}, t, { hold: ok && T.hold === 'awaiting review' ? null : T.hold }));
+  if (!why) t.v3 = true;
+  else if (ok && LAST[id]) { t.v3 = true; KEPT[id] = LAST[id]; keepText(t, id); held.push(id + ' ' + t.n + ': KEPT the last good version, the current one fails: ' + why); }
+  else held.push(id + ' ' + t.n + ': ' + why);
+})); });
 // 3D pose data for posed cards only
 const POSES = {};
-G.forEach(sec => sec.items.forEach(it => it.t.forEach((t, i) => { const id = it.code + '-' + i; if (t.v3 && TECH[id]) POSES[id] = TECH[id]; })));
+G.forEach(sec => sec.items.forEach(it => it.t.forEach((t, i) => {
+  const id = it.code + '-' + i; if (!t.v3 || !TECH[id]) return;
+  if (KEPT[id]) { POSES[id] = KEPT[id]; return; }
+  const fresh = (T0 => T0.relax ? (rx => Object.assign({}, T0, { steps: T0.steps.map((d, k) => rx[k] ? Object.assign({}, d, { adj: rx[k].adj }) : d) }))(Pose3D.relax(T0)) : T0)(Object.assign({}, TECH[id], { s: t.s || TECH[id].s }));
+  // A reviewed card from cards/ whose poses changed since it was published keeps its reviewed version until the change is
+  // re-reviewed and accepted: ACCEPT=3.2-0,7.3-0 node gb.js
+  if (REVIEWED[id] && LAST[id] && JSON.stringify(fresh) !== JSON.stringify(LAST[id]) && ACCEPT.indexOf(id) < 0) { POSES[id] = LAST[id]; keepText(t, id); held.push(id + ' ' + t.n + ': changed since review, KEPT the reviewed version (ACCEPT=' + id + ' after a re-look)'); return; }
+  POSES[id] = fresh; return;
+  // The card's own step text drives the on-picture step label.
+  const T = Object.assign({}, TECH[id], { s: t.s || TECH[id].s });
+  // Bake the two-body solver result so the page does not re-solve on load.
+  if (T.relax) { const rx = Pose3D.relax(T); POSES[id] = Object.assign({}, T, { steps: T.steps.map((d, k) => rx[k] ? Object.assign({}, d, { adj: rx[k].adj }) : d) }); }
+  else POSES[id] = T;
+})));
+fs.writeFileSync('G.gb.json', JSON.stringify(G)); // after the poses, so kept versions carry their reviewed words
 fs.writeFileSync('poses.json', JSON.stringify(POSES));
 console.log('renamed', applied, 'posed', Object.keys(POSES).length, Object.keys(POSES).join(','));
 if (held.length) console.log('text only (not published as 3D):\n  ' + held.join('\n  '));
