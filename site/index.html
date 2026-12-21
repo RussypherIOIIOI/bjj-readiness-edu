@@ -174,6 +174,8 @@ ol.steps li b{color:var(--ink)}
 .v3d canvas{display:block;width:100%;aspect-ratio:16/11;touch-action:none;cursor:grab}
 .v3d canvas:active{cursor:grabbing}
 .v3msg{padding:24px 14px;font-size:14px;color:var(--muted)}
+.v3step{position:absolute;left:8px;top:8px;padding:3px 8px;border-radius:4px;background:rgba(20,16,30,.8);color:#fff;font:700 13px/1.3 system-ui,sans-serif;pointer-events:none}
+.v3step:empty{display:none}
 .v3d figcaption{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:8px 10px 2px}
 .v3k{display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center}
 .v3k i{margin-right:-6px}
@@ -458,11 +460,11 @@ function solveFigure(who, spec, ctx) {
   var nb = add(mid, mul(cf.up, S.spine * 0.55));
   var hd = spec.head ? D(spec.head, cf) : cf.up;
   var head = add(nb, mul(hd, S.neck + S.headR));
-  var hf = frame(hd, cf.fwd);
+  var hf = frame(hd, spec.face ? D(spec.face, cf) : cf.fwd);
   var shR = add(add(nb, mul(cf.up, -4)), mul(cf.right, S.shHalf)), shL = add(add(nb, mul(cf.up, -4)), mul(cf.right, -S.shHalf));
   var hipR = add(pelvis, mul(pf.right, S.hipHalf)), hipL = add(pelvis, mul(pf.right, -S.hipHalf));
   ctx.frames[who] = { pelvis: pf, chest: cf };
-  var K = { pelvis: pelvis, mid: mid, nb: nb, head: head, shR: shR, shL: shL, hipR: hipR, hipL: hipL };
+  var K = { pelvis: pelvis, mid: mid, nb: nb, head: head, fc: add(head, mul(hf.fwd, 10)), shR: shR, shL: shL, hipR: hipR, hipL: hipL };
   var lm = ctx.lm[who] = Object.assign({}, ctx.lm[who] || {}, {
     pelvis: pelvis, mid: mid, nb: nb, head: head,
     face: add(head, mul(hf.fwd, 10)), backHead: add(head, mul(hf.fwd, -10)), crown: add(head, mul(hd, 10)),
@@ -570,7 +572,11 @@ function build(tech) {
         if (i === 0 ? (l[1] === 'h' && b && b.to && /^P\./.test(String(Array.isArray(b.to) ? b.to[0] : b.to))) : JSON.stringify(a) !== JSON.stringify(b)) hl.push(l);
       });
     }
-    out.push({ spec: spec, sol: sol, hl: hl, cam: spec.cam || tech.cam, say: spec.say || {} });
+    // Optional `via`: a pose the motion passes through on its way into this step (for big rotations
+    // such as a roll). It is merged onto the previous step, used only by the tween, and checked like a frame.
+    var via = null;
+    if (delta.via && prev) via = { sol: solveStep(mergeStep(prev, delta.via)) };
+    out.push({ spec: spec, sol: sol, hl: hl, cam: spec.cam || tech.cam, say: spec.say || {}, via: via });
     prev = spec;
   });
   return out;
@@ -712,6 +718,7 @@ API.Renderer = function (THREE) {
     Y: { gi: M(0x2a52c9), skin: M(0xc98e6a), hand: M(0xff7a00), foot: M(0x0fb589), belt: M(0x6b3aa8), hair: M(0x2a1d16), lapel: M(0x1b3482) },
     P: { gi: M(0xf4f2ec), skin: M(0xe2b48f), hand: M(0xe2b48f), foot: M(0xe2b48f), belt: M(0x1f1f1f), hair: M(0x4a3526), lapel: M(0xc9c4b8) }
   };
+  var EYE = new THREE.MeshBasicMaterial({ color: 0x1b1524 });
   var HALO = new THREE.MeshBasicMaterial({ color: 0xffb000, transparent: true, opacity: 0.3, depthWrite: false });
   var OUT = new THREE.MeshBasicMaterial({ color: 0x1a1726, side: THREE.BackSide });
   function Cap(m, noOutline) {
@@ -743,10 +750,11 @@ API.Renderer = function (THREE) {
   var figs = {};
   function fig(w) {
     if (figs[w]) return figs[w];
-    var f = { caps: [], halos: [], belt: new THREE.Mesh(torus, PAL[w].belt), hair: new THREE.Mesh(sph, PAL[w].hair), nose: new THREE.Mesh(sph, PAL[w].skin) };
+    var f = { caps: [], halos: [], belt: new THREE.Mesh(torus, PAL[w].belt), hair: new THREE.Mesh(sph, PAL[w].hair), nose: new THREE.Mesh(sph, PAL[w].skin), eyes: [new THREE.Mesh(sph, EYE), new THREE.Mesh(sph, EYE)] };
     for (var i = 0; i < 26; i++) f.caps.push(Cap(PAL[w].gi));
     for (var j = 0; j < 4; j++) { var hg = Cap(HALO, true); hg.userData.c.castShadow = hg.userData.a.castShadow = hg.userData.b.castShadow = false; f.halos.push(hg); }
     [f.hair, f.nose].forEach(function (m) { m.castShadow = true; scene.add(m); });
+    f.eyes.forEach(function (m) { scene.add(m); });
     f.belt.castShadow = true; scene.add(f.belt);
     return (figs[w] = f);
   }
@@ -764,14 +772,17 @@ API.Renderer = function (THREE) {
       var Lp = function (o, base) { return add(base, add(add(mul(cf.right, o[0]), mul(cf.up, o[1])), mul(cf.fwd, o[2]))); };
       K._lr1 = Lp([8, -2, 11], K.nb); K._lr2 = Lp([-6, -26, 14.5], K.nb); K._ll1 = Lp([-8, -2, 11], K.nb); K._ll2 = Lp([6, -26, 14.5], K.nb);
       C('_lr1', '_lr2', 2.4, p.lapel); C('_ll1', '_ll2', 2.4, p.lapel);
-      var hd = norm(sub(K.head, K.nb)), hfw = norm(sub(cf.fwd, mul(hd, dot(cf.fwd, hd))));
+      var hd = norm(sub(K.head, K.nb)), fdir = K.fc ? norm(sub(K.fc, K.head)) : cf.fwd, hfw = norm(sub(fdir, mul(hd, dot(fdir, hd))));
       var hc = add(add(K.head, mul(hfw, -2.2)), mul(hd, 1.6));
       f.hair.position.set(hc[0], hc[1], hc[2]); f.hair.scale.setScalar(S.headR * 0.98); f.hair.visible = true;
       var no = add(K.head, mul(hfw, S.headR * 0.98));
       f.nose.position.set(no[0], no[1], no[2]); f.nose.scale.setScalar(2.6); f.nose.visible = true;
       // keep the face visible: move the hair cap back so the front of the head shows skin
       hc = add(add(K.head, mul(hfw, -3.4)), mul(hd, 1.2)); f.hair.position.set(hc[0], hc[1], hc[2]);
-    } else { f.hair.visible = false; f.nose.visible = false; }
+      // two dark eyes so the facing direction reads at a glance
+      var er = norm(cross(hfw, hd));
+      f.eyes.forEach(function (m, k) { var e = add(add(add(K.head, mul(hfw, S.headR * 0.86)), mul(hd, 2.6)), mul(er, k ? 3.6 : -3.6)); m.position.set(e[0], e[1], e[2]); m.scale.setScalar(1.6); m.visible = true; });
+    } else { f.hair.visible = false; f.nose.visible = false; f.eyes.forEach(function (m) { m.visible = false; }); }
     ['R', 'L'].forEach(function (s) {
       var la = (s === 'R' ? 'r' : 'l') + 'h', ll = (s === 'R' ? 'r' : 'l') + 'f';
       K['_w' + s] = mid2('el' + s, 'hd' + s, 0.8);
@@ -791,7 +802,7 @@ API.Renderer = function (THREE) {
     tmp.set(pf.up[0], pf.up[1], pf.up[2]);
     f.belt.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tmp); f.belt.visible = true;
   }
-  function hide(w) { if (figs[w]) { figs[w].caps.concat(figs[w].halos).forEach(function (c) { c.visible = false; }); figs[w].belt.visible = false; figs[w].hair.visible = false; figs[w].nose.visible = false; } }
+  function hide(w) { if (figs[w]) { figs[w].caps.concat(figs[w].halos).forEach(function (c) { c.visible = false; }); figs[w].belt.visible = false; figs[w].hair.visible = false; figs[w].nose.visible = false; figs[w].eyes.forEach(function (m) { m.visible = false; }); } }
 
   // Render one frame (solved keypoints) into a 2D canvas, with placement badges.
   function render(ctx2d, w, h, frameData, cam, opt) {
@@ -862,6 +873,7 @@ API.Renderer = function (THREE) {
 // Frame data for drawing: keypoints + frames, optionally interpolated between two solved steps.
 API.frameOf = function (st) {
   var o = { hl: st.hl };
+  if (st.via) o.via = API.frameOf({ sol: st.via.sol, hl: st.hl });
   ['Y', 'P'].forEach(function (k) {
     if (!st.sol[k]) return;
     o[k] = { K: st.sol[k].K, frames: framesOf(st.sol, k) };
@@ -869,14 +881,95 @@ API.frameOf = function (st) {
   return o;
 };
 function framesOf(sol, k) { return sol[k].frames; }
+// In-between frame at t (0..1) from step a to step b. The body is rebuilt from rotations,
+// never by sliding joints in straight lines, so bones keep their length through the tween:
+//  - pelvis position lerps; pelvis and chest frames slerp (quaternions);
+//  - head, upper and lower limb directions slerp in their parent frame (chest for arms, pelvis for legs);
+//  - a hand or foot that stays put, or slides along the mat, is solved by IK to its lerped position;
+//  - any extra floor penetration the tween adds (beyond the two key poses) lifts the body clear.
+// The highlighted limbs switch to step b as soon as the motion starts, matching the step text.
+function quatOf(F) { // frames are (right, up, fwd) with right = fwd x up, so (right, up, -fwd) is a proper rotation
+  var m00 = F.right[0], m01 = F.up[0], m02 = -F.fwd[0], m10 = F.right[1], m11 = F.up[1], m12 = -F.fwd[1], m20 = F.right[2], m21 = F.up[2], m22 = -F.fwd[2];
+  var tr = m00 + m11 + m22, s;
+  if (tr > 0) { s = Math.sqrt(tr + 1) * 2; return [(m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s, s / 4]; }
+  if (m00 > m11 && m00 > m22) { s = Math.sqrt(1 + m00 - m11 - m22) * 2; return [s / 4, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s]; }
+  if (m11 > m22) { s = Math.sqrt(1 + m11 - m00 - m22) * 2; return [(m01 + m10) / s, s / 4, (m12 + m21) / s, (m02 - m20) / s]; }
+  s = Math.sqrt(1 + m22 - m00 - m11) * 2; return [(m02 + m20) / s, (m12 + m21) / s, s / 4, (m10 - m01) / s];
+}
+function qrot(q, v) {
+  var x = q[0], y = q[1], z = q[2], w = q[3];
+  var ix = w * v[0] + y * v[2] - z * v[1], iy = w * v[1] + z * v[0] - x * v[2], iz = w * v[2] + x * v[1] - y * v[0], iw = -x * v[0] - y * v[1] - z * v[2];
+  return [ix * w + iw * -x + iy * -z - iz * -y, iy * w + iw * -y + iz * -x - ix * -z, iz * w + iw * -z + ix * -y - iy * -x];
+}
+function qslerp(a, b, t) {
+  var d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  if (d < 0) { b = [-b[0], -b[1], -b[2], -b[3]]; d = -d; }
+  var ka, kb;
+  if (d > 0.9995) { ka = 1 - t; kb = t; }
+  else { var th = Math.acos(d), s = Math.sin(th); ka = Math.sin((1 - t) * th) / s; kb = Math.sin(t * th) / s; }
+  var q = [a[0] * ka + b[0] * kb, a[1] * ka + b[1] * kb, a[2] * ka + b[2] * kb, a[3] * ka + b[3] * kb], l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+  return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
+}
+function frameSlerp(A, B, t) {
+  var q = qslerp(quatOf(A), quatOf(B), t);
+  var up = norm(qrot(q, [0, 1, 0])), fwd = norm(mul(qrot(q, [0, 0, 1]), -1));
+  return { right: cross(fwd, up), up: up, fwd: fwd };
+}
+function toLocal(F, v) { return [dot(v, F.right), dot(v, F.up), dot(v, F.fwd)]; }
+function vslerp(a, b, t) { // unit vectors
+  var d = Math.max(-1, Math.min(1, dot(a, b)));
+  if (d > 0.9995) return norm(lerp(a, b, t));
+  if (d < -0.9995) { var ax = Math.abs(a[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], p = norm(cross(a, ax)); b = norm(add(mul(p, 1e-3), b)); d = dot(a, b); }
+  var th = Math.acos(d), s = Math.sin(th);
+  return norm(add(mul(a, Math.sin((1 - t) * th) / s), mul(b, Math.sin(t * th) / s)));
+}
+// Turn a world direction measured in frame Fa (step a) and Fb (step b) into the tween frame Ft.
+function dirTween(Fa, va, Fb, vb, Ft, t) { var l = vslerp(norm(toLocal(Fa, va)), norm(toLocal(Fb, vb)), t); return norm(local(Ft, l, [0, 0, 0])); }
+var FLOOR = { pelvis: 8, head: 9, knR: 5, knL: 5, anR: 3.5, anL: 3.5, hdR: 4, hdL: 4, elR: 4, elL: 4, toR: 2, toL: 2 };
+function floorPen(K) { var p = 0; Object.keys(FLOOR).forEach(function (n) { if (K[n]) p = Math.max(p, FLOOR[n] - 2.5 - K[n][1]); }); return p; }
+function tweenFigure(A, B, t) {
+  var Ka = A.K, Kb = B.K;
+  var pa = A.frames.pelvis, pb = B.frames.pelvis, ca = A.frames.chest, cb = B.frames.chest;
+  var pf = frameSlerp(pa, pb, t), cf = frameSlerp(ca, cb, t);
+  var pelvis = lerp(Ka.pelvis, Kb.pelvis, t);
+  var mid = add(pelvis, mul(pf.up, S.spine * 0.45)), nb = add(mid, mul(cf.up, S.spine * 0.55));
+  var hd = dirTween(ca, sub(Ka.head, Ka.nb), cb, sub(Kb.head, Kb.nb), cf, t);
+  var headP = add(nb, mul(hd, S.neck + S.headR));
+  var K = { pelvis: pelvis, mid: mid, nb: nb, head: headP,
+    shR: add(add(nb, mul(cf.up, -4)), mul(cf.right, S.shHalf)), shL: add(add(nb, mul(cf.up, -4)), mul(cf.right, -S.shHalf)),
+    hipR: add(pelvis, mul(pf.right, S.hipHalf)), hipL: add(pelvis, mul(pf.right, -S.hipHalf)) };
+  if (Ka.fc && Kb.fc) K.fc = add(headP, mul(dirTween(ca, sub(Ka.fc, Ka.head), cb, sub(Kb.fc, Kb.head), cf, t), 10));
+  [['R', 'h'], ['L', 'h'], ['R', 'f'], ['L', 'f']].forEach(function (q) {
+    var s = q[0], arm = q[1] === 'h';
+    var root = arm ? 'sh' + s : 'hip' + s, mj = arm ? 'el' + s : 'kn' + s, ej = arm ? 'hd' + s : 'an' + s;
+    if (!Ka[mj] || !Kb[mj] || !Ka[ej] || !Kb[ej]) return;
+    var Fa = arm ? ca : pa, Fb = arm ? cb : pb, Ft = arm ? cf : pf, a = arm ? S.ua : S.th, b = arm ? S.fa : S.sh;
+    var u = dirTween(Fa, sub(Ka[mj], Ka[root]), Fb, sub(Kb[mj], Kb[root]), Ft, t);
+    var l = dirTween(Fa, sub(Ka[ej], Ka[mj]), Fb, sub(Kb[ej], Kb[mj]), Ft, t);
+    var M = add(K[root], mul(u, a)), E = add(M, mul(l, b));
+    var Ea = Ka[ej], Eb = Kb[ej], moved = len(sub(Eb, Ea));
+    var planted = moved < 6 || (Ea[1] < 12 && Eb[1] < 12);
+    if (planted) { var r = ik(K[root], lerp(Ea, Eb, t), a, b, sub(M, K[root])); M = r.M; E = r.E; }
+    K[mj] = M; K[ej] = E;
+    if (!arm && Ka['to' + s] && Kb['to' + s]) {
+      var td = dirTween(pa, sub(Ka['to' + s], Ka[ej]), pb, sub(Kb['to' + s], Kb[ej]), pf, t);
+      K['to' + s] = add(E, mul(td, S.ft));
+    }
+  });
+  Object.keys(Ka).forEach(function (n) { if (!K[n] && Kb[n]) K[n] = lerp(Ka[n], Kb[n], t); });
+  var lift = floorPen(K) - ((1 - t) * floorPen(Ka) + t * floorPen(Kb));
+  if (lift > 0) Object.keys(K).forEach(function (n) { K[n] = [K[n][0], K[n][1] + lift, K[n][2]]; });
+  return { K: K, frames: { pelvis: { up: pf.up, fwd: pf.fwd, right: pf.right }, chest: { up: cf.up, fwd: cf.fwd, right: cf.right } } };
+}
 API.mix = function (a, b, t) {
-  var o = { hl: t < 0.5 ? a.hl : b.hl };
+  if (b.via && t > 0 && t < 1) { // two legs: a -> via -> b, meeting exactly at the via pose
+    var v = b.via, bb = Object.assign({}, b, { via: null }), m = t < 0.5 ? API.mix(a, v, t * 2) : API.mix(v, bb, t * 2 - 1);
+    m.hl = b.hl; return m;
+  }
+  var o = { hl: t > 0 ? b.hl : a.hl };
   ['Y', 'P'].forEach(function (k) {
     if (!a[k] || !b[k]) { o[k] = (t < 0.5 ? a : b)[k]; return; }
-    var K = {};
-    Object.keys(a[k].K).forEach(function (n) { if (b[k].K[n]) K[n] = lerp(a[k].K[n], b[k].K[n], t); });
-    var mf = function (x, y) { if (!x || !y) return x || y; var u = norm(lerp(x.up, y.up, t)), f = norm(lerp(x.fwd, y.fwd, t)); return { up: u, fwd: f, right: cross(f, u) }; };
-    o[k] = { K: K, frames: { pelvis: mf(a[k].frames.pelvis, b[k].frames.pelvis), chest: mf(a[k].frames.chest, b[k].frames.chest) } };
+    o[k] = t <= 0 ? a[k] : t >= 1 ? b[k] : tweenFigure(a[k], b[k], t);
   });
   return o;
 };
@@ -885,7 +978,7 @@ root.Pose3D = API;
 if (typeof module !== 'undefined') module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
 
-var POSES = {"1.1-0":{"n":"Back break fall","s":["Squat: drop your hips low and sit close to your heels, arms reaching forward","Chin: tuck it to your chest and cross your arms in front of you","Roll: sit down and roll back along a rounded spine","Slap: both arms hit the mat at 45 degrees from your body, palms down, legs up"],"cam":{"az":22,"el":16,"dist":330,"at":[0,45,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,54,0],"up":[0.3,1,0],"fwd":"+x","rf":{"to":[6,6,16],"pole":"fwd","toe":"fwd"},"lf":{"to":[6,6,-16],"pole":"fwd","toe":"fwd"},"rh":{"to":["Y.nb",[10,-6,46],"L"]},"lh":{"to":["Y.nb",[-10,-6,46],"L"]}},"hl":["rh","lh"]},{"Y":{"at":[-4,44,0],"up":[0.15,1,0],"head":["up","fwd","fwd"],"rh":{"to":["Y.chest",[-8,2,10],"L"],"pole":["down","out"]},"lh":{"to":["Y.chest",[8,6,10],"L"],"pole":["down","out"]}},"hl":["rh","lh"]},{"Y":{"at":[-12,15,0],"up":[-0.8,0.6,0],"chest":{"up":[-0.6,0.8,0]},"head":["up","fwd"],"rf":{"to":[26,16,14],"pole":["fwd","out"]},"lf":{"to":[26,16,-14],"pole":["fwd","out"]}},"hl":["rf","lf"]},{"Y":{"at":[-6,18,0],"up":[-1,-0.05,0],"chest":{"up":[-1,0.25,0]},"head":["up","fwd","fwd"],"rf":{"to":[28,62,12],"pole":"fwd"},"lf":{"to":[28,62,-12],"pole":"fwd"},"rh":{"to":[-44,6,44],"pole":"+y"},"lh":{"to":[-44,6,-44],"pole":"+y"}},"hl":["rh","lh"]}]},"1.1-1":{"n":"Side break fall","s":["Sweep: swing your right leg across in front of your left","Drop: bend the standing leg and sit down onto the side of your right hip","Slap: your right arm hits the mat at 45 degrees, palm down","Chin: keep it tucked, left hand resting on your belt"],"cam":{"az":70,"el":16,"dist":330,"at":[0,40,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,95,0],"up":"+y","fwd":"+x","rf":{"to":[24,20,-22],"pole":"fwd","toe":"fwd"},"lf":{"to":[0,6,-15],"toe":"+x"},"rh":{"to":["Y.nb",[30,-10,26],"L"]},"lh":{"to":["Y.nb",[-16,-26,24],"L"]}},"hl":["rf"]},{"Y":{"at":[-2,30,4],"up":[0,1,0.35],"lf":{"to":[12,6,-20],"pole":["fwd","out"]},"rf":{"to":[30,10,-12],"pole":"fwd"}},"hl":["lf"]},{"Y":{"at":[0,15,8],"up":[-0.35,0.3,0.9],"fwd":[0.6,0.3,-0.3],"head":["up","fwd"],"rf":{"to":[46,9,4],"pole":"fwd"},"lf":{"to":[30,30,-10],"pole":"fwd"},"rh":{"to":[-20,6,70],"pole":"+y"},"lh":{"to":["Y.belt",[0,2,2]]}},"hl":["rh"]},{"Y":{"head":["up","fwd","fwd"]},"hl":["lh"]}]},"1.1-2":{"n":"Front break fall","s":["Start: kneel tall, body straight, hands up in front of your face","Arms: forearms and palms form a triangle in front of your face as you fall forward","Land: both forearms hit the mat together, head turned to one side","Toes: straighten your legs onto your toes, hips and belly off the mat"],"cam":{"az":12,"el":18,"dist":320,"at":[10,36,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,52,0],"up":[0,1,0],"fwd":"+x","rf":{"knee":[4,8,16],"to":[-40,6,14],"toe":[-1,0,0]},"lf":{"knee":[4,8,-16],"to":[-40,6,-14],"toe":[-1,0,0]},"rh":{"to":["Y.face",[6,0,18],"L"],"pole":["down","out"]},"lh":{"to":["Y.face",[-6,0,18],"L"],"pole":["down","out"]}},"hl":["rh","lh"]},{"Y":{"at":[4,50,0],"up":[0.55,1,0]},"hl":["rh","lh"]},{"Y":{"at":[-4,24,0],"up":[1,0.12,0],"fwd":"-y","head":["up","right"],"rh":{"to":[62,6,8],"elbow":[40,6,18]},"lh":{"to":[62,6,-8],"elbow":[40,6,-18]},"rf":{"to":[-92,6,12],"pole":"-y","toe":"-x"},"lf":{"to":[-92,6,-12],"pole":"-y","toe":"-x"}},"hl":["rh","lh"]},{"Y":{"at":[-12,26,0],"up":[1,0.1,0],"rf":{"to":[-100,16,12],"pole":"+y","toe":[-0.5,-0.85,0]},"lf":{"to":[-100,16,-12],"pole":"+y","toe":[-0.5,-0.85,0]}},"hl":["rf","lf"]}]},"1.1-3":{"n":"Forward roll break fall","s":["Stance: right foot forward, right arm curved like a wheel","Tuck: bend forward, right hand on the mat, chin to your left shoulder","Roll: roll diagonally from your right shoulder to your left hip","Finish: slap with your left arm into a side break fall"],"cam":{"az":50,"el":20,"dist":360,"at":[10,40,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,95,0],"up":"+y","fwd":"+x","rf":{"to":[18,6,15],"toe":"+x"},"lf":{"to":[-14,6,-15],"toe":"+x"},"rh":{"to":["Y.nb",[-6,-32,34],"L"],"pole":["up","out"]},"lh":{"to":["Y.nb",[-16,-30,26],"L"]}},"hl":["rh"]},{"Y":{"at":[-6,62,0],"up":[1,0.5,0.1],"head":["up","left","fwd"],"rh":{"to":[30,6,6],"pole":["up","out"]},"lh":{"to":[24,6,-18]},"rf":{"to":[16,6,14],"pole":"fwd"},"lf":{"to":[-22,6,-14],"pole":"fwd"}},"hl":["rh"]},{"Y":{"at":[18,62,2],"up":[0.45,-0.85,0.3],"fwd":[0,0.2,-1],"head":["fwd","fwd","up"],"rh":{"to":[10,30,44],"pole":"up"},"lh":{"to":[16,40,-30]},"rf":{"to":[-10,70,20],"pole":"fwd"},"lf":{"to":[-14,66,-10],"pole":"fwd"}},"hl":["rf","lf"]},{"Y":{"at":[56,15,-4],"up":[-0.35,0.3,0.9],"fwd":[0.6,0.3,-0.3],"head":["up","fwd"],"rf":{"to":[100,9,-4],"pole":"fwd"},"lf":{"to":[84,30,-18],"pole":"fwd"},"lh":{"to":[30,6,60],"pole":"+y"},"rh":{"to":["Y.belt",[0,2,2]]}},"hl":["lh"]}]},"1.2-0":{"n":"Technical lift","s":["Sit: right foot flat with the knee up, left leg on the mat","Post: left hand on the mat behind your hip, right arm guarding your face","Lift: push on the hand and the right foot until your hips leave the mat","Swing: bring your left leg back under you, foot behind your posted hand","Stand: come up in a staggered base, hands up, eyes forward"],"cam":{"az":28,"el":14,"dist":340,"at":[0,45,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,15,0],"up":[-0.45,1,0],"fwd":"+x","head":"up","rf":{"to":[36,6,14],"pole":"fwd"},"lf":{"to":[82,8,-10],"pole":"up"},"rh":{"to":["Y.face",[14,-8,20],"L"],"pole":["down","out"]},"lh":{"to":["Y.nb",[-22,-36,16],"L"]}},"hl":["rf"]},{"Y":{"at":[2,15,2],"up":[-0.6,1,0.2],"lh":{"to":[-30,6,-26],"pole":["back","out"]}},"hl":["lh"]},{"Y":{"at":[6,38,0],"up":[-0.75,1,0.3],"lf":{"to":[50,14,-14],"pole":"fwd"},"lh":{"to":[-14,6,-22],"pole":["back","out"]}},"hl":["lh","rf"]},{"Y":{"at":[-2,40,-2],"up":[-0.55,1,0.1],"lf":{"to":[-46,6,-20],"pole":"fwd","toe":"+x"}},"hl":["lf"]},{"Y":{"reset":1,"at":[0,92,0],"up":"+y","fwd":"+x","rf":{"to":[18,6,15],"toe":"+x"},"lf":{"to":[-14,6,-15],"toe":"+x"},"rh":{"to":["Y.face",[10,-6,26],"L"]},"lh":{"to":["Y.face",[-12,-8,22],"L"]}},"hl":["rh","lh"]}]},"1.3-0":{"n":"Bridge","s":["Feet: heels close to your glutes, feet flat, hip width","Drive: push through your feet and send your hips to the ceiling","Shoulder: turn onto your right shoulder and look over it at the mat","Reach: your left arm goes across and past your head on the right side"],"cam":{"az":30,"el":18,"dist":330,"at":[0,30,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,14,0],"up":"-x","fwd":"+y","head":["up","fwd"],"rf":{"to":["Y.pelvis",[16,-46,-6],"P"],"pole":"fwd"},"lf":{"to":["Y.pelvis",[-16,-46,-6],"P"],"pole":"fwd"},"rh":{"to":[-20,8,30],"pole":"out"},"lh":{"to":[-20,8,-30],"pole":"out"}},"hl":["rf","lf"]},{"Y":{"at":[6,44,0],"up":[-1,-0.55,0]},"hl":["rf","lf"]},{"Y":{"at":[6,44,4],"up":[-1,-0.55,0.15],"fwd":[0,1,-0.6],"head":["up","right","right"]},"hl":["rf","lf"]},{"Y":{"lh":{"to":[-78,18,20],"pole":["up","out"]}},"hl":["lh"]}]},"1.4-0":{"n":"Hip escape","s":["Turn: onto your left side, right foot planted near your glutes","Frame: both hands up as if pushing a hip away","Push: drive off the right foot and shoot your hips back","Fold: finish bent in an L shape, hands near your knees","Reset: lie flat, switch sides, repeat"],"cam":{"az":0,"el":55,"dist":330,"at":[-6,20,10],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,15,0],"up":"-x","fwd":[0,0.7,-0.7],"head":["up","fwd"],"rf":{"to":[36,6,10],"pole":"fwd"},"lf":{"to":[60,9,-10],"pole":"fwd"},"rh":{"to":["Y.nb",[6,-10,30],"L"]},"lh":{"to":["Y.nb",[-6,-16,28],"L"]}},"hl":["rf"]},{"Y":{"rh":{"to":["Y.nb",[4,-22,44],"L"]},"lh":{"to":["Y.nb",[-4,-30,42],"L"]}},"hl":["rh","lh"]},{"Y":{"at":[2,15,26],"up":[-1,0,-0.25],"rf":{"to":[36,7,24],"pole":"fwd"}},"hl":["rf"]},{"Y":{"at":[0,15,32],"up":[-1,0,-0.45],"rf":{"to":[40,9,-2],"pole":"fwd"},"lf":{"to":[56,9,-18],"pole":"fwd"},"rh":{"to":[26,22,-2]},"lh":{"to":[30,14,-16]}},"hl":["rh","lh","rf","lf"]},{"Y":{"reset":1,"at":[0,14,32],"up":"-x","fwd":"+y","head":["up","fwd"],"rf":{"to":["Y.pelvis",[12,-84,2],"P"],"pole":"fwd"},"lf":{"to":["Y.pelvis",[-12,-84,2],"P"],"pole":"fwd"},"rh":{"to":["Y.pelvis",[30,20,2],"P"],"pole":"out"},"lh":{"to":["Y.pelvis",[-30,20,2],"P"],"pole":"out"}},"hl":[]}]},"1.4-1":{"n":"Reverse hip escape","s":["Side: lie on your left side with your knees pulled toward your chest","Dig: plant both heels and your bottom shoulder into the mat","Pull: drag your hips down toward your heels","Switch: roll to the other side and repeat down the mat"],"cam":{"az":0,"el":55,"dist":330,"at":[-6,20,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,15,0],"up":"-x","fwd":[0,0.7,-0.7],"head":["up","fwd"],"rf":{"to":[24,16,-24],"pole":"fwd"},"lf":{"to":[20,9,-36],"pole":"fwd"},"rh":{"to":["Y.nb",[6,-16,26],"L"]},"lh":{"to":["Y.nb",[-8,-18,22],"L"]}},"hl":["rf","lf"]},{"Y":{"rf":{"to":[44,7,-10],"pole":"fwd"},"lf":{"to":[48,7,-22],"pole":"fwd"}},"hl":["rf","lf"]},{"Y":{"at":[22,15,-4],"up":[-1,0,0.15]},"hl":["rf","lf"]},{"Y":{"at":[24,15,0],"fwd":[0,0.7,0.7],"rf":{"to":[50,7,22],"pole":"fwd"},"lf":{"to":[56,9,32],"pole":"fwd"}},"hl":["rf","lf"]}]}};
+var POSES = {"1.1-0":{"n":"Back break fall","s":["Squat: drop your hips low and sit close to your heels, arms reaching forward","Chin: tuck it to your chest and cross your arms in front of you","Roll: sit down and roll back along a rounded spine","Slap: both arms hit the mat at 45 degrees from your body, palms down, legs up"],"cam":{"az":48,"el":16,"dist":330,"at":[0,45,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[-8,36,0],"up":[0.45,1,0],"fwd":"+x","rf":{"to":[8,6,17],"pole":"fwd","toe":"+x"},"lf":{"to":[8,6,-17],"pole":"fwd","toe":"+x"},"rh":{"to":["Y.nb",[10,-6,46],"L"]},"lh":{"to":["Y.nb",[-10,-6,46],"L"]}},"hl":["rh","lh"]},{"Y":{"at":[-10,34,0],"up":[0.3,1,0],"head":["up","fwd","fwd"],"rh":{"to":["Y.nb",[-15,-14,12],"L"],"pole":["fwd","down"]},"lh":{"to":["Y.nb",[15,-10,15],"L"],"pole":["fwd","down"]}},"hl":["rh","lh"],"cam":{"az":70,"el":14,"dist":330,"at":[0,45,0],"norot":true,"zoom":0.74}},{"Y":{"at":[-14,16,0],"up":[-1,0.2,0],"chest":{"up":[-0.8,0.6,0]},"head":["up","fwd","fwd"],"rf":{"to":[18,44,14],"pole":["fwd","out"]},"lf":{"to":[18,44,-14],"pole":["fwd","out"]}},"hl":[],"cam":{"az":20,"el":14,"dist":330,"at":[0,30,0],"norot":true,"zoom":0.74}},{"Y":{"at":[-4,16,0],"up":[-1,0.05,0],"chest":{"up":[-1,-0.1,0]},"head":["up","fwd"],"rf":{"to":[28,62,12],"pole":"fwd"},"lf":{"to":[28,62,-12],"pole":"fwd"},"rh":{"to":[-16,6,59],"pole":"+y"},"lh":{"to":[-16,6,-59],"pole":"+y"}},"hl":["rh","lh"],"cam":{"az":-62,"el":50,"dist":330,"at":[0,30,0],"norot":true,"zoom":0.74}}]},"1.1-1":{"n":"Side break fall","s":["Sweep: swing your right leg across in front of your left","Drop: bend the standing leg and sit down onto the side of your right hip","Slap: your right arm hits the mat at 45 degrees, palm down","Chin: keep it tucked, left hand resting on your belt"],"cam":{"az":84,"el":16,"dist":330,"at":[0,40,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,95,0],"up":"+y","fwd":"+x","rf":{"to":[34,28,-32],"pole":"fwd","toe":"fwd"},"lf":{"to":[0,6,-15],"toe":"+x"},"rh":{"to":["Y.nb",[30,-10,26],"L"]},"lh":{"to":["Y.nb",[-16,-26,24],"L"]}},"hl":["rf"],"cam":{"az":58,"el":16,"dist":330,"at":[0,40,0],"norot":true,"zoom":0.74}},{"Y":{"at":[-4,24,12],"up":[0.1,1,1.05],"rh":{"to":["Y.nb",[8,-10,24],"L"],"pole":["fwd","in"]},"lh":{"to":["Y.nb",[-12,-16,20],"L"]},"lf":{"to":[14,7,-20],"pole":["fwd","out"],"toe":"fwd"},"rf":{"to":[34,9,-16],"pole":"fwd"}},"hl":["lf"]},{"Y":{"at":[4,14,0],"up":[0.15,0.1,1],"fwd":[0.45,0.9,0],"head":["up","fwd","fwd"],"rf":{"to":[42,7,-76],"pole":"fwd"},"lf":{"to":[30,7,-40],"pole":["fwd","up"],"toe":[0.3,0,-1]},"rh":{"to":[58,6,10],"pole":"+y"},"lh":{"to":["Y.nb",[8,-12,16],"L"]}},"hl":["rh"],"cam":{"az":96,"el":46,"dist":330,"at":[0,30,0],"norot":true,"zoom":0.74}},{"Y":{"lh":{"to":["Y.belt",[0,2,2]]}},"hl":["lh"]}]},"1.1-2":{"n":"Front break fall","s":["Start: kneel tall, body straight, hands up in front of your face","Arms: forearms and palms form a triangle in front of your face as you fall forward","Land: both forearms hit the mat together, head turned to one side","Toes: straighten your legs onto your toes, hips and belly off the mat"],"cam":{"az":40,"el":16,"dist":320,"at":[10,36,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,52,0],"up":[0,1,0],"fwd":"+x","rf":{"knee":[4,8,16],"to":[-40,6,14],"toe":[-1,0,0]},"lf":{"knee":[4,8,-16],"to":[-40,6,-14],"toe":[-1,0,0]},"rh":{"to":["Y.face",[4,0,16],"L"],"pole":["down","out"]},"lh":{"to":["Y.face",[-4,0,16],"L"],"pole":["down","out"]}},"hl":["rh","lh"]},{"Y":{"at":[8,48,0],"up":[0.6,1,0],"rh":{"to":["Y.face",[2,-2,22],"L"],"pole":["out","out","down"]},"lh":{"to":["Y.face",[-2,-2,22],"L"],"pole":["out","out","down"]}},"hl":["rh","lh"],"cam":{"az":82,"el":10,"dist":320,"at":[10,36,0],"norot":true,"zoom":0.74}},{"Y":{"at":[8,47,0],"up":[1,-0.3,0],"fwd":"-y","head":["up","up","back"],"face":"right","rf":{"knee":[2,8,15],"to":[-40,6,14],"toe":"-x"},"lf":{"knee":[2,8,-15],"to":[-40,6,-14],"toe":"-x"},"rh":{"to":[86,6,4],"elbow":[56,10,18]},"lh":{"to":[86,6,-4],"elbow":[56,10,-18]}},"hl":["rh","lh"],"cam":{"az":8,"el":16,"dist":320,"at":[30,20,0],"norot":true,"zoom":0.74}},{"Y":{"at":[18,27,0],"up":[1,0.08,0],"rf":{"to":[-70,18,12],"pole":"-y","toe":[0.45,-0.89,0]},"lf":{"to":[-70,18,-12],"pole":"-y","toe":[0.45,-0.89,0]}},"hl":["rf","lf"],"cam":{"az":28,"el":18,"dist":320,"at":[10,20,0],"norot":true,"zoom":0.74}}]},"1.1-3":{"n":"Forward roll break fall","s":["Stance: right foot forward, right arm curved like a wheel","Tuck: bend forward, right hand on the mat, chin to your left shoulder","Roll: roll diagonally from your right shoulder to your left hip","Finish: slap with your left arm into a side break fall"],"cam":{"az":38,"el":14,"dist":360,"at":[10,40,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,95,0],"up":[0.3,1,0],"fwd":"+x","rf":{"to":[18,6,15],"toe":"+x"},"lf":{"to":[-14,6,-15],"toe":"+x"},"rh":{"to":["Y.nb",[-6,-36,44],"L"],"pole":["out","up","up"]},"lh":{"to":["Y.nb",[-14,-24,24],"L"]}},"hl":["rh"]},{"Y":{"at":[-6,52,0],"up":[1,0.35,0.1],"head":["up","fwd","fwd"],"face":["left","fwd"],"rf":{"to":[18,6,14],"pole":"fwd","toe":"+x"},"lf":{"to":[-24,6,-14],"pole":"fwd","toe":"+x"},"rh":{"to":[44,6,22],"pole":["up","out"]},"lh":{"to":["Y.kneeL",[0,8,0]]}},"hl":["rh"],"cam":{"az":100,"el":20,"dist":360,"at":[10,40,0],"norot":true,"zoom":0.74}},{"Y":{"at":[35,57,16],"up":[0.62,-0.78,-0.08],"fwd":[-0.14,-0.01,-0.99],"head":["left","down"],"face":["left","down"],"rf":{"to":[10,36,22],"pole":"fwd"},"lf":{"to":[2,30,4],"pole":"fwd"},"rh":{"to":[82,6,34],"pole":"+y"},"lh":{"to":["Y.nb",[-10,-20,16],"L"]}},"hl":[],"cam":{"az":5,"el":15,"dist":270,"at":[50,30,10],"fixed":true}},{"via":{"Y":{"at":[80,34,-4],"up":[-0.85,-0.45,0.25],"fwd":[0.45,0.85,0.1],"head":["fwd","fwd","down"],"face":["fwd","left"],"rf":{"to":["Y.pelvis",[12,30,40],"P"],"pole":"up"},"lf":{"to":["Y.pelvis",[-12,26,40],"P"],"pole":"up"},"rh":{"to":[48,6,44],"pole":"+y"},"lh":{"to":["Y.nb",[10,-14,18],"L"]}}},"Y":{"reset":1,"at":[110,14,0],"up":[-1,0.1,0],"fwd":[0,0.6,-0.8],"head":["up","fwd"],"lf":{"to":[195,7,-10],"pole":"fwd"},"rf":{"to":[156,7,22],"pole":["fwd","up"],"toe":"+x"},"lh":{"to":[103,6,-54],"pole":"+y"},"rh":{"to":["Y.belt",[0,2,2]]}},"hl":["lh"],"cam":{"az":160,"el":20,"dist":320,"at":[125,14,-6],"fixed":true}}]},"1.2-0":{"n":"Technical lift","s":["Sit: right foot flat with the knee up, left leg on the mat","Post: left hand on the mat behind your hip, right arm guarding your face","Lift: push on the hand and the right foot until your hips leave the mat","Swing: bring your left leg back under you, foot behind your posted hand","Stand: come up in a staggered base, hands up, eyes forward"],"cam":{"az":168,"el":14,"dist":340,"at":[0,45,0],"norot":true,"zoom":0.74},"steps":[{"Y":{"reset":1,"at":[0,15,0],"up":[-0.45,1,0],"fwd":"+x","head":"up","rf":{"to":[36,6,14],"pole":"fwd","toe":"+x"},"lf":{"to":[82,8,-10],"pole":"up"},"rh":{"to":["Y.thighR",[0,8,0]]},"lh":{"to":["Y.thighL",[0,8,0]]}},"hl":["rf"]},{"Y":{"at":[2,15,2],"up":[-0.6,1,0.2],"rh":{"to":["Y.face",[12,-8,18],"L"],"pole":["down","out"]},"lh":{"to":[-30,6,-26],"pole":["back","out"]}},"hl":["lh","rh"]},{"Y":{"at":[6,40,0],"up":[-1,0.45,-0.25],"head":["up","up","fwd"],"lf":{"to":[56,34,-16],"pole":"fwd"}},"hl":["lh","rf"]},{"Y":{"at":[-6,30,-4],"up":[-0.75,0.6,-0.3],"lf":{"to":[-58,6,-22],"pole":"fwd","toe":"+x"}},"hl":["lf"]},{"Y":{"reset":1,"at":[0,90,0],"up":"+y","fwd":"+x","rf":{"to":[24,6,16],"toe":"+x"},"lf":{"to":[-26,6,-16],"toe":"+x"},"rh":{"to":["Y.face",[10,-6,26],"L"]},"lh":{"to":["Y.face",[-12,-8,22],"L"]}},"hl":["rh","lh"],"cam":{"az":160,"el":12,"dist":340,"at":[0,45,0],"norot":true,"zoom":0.74}}]},"1.3-0":{"n":"Bridge","s":["Feet: heels close to your glutes, feet flat, hip width","Drive: push through your feet and send your hips to the ceiling","Shoulder: turn onto your right shoulder and look over it at the mat","Reach: your left arm goes across and past your head on the right side"],"cam":{"az":-45,"el":30,"dist":330,"at":[-6,22,4],"fixed":true},"steps":[{"Y":{"reset":1,"at":[0,14,0],"up":"-x","fwd":"+y","head":["up","fwd"],"rf":{"to":[44,6,16],"pole":"fwd","toe":"+x"},"lf":{"to":[44,6,-16],"pole":"fwd","toe":"+x"},"rh":{"to":[-20,8,30],"pole":"out"},"lh":{"to":[-20,8,-30],"pole":"out"}},"hl":["rf","lf"]},{"Y":{"at":[6,44,0],"up":[-1,-0.55,0]},"hl":["rf","lf"]},{"Y":{"at":[6,40,6],"up":[-1,-0.5,0.1],"fwd":[0,0.8,0.6],"chest":{"up":[-1,-0.4,0],"fwd":[0,0.6,0.8]},"head":"up","face":["+z","-y","-y"],"rh":{"to":[-12,6,42],"pole":"+y"}},"hl":[]},{"Y":{"lh":{"to":[-94,14,22],"pole":"+y"}},"hl":["lh"]}]},"1.4-0":{"n":"Hip escape","s":["Turn: onto your left side, right foot planted near your glutes","Frame: both hands up as if pushing a hip away","Push: drive off the right foot and shoot your hips back","Fold: finish bent in an L shape, hands near your knees","Reset: lie flat, switch sides, repeat"],"cam":{"az":180,"el":58,"dist":340,"at":[-6,15,14],"fixed":true},"steps":[{"Y":{"reset":1,"at":[0,15,0],"up":"-x","fwd":[0,0.2,-1],"head":["up","fwd"],"rf":{"to":[34,6,-8],"pole":"fwd","toe":"+x"},"lf":{"to":[58,9,-2],"pole":"fwd"},"rh":{"to":["Y.nb",[6,-14,26],"L"]},"lh":{"to":["Y.nb",[-6,-18,24],"L"],"pole":["fwd","up","right"]}},"hl":["rf"]},{"Y":{"rh":{"to":["Y.nb",[4,-18,46],"L"]},"lh":{"to":["Y.nb",[-4,-26,44],"L"],"pole":["fwd","up","right"]}},"hl":["rh","lh"]},{"Y":{"at":[4,15,30],"up":[-1,0,-0.45],"rf":{"to":[40,7,8],"pole":"fwd","toe":"+x"},"lf":{"to":[60,9,14],"pole":"fwd"}},"hl":["rf"]},{"Y":{"at":[2,15,36],"up":[-1,0,-0.6],"rf":{"to":[54,9,-6],"pole":"fwd"},"lf":{"to":[62,9,-18],"pole":"fwd"},"rh":{"to":["Y.kneeR",[-4,4,-8]]},"lh":{"to":["Y.kneeL",[-4,4,-8]]}},"hl":["rh","lh"]},{"Y":{"reset":1,"at":[0,14,36],"up":"-x","fwd":"+y","head":["up","fwd"],"rf":{"to":["Y.pelvis",[12,-84,2],"P"],"pole":"fwd"},"lf":{"to":["Y.pelvis",[-12,-84,2],"P"],"pole":"fwd"},"rh":{"to":["Y.pelvis",[30,20,2],"P"],"pole":"out"},"lh":{"to":["Y.pelvis",[-30,20,2],"P"],"pole":"out"}},"hl":[]}]},"1.4-1":{"n":"Reverse hip escape","s":["Side: lie on your left side with your knees pulled toward your chest","Dig: plant both heels and your bottom shoulder into the mat","Pull: drag your hips down toward your heels","Switch: roll to the other side and repeat down the mat"],"cam":{"az":180,"el":58,"dist":340,"at":[14,15,0],"fixed":true},"steps":[{"Y":{"reset":1,"at":[0,15,0],"up":"-x","fwd":[0,0.2,-1],"head":["up","fwd"],"rf":{"to":[24,16,-24],"pole":"fwd"},"lf":{"to":[20,9,-36],"pole":"fwd"},"rh":{"to":["Y.nb",[6,-16,26],"L"]},"lh":{"to":["Y.nb",[-8,-18,22],"L"],"pole":["fwd","up","right"]}},"hl":["rf","lf"]},{"Y":{"rf":{"to":[62,7,-8],"pole":"fwd","toe":"+x"},"lf":{"to":[66,7,-20],"pole":"fwd","toe":"+x"}},"hl":["rf","lf"]},{"Y":{"at":[30,15,-4],"up":[-1,0,0.1]},"hl":["rf","lf"]},{"Y":{"at":[34,15,0],"fwd":[0,0.2,1],"rf":{"to":[60,7,22],"pole":"fwd"},"lf":{"to":[66,9,32],"pole":"fwd"},"rh":{"to":["Y.nb",[6,-18,22],"L"],"pole":["fwd","up","left"]},"lh":{"to":["Y.nb",[-6,-16,26],"L"]}},"hl":["rf","lf"]}]}};
 // 3D step viewer for posed cards. One shared WebGL renderer draws into each card's own canvas.
 var V3R = null, V3B = {};
 function v3renderer() {
@@ -899,10 +992,18 @@ function v3steps(id) {
   return (V3B[id] = st.map(function (x) { var fd = Pose3D.frameOf(x); return { fd: fd, cam: Pose3D.autoCam(fd, x.cam) }; }));
 }
 function v3HTML(id, t) {
-  return '<figure class="v3d" data-v3="' + id + '"><div class="v3wrap"><canvas aria-label="3D view of ' + esc(t.n) + ', one frame per step" role="img"></canvas>' +
+  return '<figure class="v3d" data-v3="' + id + '"><div class="v3wrap"><canvas aria-label="3D view of ' + esc(t.n) + ', one frame per step" role="img"></canvas><div class="v3step" aria-hidden="true"></div>' +
     '<div class="v3msg" hidden>The 3D view needs WebGL, which this browser has turned off. The steps below still apply.</div></div>' +
     '<figcaption><button class="play" type="button">Play</button><span class="v3k"><i class="sw y"></i>You ' + (POSES[id].steps[0].P ? '<i class="sw o"></i>Partner ' : '') + '<i class="sw h"></i>Your hands <i class="sw f"></i>Your feet <i class="sw g"></i>Moves&nbsp;now</span><button class="v3reset" type="button">Reset view</button></figcaption>' +
     '<p class="v3tip">Drag the picture to turn it. Tap a step to jump to it.</p></figure>';
+}
+// Highlight step k in the list and show its number and keyword on the picture.
+function v3mark(card, k) {
+  mark(card, k);
+  var f = card.querySelector('.v3d'), lab = f && f.querySelector('.v3step'), t = POSES[card.dataset.id];
+  if (!lab || !t) return;
+  var n = t.s ? t.s.length : v3steps(card.dataset.id).length, word = t.s && t.s[k] ? String(t.s[k]).split(':')[0] : '';
+  lab.textContent = 'Step ' + (k + 1) + ' of ' + n + (word ? ' · ' + word : '');
 }
 function v3draw(card) {
   var f = card.querySelector('.v3d'); if (!f) return;
@@ -922,27 +1023,34 @@ function v3draw(card) {
 function v3go(card, k) {
   var f = card.querySelector('.v3d'), s = f._s || (f._s = { k: 0, t: 0, az: 0, el: 0 });
   f._tok = (f._tok || 0) + 1; f._playing = false; f.querySelector('.play').textContent = 'Play';
-  s.k = k; s.t = 0; mark(card, k); v3draw(card);
+  s.k = k; s.t = 0; v3mark(card, k); v3draw(card);
 }
 function v3play(card) {
   var f = card.querySelector('.v3d'), btn = f.querySelector('.play'), n = v3steps(card.dataset.id).length;
-  if (f._playing) { f._tok++; f._playing = false; btn.textContent = 'Play'; return; }
-  var s = f._s || (f._s = { k: 0, t: 0, az: 0, el: 0 }), tok = f._tok = (f._tok || 0) + 1;
+  var s = f._s || (f._s = { k: 0, t: 0, az: 0, el: 0 });
+  if (f._playing) { // pausing mid-motion settles on the step already highlighted
+    f._tok++; f._playing = false; btn.textContent = 'Play';
+    if (s.t > 0) { s.k = Math.min(s.k + 1, n - 1); s.t = 0; v3mark(card, s.k); v3draw(card); }
+    return;
+  }
+  var tok = f._tok = (f._tok || 0) + 1;
   if (s.k >= n - 1) s.k = 0;
-  s.t = 0; f._playing = true; btn.textContent = 'Pause'; mark(card, s.k); v3draw(card);
+  s.t = 0; f._playing = true; btn.textContent = 'Pause'; v3mark(card, s.k); v3draw(card);
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function next() {
     if (f._tok !== tok) return;
     if (s.k >= n - 1) { f._playing = false; btn.textContent = 'Replay'; return; }
     var start = null;
-    if (reduce) { s.k++; s.t = 0; mark(card, s.k); v3draw(card); setTimeout(next, 1700); return; }
+    if (reduce) { s.k++; s.t = 0; v3mark(card, s.k); v3draw(card); setTimeout(next, 1700); return; }
+    // The text, badges and body all switch to the next step as the motion starts.
+    v3mark(card, s.k + 1);
     (function frame(ts) {
       if (f._tok !== tok) return;
       if (start === null) start = ts;
       var u = Math.min(1, (ts - start) / 950);
       s.t = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
       if (u < 1) { v3draw(card); requestAnimationFrame(frame); }
-      else { s.k++; s.t = 0; mark(card, s.k); v3draw(card); setTimeout(next, 1500); }
+      else { s.k++; s.t = 0; v3draw(card); setTimeout(next, 1500); }
     })(performance.now());
     requestAnimationFrame(function () {});
   }
@@ -951,12 +1059,12 @@ function v3play(card) {
 function v3wire() {
   var cards = Array.prototype.slice.call(document.querySelectorAll('.card')).filter(function (c) { return POSES[c.dataset.id]; });
   var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
-    es.forEach(function (e) { if (e.isIntersecting) { var c = e.target; if (!c._drawn) { c._drawn = 1; mark(c, 0); v3draw(c); } } });
+    es.forEach(function (e) { if (e.isIntersecting) { var c = e.target; if (!c._drawn) { c._drawn = 1; v3mark(c, 0); v3draw(c); } } });
   }, { rootMargin: '200px' }) : null;
   cards.forEach(function (card) {
     card.classList.add('animated');
     var f = card.querySelector('.v3d'), c = f.querySelector('canvas');
-    if (io) io.observe(card); else { mark(card, 0); v3draw(card); }
+    if (io) io.observe(card); else { v3mark(card, 0); v3draw(card); }
     f.querySelector('.play').addEventListener('click', function () { v3play(card); });
     f.querySelector('.v3reset').addEventListener('click', function () { var s = f._s || {}; s.az = 0; s.el = 0; f._s = s; v3draw(card); });
     card.querySelectorAll('ol.steps li').forEach(function (li, k) { li.addEventListener('click', function () { v3go(card, k); }); });
